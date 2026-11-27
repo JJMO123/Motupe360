@@ -67,6 +67,32 @@
         "lastSeenAt"
       ]
     },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Cloud-synced favorite and visited destination IDs for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedIds": {
+          "type": "array",
+          "description": "Bounded list of saved place IDs (max 30)."
+        },
+        "visitedIds": {
+          "type": "array",
+          "description": "Bounded list of visited place IDs (max 30)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "savedIds", "visitedIds", "updatedAt"]
+    },
     "PlaceComment": {
       "title": "PlaceComment",
       "description": "Public moderated comment on a 360 destination (non-PII public fields only).",
@@ -115,6 +141,97 @@
         "authorName",
         "authorPhoto",
         "text",
+        "createdAt"
+      ]
+    },
+    "PlaceRating": {
+      "title": "PlaceRating",
+      "description": "1-to-5 star user rating per place (one rating per user per place via deterministic ID).",
+      "type": "object",
+      "properties": {
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stars": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["placeId", "uid", "stars", "updatedAt"]
+    },
+    "CommentReport": {
+      "title": "CommentReport",
+      "description": "User-submitted moderation report against a published comment (admin-readable only).",
+      "type": "object",
+      "properties": {
+        "commentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "commentText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "commentAuthorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["offensive", "disrespect_cruz", "violence", "spam"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "commentId",
+        "placeId",
+        "placeName",
+        "commentText",
+        "commentAuthorName",
+        "reporterUid",
+        "reporterName",
+        "reason",
         "createdAt"
       ]
     },
@@ -181,9 +298,21 @@
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Authenticated user profiles with PII email and visit counters, readable only by owner or admin."
     },
+    "/user_progress/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Cloud-synced favorite and visited place IDs readable and writable only by the owner."
+    },
     "/comments/{commentId}": {
       "schema": { "$ref": "#/entities/PlaceComment" },
       "description": "Public moderated comments per tourist place."
+    },
+    "/ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/PlaceRating" },
+      "description": "Public 1-to-5 star ratings per place and user."
+    },
+    "/comment_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommentReport" },
+      "description": "Moderation reports submitted by verified users for admin review."
     },
     "/visits/{visitId}": {
       "schema": { "$ref": "#/entities/VisitEvent" },

@@ -1,12 +1,13 @@
 import {
   Bus,
   Calendar,
+  CalendarDays,
   Compass,
   QrCode,
   Sun,
   Utensils,
 } from 'lucide-react';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Language, uiText } from '../i18n/translations';
 
 type AboutMotupeScreenProps = {
@@ -15,12 +16,104 @@ type AboutMotupeScreenProps = {
   lang: Language;
 };
 
+type MotupeEvent = {
+  id: string;
+  month: number; // 1-12
+  day: number;
+  dateLabel: { es: string; en: string };
+  title: { es: string; en: string };
+  detail: { es: string; en: string };
+};
+
+const MOTUPE_FESTIVITIES: MotupeEvent[] = [
+  {
+    id: 'feb-cruz',
+    month: 2,
+    day: 5,
+    dateLabel: { es: '2 – 14 de febrero (Central: 5 feb)', en: 'Feb 2 – 14 (Main: Feb 5)' },
+    title: {
+      es: 'Festividad de Medio Año – Cruz de Motupe',
+      en: 'Mid-Year Feast – Cross of Motupe',
+    },
+    detail: {
+      es: 'Peregrinación al cerro Chalpón, misas, ferias y música tradicional.',
+      en: 'Pilgrimage up Chalpón Hill, masses, local fairs, and traditional bands.',
+    },
+  },
+  {
+    id: 'semana-santa',
+    month: 4,
+    day: 5,
+    dateLabel: { es: 'Marzo / Abril (Semana Santa)', en: 'March / April (Holy Week)' },
+    title: {
+      es: 'Semana Santa y Vía Crucis en Chalpón',
+      en: 'Holy Week & Chalpón Pilgrimage',
+    },
+    detail: {
+      es: 'Recorridos religiosos desde la Iglesia San Julián hacia los miradores.',
+      en: 'Religious processions from San Julián Church toward surrounding viewpoints.',
+    },
+  },
+  {
+    id: 'aug-cruz',
+    month: 8,
+    day: 5,
+    dateLabel: { es: '2 – 14 de agosto (Central: 5 ago)', en: 'Aug 2 – 14 (Main: Aug 5)' },
+    title: {
+      es: 'Festividad Central de la Santísima Cruz de Motupe',
+      en: 'Main Feast of the Holy Cross of Motupe',
+    },
+    detail: {
+      es: 'La celebración más importante del año: bajada desde Chalpón, procesiones y feria patronal.',
+      en: 'The biggest annual celebration: descent from Chalpón, processions, and town fair.',
+    },
+  },
+  {
+    id: 'oct-aniv',
+    month: 10,
+    day: 11,
+    dateLabel: { es: 'Septiembre / Octubre', en: 'September / October' },
+    title: {
+      es: 'Aniversario y Feria Cultural del Valle',
+      en: 'Anniversary & Valley Cultural Fair',
+    },
+    detail: {
+      es: 'Actividades cívicas, danza marinera, gastronomía y turismo rural.',
+      en: 'Civic festivities, marinera dance, local food, and valley tourism.',
+    },
+  },
+];
+
+function daysUntilNextOccurrence(month: number, day: number): number {
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let target = new Date(now.getFullYear(), month - 1, day);
+  if (target < todayMidnight) {
+    target = new Date(now.getFullYear() + 1, month - 1, day);
+  }
+  const diffMs = target.getTime() - todayMidnight.getTime();
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+}
+
 export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   onExplore,
   onOpenAppQR,
   lang,
 }) => {
   const t = uiText[lang];
+
+  const sortedFestivities = useMemo(() => {
+    return MOTUPE_FESTIVITIES.map((ev) => ({
+      ...ev,
+      daysUntil: daysUntilNextOccurrence(ev.month, ev.day),
+    })).sort((a, b) => a.daysUntil - b.daysUntil);
+  }, []);
+
+  const formatCountdown = (days: number) => {
+    if (days === 0) return t.calendarToday;
+    if (days === 1) return t.calendarTomorrow;
+    return `${t.calendarDaysLeftPrefix} ${days} ${t.calendarDaysLeftSuffix}`;
+  };
 
   return (
     <div className="min-h-screen bg-[#faf9f8] px-4 pt-2 pb-24">
@@ -67,6 +160,52 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Festivities Calendar with Countdown */}
+        <div className="rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+          <div className="mb-3 flex items-center gap-2">
+            <CalendarDays size={18} className="text-[#ef8606]" />
+            <h2 className="text-sm font-bold text-[#231a0f]">{t.calendarTitle}</h2>
+          </div>
+
+          <div className="space-y-2.5">
+            {sortedFestivities.map((ev, idx) => {
+              const isNext = idx === 0;
+              return (
+                <div
+                  key={ev.id}
+                  className={`rounded-xl border p-3 ${
+                    isNext
+                      ? 'border-[#ef8606]/40 bg-[#fff7ed]'
+                      : 'border-[#ece8e1] bg-[#faf9f8]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[#ef8606]">
+                      {ev.dateLabel[lang]}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        isNext
+                          ? 'bg-[#ef8606] text-white'
+                          : 'bg-white text-[#555555]'
+                      }`}
+                    >
+                      {isNext ? `${t.calendarNextPrefix} · ` : ''}
+                      {formatCountdown(ev.daysUntil)}
+                    </span>
+                  </div>
+                  <h3 className="mt-1 text-xs font-bold text-[#231a0f] sm:text-sm">
+                    {ev.title[lang]}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#555555]">
+                    {ev.detail[lang]}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
 

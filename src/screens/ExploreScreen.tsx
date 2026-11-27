@@ -1,5 +1,5 @@
-import { CheckCircle2, Clock, Route, Search, X } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import { CheckCircle2, Clock, MessageSquare, Route, Search, Star, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   getPlaceText,
   Place,
@@ -8,7 +8,11 @@ import {
   suggestedRoutes,
 } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
-import { getVisitedPlaceIds } from '../utils/storage';
+import {
+  fetchPlaceEngagementSummaries,
+  PlaceEngagementSummary,
+} from '../utils/cloudSync';
+import { getVisitedPlaceIds, STORAGE_UPDATED_EVENT } from '../utils/storage';
 
 type ExploreScreenProps = {
   onSelectPlace: (place: Place) => void;
@@ -21,8 +25,27 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const visitedIds = useMemo(() => getVisitedPlaceIds(), []);
+  const [visitedIds, setVisitedIds] = useState<string[]>(() => getVisitedPlaceIds());
+  const [summaries, setSummaries] = useState<Record<string, PlaceEngagementSummary>>({});
   const t = uiText[lang];
+
+  useEffect(() => {
+    const onStorageUpdated = () => {
+      setVisitedIds(getVisitedPlaceIds());
+    };
+    window.addEventListener(STORAGE_UPDATED_EVENT, onStorageUpdated);
+    return () => window.removeEventListener(STORAGE_UPDATED_EVENT, onStorageUpdated);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPlaceEngagementSummaries().then((data) => {
+      if (active) setSummaries(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const categories: { key: CategoryFilter; label: string }[] = [
     { key: 'all', label: t.allCategories },
@@ -161,7 +184,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           </div>
         </div>
 
-        {/* Category Filter Bar (hidden when a route is active) */}
+        {/* Category Filter Bar */}
         {!activeRoute && (
           <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {categories.map((cat) => {
@@ -194,6 +217,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
             {filteredPlaces.map((item, idx) => {
               const localized = getPlaceText(item, lang);
               const isVisited = visitedIds.includes(item.id);
+              const summary = summaries[item.id];
               return (
                 <button
                   key={item.id}
@@ -232,6 +256,23 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                     <p className="line-clamp-2 text-sm text-[#666666]">
                       {localized.description}
                     </p>
+
+                    {summary && (summary.ratingCount > 0 || summary.commentCount > 0) && (
+                      <div className="mt-2.5 flex items-center gap-3 border-t border-[#f3f0eb] pt-2 text-[11px] font-semibold text-[#666666]">
+                        {summary.ratingCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-[#231a0f]">
+                            <Star size={12} color="#ef8606" fill="#ef8606" />
+                            {summary.averageRating.toFixed(1)} ({summary.ratingCount})
+                          </span>
+                        )}
+                        {summary.commentCount > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <MessageSquare size={12} className="text-[#ef8606]" />
+                            {summary.commentCount}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </button>
               );

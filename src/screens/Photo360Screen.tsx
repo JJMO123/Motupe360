@@ -23,12 +23,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LocationMap } from '../components/LocationMap';
 import { PanoramaViewer } from '../components/PanoramaViewer';
 import { PlaceComments } from '../components/PlaceComments';
+import { PlaceRatingCard } from '../components/PlaceRatingCard';
 import { QRCodeModal } from '../components/QRCodeModal';
+import { useAuth } from '../context/AuthContext';
 import { getCoordinates, getPlaceText, places } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
+import { pushUserProgressToCloud } from '../utils/cloudSync';
 import {
   isPlaceSaved,
   isPlaceVisited,
+  STORAGE_UPDATED_EVENT,
   toggleSavedPlace,
   toggleVisitedPlace,
 } from '../utils/storage';
@@ -76,6 +80,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [tourSecondsLeft, setTourSecondsLeft] = useState(TOUR_SECONDS_PER_STOP);
 
+  const { user } = useAuth();
   const t = uiText[lang];
   const speechSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -112,6 +117,16 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       speakPlace(text.name, text.descriptionLong);
     }
   }, [place, isTourActive, lang, speechSupported, speakPlace]);
+
+  useEffect(() => {
+    if (!place) return;
+    const syncLocal = () => {
+      setIsSaved(isPlaceSaved(place.id));
+      setIsVisited(isPlaceVisited(place.id));
+    };
+    window.addEventListener(STORAGE_UPDATED_EVENT, syncLocal);
+    return () => window.removeEventListener(STORAGE_UPDATED_EVENT, syncLocal);
+  }, [place]);
 
   useEffect(() => {
     return () => {
@@ -174,12 +189,18 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     });
     setIsSaved(savedNow);
     showToast(savedNow ? t.toastSaved : t.toastRemoved);
+    if (user?.emailVerified) {
+      void pushUserProgressToCloud(user.uid).catch((err) => console.warn(err));
+    }
   };
 
   const handleToggleVisited = () => {
     const visitedNow = toggleVisitedPlace(place.id);
     setIsVisited(visitedNow);
     showToast(visitedNow ? t.toastVisitedAdded : t.toastVisitedRemoved);
+    if (user?.emailVerified) {
+      void pushUserProgressToCloud(user.uid).catch((err) => console.warn(err));
+    }
   };
 
   const handleShare = async () => {
@@ -561,6 +582,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <Navigation size={18} />
               <span>{t.directions}</span>
             </a>
+
+            <PlaceRatingCard
+              placeId={place.id}
+              lang={lang}
+              onToast={showToast}
+            />
 
             <PlaceComments
               placeId={place.id}

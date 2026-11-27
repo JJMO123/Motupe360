@@ -86,6 +86,23 @@ service cloud.firestore {
         && data.lastSeenAt is timestamp;
     }
 
+    function isValidUserProgress(data) {
+      return data.keys().hasAll(['uid', 'savedIds', 'visitedIds', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'savedIds', 'visitedIds', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.savedIds is list
+        && data.savedIds.size() <= 30
+        && (data.savedIds.size() == 0 || (data.savedIds[0] is string && data.savedIds[0].size() <= 80))
+        && data.visitedIds is list
+        && data.visitedIds.size() <= 30
+        && (data.visitedIds.size() == 0 || (data.visitedIds[0] is string && data.visitedIds[0].size() <= 80))
+        && data.updatedAt is timestamp;
+    }
+
     function isValidComment(data) {
       return data.keys().hasAll([
           'placeId',
@@ -125,6 +142,76 @@ service cloud.firestore {
         && data.text is string
         && data.text.size() >= 3
         && data.text.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRating(data) {
+      return data.keys().hasAll(['placeId', 'uid', 'stars', 'updatedAt'])
+        && data.keys().hasOnly(['placeId', 'uid', 'stars', 'updatedAt'])
+        && data.placeId is string
+        && data.placeId.size() >= 1
+        && data.placeId.size() <= 80
+        && data.placeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.stars is int
+        && data.stars >= 1
+        && data.stars <= 5
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommentReport(data) {
+      return data.keys().hasAll([
+          'commentId',
+          'placeId',
+          'placeName',
+          'commentText',
+          'commentAuthorName',
+          'reporterUid',
+          'reporterName',
+          'reason',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'commentId',
+          'placeId',
+          'placeName',
+          'commentText',
+          'commentAuthorName',
+          'reporterUid',
+          'reporterName',
+          'reason',
+          'createdAt'
+        ])
+        && data.commentId is string
+        && data.commentId.size() >= 1
+        && data.commentId.size() <= 128
+        && data.commentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.placeId is string
+        && data.placeId.size() >= 1
+        && data.placeId.size() <= 80
+        && data.placeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.placeName is string
+        && data.placeName.size() >= 1
+        && data.placeName.size() <= 120
+        && data.commentText is string
+        && data.commentText.size() >= 1
+        && data.commentText.size() <= 500
+        && data.commentAuthorName is string
+        && data.commentAuthorName.size() >= 1
+        && data.commentAuthorName.size() <= 100
+        && data.reporterUid is string
+        && data.reporterUid.size() >= 1
+        && data.reporterUid.size() <= 128
+        && data.reporterUid == request.auth.uid
+        && data.reporterUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.reporterName is string
+        && data.reporterName.size() >= 1
+        && data.reporterName.size() <= 100
+        && data.reason in ['offensive', 'disrespect_cruz', 'violence', 'spam']
         && data.createdAt is timestamp;
     }
 
@@ -207,6 +294,28 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isAdmin();
     }
 
+    match /user_progress/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedEmail()
+        && isOwner(userId)
+        && isValidUserProgress(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedEmail()
+        && isOwner(userId)
+        && isValidUserProgress(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'savedIds',
+          'visitedIds',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
     match /comments/{commentId} {
       allow get: if isValidId(commentId);
       allow list: if isAdmin() || (resource.data.placeId is string && resource.data.placeId.size() <= 80);
@@ -218,6 +327,40 @@ service cloud.firestore {
       allow delete: if isValidId(commentId)
         && isVerifiedEmail()
         && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /ratings/{ratingId} {
+      allow get: if isValidId(ratingId);
+      allow list: if isAdmin() || (resource.data.placeId is string && resource.data.placeId.size() <= 80);
+      allow create: if isValidId(ratingId)
+        && isVerifiedEmail()
+        && ratingId == (incoming().placeId + '_' + request.auth.uid)
+        && isValidRating(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ratingId)
+        && isVerifiedEmail()
+        && ratingId == (incoming().placeId + '_' + request.auth.uid)
+        && isValidRating(incoming())
+        && incoming().placeId == existing().placeId
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['stars', 'updatedAt']);
+      allow delete: if isValidId(ratingId)
+        && isVerifiedEmail()
+        && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    match /comment_reports/{reportId} {
+      allow get: if isValidId(reportId) && (isAdmin() || (isSignedIn() && existing().reporterUid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(reportId)
+        && isVerifiedEmail()
+        && reportId == (incoming().commentId + '_' + request.auth.uid)
+        && isValidCommentReport(incoming())
+        && exists(/databases/$(database)/documents/comments/$(incoming().commentId))
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(reportId) && isAdmin();
     }
 
     match /visits/{visitId} {

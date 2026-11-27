@@ -15,6 +15,7 @@ import React, {
 import { ADMIN_EMAIL, auth, googleProvider } from '../firebase';
 import { Language } from '../i18n/translations';
 import { syncAuthenticatedUserProfile } from '../utils/analytics';
+import { syncUserProgressOnLogin } from '../utils/cloudSync';
 
 type AuthContextValue = {
   user: User | null;
@@ -90,6 +91,9 @@ export const AuthProvider: React.FC<{
       if (nextUser && nextUser.emailVerified) {
         void syncAuthenticatedUserProfile(nextUser, langRef.current).catch((err) => {
           console.warn('Could not sync user profile:', err);
+        });
+        void syncUserProgressOnLogin(nextUser.uid).catch((err) => {
+          console.warn('Could not sync user progress:', err);
         });
       }
     });

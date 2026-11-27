@@ -11,6 +11,7 @@ import {
 import {
   BarChart3,
   Eye,
+  Flag,
   Monitor,
   RefreshCw,
   Smartphone,
@@ -24,6 +25,7 @@ import { useAuth } from '../context/AuthContext';
 import { getPlaceText, places } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import { invalidatePlaceSummaryCache } from '../utils/cloudSync';
 
 type AdminUserRecord = {
   uid: string;
@@ -59,6 +61,17 @@ type AdminCommentRecord = {
   createdAtMs: number;
 };
 
+type AdminReportRecord = {
+  id: string;
+  commentId: string;
+  placeName: string;
+  commentText: string;
+  commentAuthorName: string;
+  reporterName: string;
+  reason: string;
+  createdAtMs: number;
+};
+
 type AnalyticsModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -86,10 +99,11 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 }) => {
   const { isAdmin } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'comments'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'comments' | 'reports'>('overview');
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [visits, setVisits] = useState<AdminVisitRecord[]>([]);
   const [comments, setComments] = useState<AdminCommentRecord[]>([]);
+  const [reports, setReports] = useState<AdminReportRecord[]>([]);
 
   const t = uiText[lang];
 
@@ -97,10 +111,11 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [usersSnap, visitsSnap, commentsSnap] = await Promise.all([
+      const [usersSnap, visitsSnap, commentsSnap, reportsSnap] = await Promise.all([
         getDocs(query(collection(db, 'users'), orderBy('lastSeenAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(500))),
         getDocs(query(collection(db, 'comments'), orderBy('createdAt', 'desc'), limit(200))),
+        getDocs(query(collection(db, 'comment_reports'), orderBy('createdAt', 'desc'), limit(100))),
       ]);
 
       setUsers(
@@ -150,6 +165,23 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             authorUid: String(data.authorUid ?? ''),
             authorName: String(data.authorName ?? ''),
             text: String(data.text ?? ''),
+            createdAtMs: ts?.toMillis ? ts.toMillis() : 0,
+          };
+        })
+      );
+
+      setReports(
+        reportsSnap.docs.map((d) => {
+          const data = d.data();
+          const ts = data.createdAt as Timestamp | undefined;
+          return {
+            id: d.id,
+            commentId: String(data.commentId ?? ''),
+            placeName: String(data.placeName ?? ''),
+            commentText: String(data.commentText ?? ''),
+            commentAuthorName: String(data.commentAuthorName ?? ''),
+            reporterName: String(data.reporterName ?? ''),
+            reason: String(data.reason ?? ''),
             createdAtMs: ts?.toMillis ? ts.toMillis() : 0,
           };
         })
@@ -207,8 +239,32 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     try {
       await deleteDoc(doc(db, 'comments', commentId));
       setComments((prev) => prev.filter((c) => c.id !== commentId));
+      invalidatePlaceSummaryCache();
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `comments/${commentId}`);
+    }
+  };
+
+  const handleDismissReport = async (reportId: string) => {
+    try {
+      await deleteDoc(doc(db, 'comment_reports', reportId));
+      setReports((prev) => prev.filter((r) => r.id !== reportId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `comment_reports/${reportId}`);
+    }
+  };
+
+  const handleDeleteReportedComment = async (report: AdminReportRecord) => {
+    try {
+      await Promise.all([
+        deleteDoc(doc(db, 'comments', report.commentId)),
+        deleteDoc(doc(db, 'comment_reports', report.id)),
+      ]);
+      setComments((prev) => prev.filter((c) => c.id !== report.commentId));
+      setReports((prev) => prev.filter((r) => r.commentId !== report.commentId));
+      invalidatePlaceSummaryCache();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `comments/${report.commentId}`);
     }
   };
 
@@ -253,11 +309,11 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         </div>
 
         {/* Sub-navigation */}
-        <div className="flex gap-1 border-b border-[#e6e2dc] bg-white px-4 py-2">
+        <div className="flex gap-1 overflow-x-auto border-b border-[#e6e2dc] bg-white px-4 py-2">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
@@ -268,7 +324,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('users')}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'users'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
@@ -279,13 +335,29 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('comments')}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'comments'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
             }`}
           >
             {t.analyticsTabComments} ({comments.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('reports')}
+            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'reports'
+                ? 'bg-[#ef8606] text-white'
+                : reports.length > 0
+                  ? 'bg-red-50 text-red-700 hover:bg-red-100'
+                  : 'text-[#666666] hover:bg-neutral-100'
+            }`}
+          >
+            <Flag size={12} />
+            <span>
+              {t.analyticsTabReports} ({reports.length})
+            </span>
           </button>
         </div>
 
@@ -298,7 +370,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
           {activeTab === 'overview' && (
             <>
-              {/* KPI Grid */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl bg-white p-3.5 shadow-xs">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#777777]">
@@ -346,7 +417,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                 </div>
               </div>
 
-              {/* Top Places */}
               <div className="rounded-xl bg-white p-4 shadow-xs">
                 <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
                   {t.analyticsTopPlaces}
@@ -375,7 +445,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                 )}
               </div>
 
-              {/* Recent Visits Feed */}
               <div className="rounded-xl bg-white p-4 shadow-xs">
                 <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
                   {t.analyticsRecentVisits}
@@ -514,6 +583,57 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'reports' && (
+            <div className="rounded-xl bg-white p-4 shadow-xs">
+              <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
+                {t.analyticsTabReports}
+              </h3>
+              {reports.length === 0 ? (
+                <p className="text-xs text-[#777777]">{t.analyticsNoReports}</p>
+              ) : (
+                <div className="divide-y divide-[#f2efe9]">
+                  {reports.map((r) => (
+                    <div key={r.id} className="py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                          {r.reason}
+                        </span>
+                        <span className="text-[11px] text-[#888888]">
+                          {formatDateTime(r.createdAtMs, lang)}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs font-bold text-[#231a0f]">
+                        {r.commentAuthorName} · <span className="font-normal text-[#666666]">{r.placeName}</span>
+                      </p>
+                      <p className="mt-1 rounded-lg bg-[#faf9f8] p-2 text-xs text-[#333333]">
+                        {r.commentText}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#888888]">
+                        Reportado por: {r.reporterName}
+                      </p>
+                      <div className="mt-2.5 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteReportedComment(r)}
+                          className="rounded-full bg-red-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-red-700 cursor-pointer"
+                        >
+                          {t.deleteCommentAndReport}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDismissReport(r.id)}
+                          className="rounded-full border border-[#dddddd] px-3 py-1 text-[11px] font-bold text-[#555555] hover:bg-neutral-100 cursor-pointer"
+                        >
+                          {t.dismissReport}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

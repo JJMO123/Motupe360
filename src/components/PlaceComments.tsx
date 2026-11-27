@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import {
   AlertTriangle,
+  Flag,
   LogOut,
   MessageSquare,
   Send,
@@ -21,6 +22,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import { invalidatePlaceSummaryCache } from '../utils/cloudSync';
 import { moderateComment } from '../utils/moderation';
 
 export type CommentItem = {
@@ -33,6 +35,8 @@ export type CommentItem = {
   text: string;
   createdAtMs: number;
 };
+
+type ReportReason = 'offensive' | 'disrespect_cruz' | 'violence' | 'spam';
 
 type PlaceCommentsProps = {
   placeId: string;
@@ -68,12 +72,15 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
   const [commentText, setCommentText] = useState('');
   const [moderationError, setModerationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reportingCommentId, setReportingCommentId] = useState<string | null>(null);
+  const [reportedIds, setReportedIds] = useState<string[]>([]);
 
   const t = uiText[lang];
 
   useEffect(() => {
     setLoadingComments(true);
     setModerationError(null);
+    setReportingCommentId(null);
     const commentsQuery = query(
       collection(db, 'comments'),
       where('placeId', '==', placeId)
@@ -135,6 +142,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
         createdAt: serverTimestamp(),
       });
       setCommentText('');
+      invalidatePlaceSummaryCache();
       onToast(t.toastCommentPublished);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);
@@ -147,9 +155,43 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
     const path = `comments/${commentId}`;
     try {
       await deleteDoc(doc(db, 'comments', commentId));
+      invalidatePlaceSummaryCache();
       onToast(t.toastCommentDeleted);
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  };
+
+  const handleOpenReport = async (commentId: string) => {
+    if (!user) {
+      const loggedIn = await signInWithGoogle();
+      if (!loggedIn) return;
+    }
+    setReportingCommentId((prev) => (prev === commentId ? null : commentId));
+  };
+
+  const handleSubmitReport = async (item: CommentItem, reason: ReportReason) => {
+    if (!user || !user.emailVerified) return;
+    const reportId = `${item.id}_${user.uid}`;
+    const path = `comment_reports/${reportId}`;
+
+    try {
+      await setDoc(doc(db, 'comment_reports', reportId), {
+        commentId: item.id,
+        placeId: item.placeId.slice(0, 80),
+        placeName: (item.placeName || placeName).slice(0, 120),
+        commentText: item.text.slice(0, 500),
+        commentAuthorName: item.authorName.slice(0, 100),
+        reporterUid: user.uid,
+        reporterName: (user.displayName || user.email?.split('@')[0] || 'Usuario').slice(0, 100),
+        reason,
+        createdAt: serverTimestamp(),
+      });
+      setReportedIds((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
+      setReportingCommentId(null);
+      onToast(t.toastReportSent);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
     }
   };
 
@@ -295,11 +337,12 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
             const canDelete = Boolean(
               user && (user.uid === item.authorUid || isAdmin)
             );
+            const canReport = !user || user.uid !== item.authorUid;
+            const isReported = reportedIds.includes(item.id);
+            const isPickingReason = reportingCommentId === item.id;
+
             return (
-              <article
-                key={item.id}
-                className="rounded-xl bg-white p-4 shadow-xs"
-              >
+              <article key={item.id} className="rounded-xl bg-white p-4 shadow-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
                     {item.authorPhoto ? (
@@ -324,21 +367,67 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
                     </div>
                   </div>
 
-                  {canDelete && (
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(item.id)}
-                      aria-label={t.deleteComment}
-                      className="rounded-full p-1.5 text-[#999999] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {canReport && (
+                      <button
+                        type="button"
+                        disabled={isReported}
+                        onClick={() => void handleOpenReport(item.id)}
+                        aria-label={t.reportComment}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          isReported
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'text-[#888888] hover:bg-neutral-100 hover:text-[#231a0f]'
+                        }`}
+                      >
+                        <Flag size={13} />
+                        <span>{isReported ? t.reportedComment : t.reportComment}</span>
+                      </button>
+                    )}
+
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(item.id)}
+                        aria-label={t.deleteComment}
+                        className="rounded-full p-1.5 text-[#999999] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-[#333333]">
                   {item.text}
                 </p>
+
+                {isPickingReason && !isReported && (
+                  <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5">
+                    <p className="mb-1.5 text-[11px] font-bold text-[#5c3d15]">
+                      {t.reportReasonTitle}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { key: 'offensive', label: t.reportReasonOffensive },
+                          { key: 'disrespect_cruz', label: t.reportReasonCruz },
+                          { key: 'violence', label: t.reportReasonViolence },
+                          { key: 'spam', label: t.reportReasonSpam },
+                        ] as { key: ReportReason; label: string }[]
+                      ).map((reason) => (
+                        <button
+                          key={reason.key}
+                          type="button"
+                          onClick={() => void handleSubmitReport(item, reason.key)}
+                          className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#231a0f] hover:bg-amber-100 cursor-pointer"
+                        >
+                          {reason.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </article>
             );
           })

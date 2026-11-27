@@ -1,12 +1,15 @@
-import { Bookmark, CheckCircle2, Trash2 } from 'lucide-react';
+import { Bookmark, CheckCircle2, Cloud, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { getPlaceText, places } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
+import { pushUserProgressToCloud } from '../utils/cloudSync';
 import {
   getSavedPlaces,
   getVisitedPlaceIds,
   removeSavedPlace,
   SavedPlaceItem,
+  STORAGE_UPDATED_EVENT,
   toggleVisitedPlace,
 } from '../utils/storage';
 
@@ -21,26 +24,38 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   onSelectPlaceId,
   lang,
 }) => {
+  const { user } = useAuth();
   const [section, setSection] = useState<SavedSection>('favorites');
   const [savedPlaces, setSavedPlaces] = useState<SavedPlaceItem[]>([]);
   const [visitedIds, setVisitedIds] = useState<string[]>([]);
   const t = uiText[lang];
 
   useEffect(() => {
-    setSavedPlaces(getSavedPlaces());
-    setVisitedIds(getVisitedPlaceIds());
+    const syncLocal = () => {
+      setSavedPlaces(getSavedPlaces());
+      setVisitedIds(getVisitedPlaceIds());
+    };
+    syncLocal();
+    window.addEventListener(STORAGE_UPDATED_EVENT, syncLocal);
+    return () => window.removeEventListener(STORAGE_UPDATED_EVENT, syncLocal);
   }, []);
 
   const handleRemoveSaved = (id: string, event: React.MouseEvent) => {
     event.stopPropagation();
     const updated = removeSavedPlace(id);
     setSavedPlaces(updated);
+    if (user?.emailVerified) {
+      void pushUserProgressToCloud(user.uid).catch((err) => console.warn(err));
+    }
   };
 
   const handleRemoveVisited = (id: string, event: React.MouseEvent) => {
     event.stopPropagation();
     toggleVisitedPlace(id);
     setVisitedIds(getVisitedPlaceIds());
+    if (user?.emailVerified) {
+      void pushUserProgressToCloud(user.uid).catch((err) => console.warn(err));
+    }
   };
 
   const visitedPlaces = places.filter((p) => visitedIds.includes(p.id));
@@ -48,6 +63,13 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   return (
     <div className="min-h-screen bg-[#faf9f8] px-4 pt-2 pb-24">
       <div className="mx-auto max-w-2xl">
+        {user?.emailVerified && (
+          <div className="mb-3 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
+            <Cloud size={13} />
+            <span>{t.cloudSyncedBadge}</span>
+          </div>
+        )}
+
         {/* Favorites / Visited Toggle */}
         <div className="mb-4 flex rounded-xl border border-[#e6e2dc] bg-white p-1">
           <button
