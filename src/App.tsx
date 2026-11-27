@@ -1,5 +1,5 @@
-import { BarChart3, LogIn, LogOut } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
+import { BarChart3, LogIn, LogOut, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
@@ -57,7 +57,16 @@ function AppContent({
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
 
-  const { user, authReady, isAdmin, isSigningIn, signInWithGoogle, signOutUser } = useAuth();
+  const {
+    user,
+    authReady,
+    isAdmin,
+    isSigningIn,
+    authError,
+    clearAuthError,
+    signInWithGoogle,
+    signOutUser,
+  } = useAuth();
   const t = uiText[lang];
 
   useEffect(() => {
@@ -282,7 +291,25 @@ function AppContent({
         lang={lang}
       />
 
+      {authError && route.screen !== 'photo360' && (
+        <div
+          role="alert"
+          className="fixed bottom-20 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 shadow-lg"
+        >
+          <span className="flex-1 leading-relaxed">{authError}</span>
+          <button
+            type="button"
+            onClick={clearAuthError}
+            aria-label={t.closeLabel}
+            className="shrink-0 rounded-full p-0.5 text-red-500 hover:bg-red-100 cursor-pointer"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
       <OfflineIndicator lang={lang} />
+      <Analytics />
     </>
   );
 }
@@ -299,7 +326,6 @@ export function App() {
   return (
     <AuthProvider lang={lang}>
       <AppContent lang={lang} onChangeLang={handleChangeLang} />
-      <Analytics />
     </AuthProvider>
   );
 }

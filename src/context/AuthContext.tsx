@@ -15,11 +15,52 @@ type AuthContextValue = {
   isAdmin: boolean;
   isSigningIn: boolean;
   authError: string | null;
+  clearAuthError: () => void;
   signInWithGoogle: () => Promise<User | null>;
   signOutUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function formatGoogleAuthError(error: unknown, lang: Language): string | null {
+  const errObj = error as { code?: string; message?: string } | undefined;
+  const code = errObj?.code ?? '';
+
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return null;
+  }
+
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+  if (code === 'auth/unauthorized-domain') {
+    return lang === 'en'
+      ? `Domain "${host}" is not authorized in Firebase Console (Authentication → Settings → Authorized domains).`
+      : `El dominio "${host}" no está autorizado en Firebase. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+
+  if (code === 'auth/popup-blocked') {
+    return lang === 'en'
+      ? 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
+      : 'El navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.';
+  }
+
+  if (code === 'auth/operation-not-allowed') {
+    return lang === 'en'
+      ? 'Google sign-in is not enabled in Firebase Authentication for this project.'
+      : 'El inicio de sesión con Google no está habilitado en Firebase Authentication para este proyecto.';
+  }
+
+  if (code === 'auth/network-request-failed') {
+    return lang === 'en'
+      ? 'Network error connecting to Google. Check your internet connection.'
+      : 'Error de red al conectar con Google. Revisa tu conexión a internet.';
+  }
+
+  const detail = code || errObj?.message || 'unknown';
+  return lang === 'en'
+    ? `Could not sign in with Google (${detail}). Please try again.`
+    : `No se pudo iniciar sesión con Google (${detail}). Inténtalo de nuevo.`;
+}
 
 export const AuthProvider: React.FC<{
   lang: Language;
@@ -43,10 +84,15 @@ export const AuthProvider: React.FC<{
     return () => unsubscribe();
   }, [lang]);
 
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
   const signInWithGoogle = useCallback(async () => {
     setIsSigningIn(true);
     setAuthError(null);
     try {
+      auth.languageCode = lang;
       const result = await signInWithPopup(auth, googleProvider);
       if (result.user && result.user.emailVerified) {
         void syncAuthenticatedUserProfile(result.user, lang).catch((err) => {
@@ -55,13 +101,10 @@ export const AuthProvider: React.FC<{
       }
       return result.user;
     } catch (error) {
-      const code = (error as { code?: string })?.code ?? '';
-      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setAuthError(
-          lang === 'en'
-            ? 'Could not complete Google sign-in. Please try again.'
-            : 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.'
-        );
+      console.error('Firebase Google Sign-In error:', error);
+      const formatted = formatGoogleAuthError(error, lang);
+      if (formatted) {
+        setAuthError(formatted);
       }
       return null;
     } finally {
@@ -84,6 +127,7 @@ export const AuthProvider: React.FC<{
         isAdmin,
         isSigningIn,
         authError,
+        clearAuthError,
         signInWithGoogle,
         signOutUser,
       }}
@@ -93,6 +137,7 @@ export const AuthProvider: React.FC<{
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {
