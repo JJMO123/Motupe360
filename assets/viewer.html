@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pannellum</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    <style>
+        #panorama {
+            width: 100vw;
+            height: 100vh;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+
+<div id="panorama"></div>
+
+<script>
+    // Send a message to React Native when the webview is ready
+    window.addEventListener("load", function() {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'ready' }));
+    });
+
+    document.addEventListener("message", function(event) {
+        const { type, payload } = JSON.parse(event.data);
+        if (type === 'loadImage') {
+            pannellum.viewer('panorama', {
+                "type": "equirectangular",
+                "panorama": payload,
+                "autoLoad": true,
+                "showZoomCtrl": false
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
