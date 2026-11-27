@@ -9,8 +9,10 @@ import {
   Place,
   PlaceCategory,
 } from '../data/places';
+import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import { trackVisit } from '../utils/analytics';
 import {
   formatDistanceCompact,
   GeoCoords,
@@ -18,7 +20,11 @@ import {
   useAllPlaces,
 } from '../utils/customPlaces';
 import { loadBusinessesCache } from '../utils/offlineCache';
-import { BusinessCategory, BusinessRecord } from './BusinessesScreen';
+import {
+  BusinessRecord,
+  mapBusinessDoc,
+  parseBusinessPlanTier,
+} from '../utils/businesses';
 
 type MapScreenProps = {
   onSelectPlace: (place: Place) => void;
@@ -68,39 +74,8 @@ function createUserLocationIcon() {
   });
 }
 
-function mapBusinessDoc(docSnap: {
-  id: string;
-  data: () => Record<string, unknown>;
-}): BusinessRecord {
-  const data = docSnap.data();
-  const rawCategory = String(data.category ?? 'restaurant');
-  const category: BusinessCategory =
-    rawCategory === 'lodging' ||
-    rawCategory === 'crafts' ||
-    rawCategory === 'tours' ||
-    rawCategory === 'services'
-      ? rawCategory
-      : 'restaurant';
-
-  return {
-    id: docSnap.id,
-    name: String(data.name ?? ''),
-    category,
-    description: String(data.description ?? ''),
-    address: String(data.address ?? ''),
-    whatsapp: String(data.whatsapp ?? ''),
-    schedule: String(data.schedule ?? ''),
-    latitude: typeof data.latitude === 'number' ? data.latitude : -6.153,
-    longitude: typeof data.longitude === 'number' ? data.longitude : -79.714,
-    imageDataUrl: String(data.imageDataUrl ?? ''),
-    planTier: data.planTier === 'featured' ? 'featured' : 'standard',
-    status: data.status === 'paused' ? 'paused' : 'active',
-    membershipExpiresAtMs:
-      typeof data.membershipExpiresAtMs === 'number' ? data.membershipExpiresAtMs : 0,
-  };
-}
-
 export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => {
+  const { user } = useAuth();
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -129,7 +104,15 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
       if (active && cached.length > 0) {
         const now = Date.now();
         setBusinesses((prev) =>
-          prev.length > 0 ? prev : cached.filter((b) => b.membershipExpiresAtMs > now)
+          prev.length > 0
+            ? prev
+            : cached
+                .filter((b) => b.membershipExpiresAtMs > now)
+                .map((b) => ({
+                  ...b,
+                  planTier: parseBusinessPlanTier(b.planTier),
+                  is360: typeof b.is360 === 'boolean' ? b.is360 : b.planTier !== 'standard',
+                }))
         );
       }
     });
@@ -519,6 +502,11 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 <p className="line-clamp-1 text-xs text-[#5c5349]">
                   {selectedBusiness.address}
                 </p>
+                {selectedBusiness.promoText && (
+                  <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-[#ef8606]">
+                    {selectedBusiness.promoText}
+                  </p>
+                )}
                 {selectedBizDistanceKm !== null && (
                   <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-teal-700">
                     {formatDistanceCompact(selectedBizDistanceKm, lang)}
@@ -530,24 +518,32 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
             <div className="mt-3 flex gap-2">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  void trackVisit({
+                    screen: 'businesses',
+                    placeId: `biz_view_${selectedBusiness.id}`,
+                    lang,
+                    user,
+                  });
                   setViewerItem({
                     title: selectedBusiness.name,
                     subtitle: selectedBusiness.address,
                     description: selectedBusiness.description,
                     imageUrl: selectedBusiness.imageDataUrl,
-                    is360: true,
+                    is360: selectedBusiness.is360 !== false,
                     whatsapp: selectedBusiness.whatsapp,
                     address: selectedBusiness.address,
                     schedule: selectedBusiness.schedule,
                     latitude: selectedBusiness.latitude,
                     longitude: selectedBusiness.longitude,
-                  })
-                }
+                  });
+                }}
                 className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-teal-700 text-xs font-semibold text-white transition-colors hover:bg-teal-800 cursor-pointer"
               >
                 <View size={15} />
-                <span>{t.view360}</span>
+                <span>
+                  {selectedBusiness.is360 !== false ? t.view360 : t.businessesViewPhoto}
+                </span>
               </button>
 
               {selectedBusiness.whatsapp && (
@@ -555,6 +551,14 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                   href={`https://wa.me/${selectedBusiness.whatsapp.replace(/\D/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    void trackVisit({
+                      screen: 'businesses',
+                      placeId: `biz_wa_${selectedBusiness.id}`,
+                      lang,
+                      user,
+                    });
+                  }}
                   className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <MessageCircle size={14} />

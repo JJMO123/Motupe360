@@ -34,7 +34,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#eae6df] bg-white/92 backdrop-blur-lg shadow-[0_-4px_20px_rgba(28,22,17,0.06)]"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#eae6df] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg shadow-[0_-4px_20px_rgba(28,22,17,0.06)]"
     >
       <div className="mx-auto flex h-[66px] max-w-3xl items-center justify-around px-2">
         {tabs.map((item) => {

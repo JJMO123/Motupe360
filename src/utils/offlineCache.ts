@@ -38,7 +38,10 @@ export type CachedBusinessListing = {
   latitude: number;
   longitude: number;
   imageDataUrl: string;
-  planTier: 'featured' | 'standard';
+  planTier: 'standard' | 'featured' | 'tourist';
+  is360?: boolean;
+  promoText?: string;
+  passportBenefit?: string;
   status: 'active' | 'paused';
   membershipExpiresAtMs: number;
 };

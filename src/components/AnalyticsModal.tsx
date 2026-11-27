@@ -38,7 +38,12 @@ import { useAuth } from '../context/AuthContext';
 import { getPlaceText, PlaceCategory, places } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
-import { BusinessCategory, BusinessRecord } from '../screens/BusinessesScreen';
+import {
+  BusinessCategory,
+  BusinessPlanTier,
+  BusinessRecord,
+  mapBusinessDoc,
+} from '../utils/businesses';
 import { CommunityCategory, CommunityPhotoRecord } from '../screens/CommunityScreen';
 import { invalidatePlaceSummaryCache } from '../utils/cloudSync';
 import { CustomPlaceRecord, mapCustomPlaceDoc } from '../utils/customPlaces';
@@ -169,7 +174,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [bizSchedule, setBizSchedule] = useState('');
   const [bizLatitude, setBizLatitude] = useState('-6.1530');
   const [bizLongitude, setBizLongitude] = useState('-79.7140');
-  const [bizPlanTier, setBizPlanTier] = useState<'featured' | 'standard'>('featured');
+  const [bizPlanTier, setBizPlanTier] = useState<BusinessPlanTier>('featured');
+  const [bizIs360, setBizIs360] = useState(true);
+  const [bizPromoText, setBizPromoText] = useState('');
+  const [bizPassportBenefit, setBizPassportBenefit] = useState('');
   const [bizStatus, setBizStatus] = useState<'active' | 'paused'>('active');
   const [bizMonths, setBizMonths] = useState(1);
   const [bizImageDataUrl, setBizImageDataUrl] = useState('');
@@ -300,37 +308,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         })
       );
 
-      setBusinesses(
-        businessesSnap.docs.map((d) => {
-          const data = d.data();
-          const rawCat = String(data.category ?? 'restaurant');
-          const cat: BusinessCategory =
-            rawCat === 'lodging' ||
-            rawCat === 'crafts' ||
-            rawCat === 'tours' ||
-            rawCat === 'services'
-              ? rawCat
-              : 'restaurant';
-          return {
-            id: d.id,
-            name: String(data.name ?? ''),
-            category: cat,
-            description: String(data.description ?? ''),
-            address: String(data.address ?? ''),
-            whatsapp: String(data.whatsapp ?? ''),
-            schedule: String(data.schedule ?? ''),
-            latitude: typeof data.latitude === 'number' ? data.latitude : -6.153,
-            longitude: typeof data.longitude === 'number' ? data.longitude : -79.714,
-            imageDataUrl: String(data.imageDataUrl ?? ''),
-            planTier: data.planTier === 'featured' ? 'featured' : 'standard',
-            status: data.status === 'paused' ? 'paused' : 'active',
-            membershipExpiresAtMs:
-              typeof data.membershipExpiresAtMs === 'number'
-                ? data.membershipExpiresAtMs
-                : 0,
-          };
-        })
-      );
+      setBusinesses(businessesSnap.docs.map(mapBusinessDoc));
 
       setCustomPlaces(customPlacesSnap.docs.map(mapCustomPlaceDoc));
     } catch (error) {
@@ -360,8 +338,19 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     const desktopCount = visits.length - mobileCount;
 
     const placeCounts = new Map<string, number>();
+    const businessEngagement = new Map<string, { views: number; waClicks: number }>();
     for (const v of visits) {
-      if (v.placeId) {
+      if (v.placeId.startsWith('biz_view_')) {
+        const bizId = v.placeId.slice('biz_view_'.length);
+        const cur = businessEngagement.get(bizId) ?? { views: 0, waClicks: 0 };
+        cur.views += 1;
+        businessEngagement.set(bizId, cur);
+      } else if (v.placeId.startsWith('biz_wa_')) {
+        const bizId = v.placeId.slice('biz_wa_'.length);
+        const cur = businessEngagement.get(bizId) ?? { views: 0, waClicks: 0 };
+        cur.waClicks += 1;
+        businessEngagement.set(bizId, cur);
+      } else if (v.placeId) {
         placeCounts.set(v.placeId, (placeCounts.get(v.placeId) ?? 0) + 1);
       }
     }
@@ -379,7 +368,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       .slice(0, 6);
 
     const maxPlaceCount = topPlaces[0]?.count || 1;
-    return { uniqueVisitors, mobileCount, desktopCount, topPlaces, maxPlaceCount };
+    return {
+      uniqueVisitors,
+      mobileCount,
+      desktopCount,
+      topPlaces,
+      maxPlaceCount,
+      businessEngagement,
+    };
   }, [visits, lang]);
 
   const pendingCommunity = useMemo(
@@ -471,6 +467,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setBizLatitude('-6.1530');
     setBizLongitude('-79.7140');
     setBizPlanTier('featured');
+    setBizIs360(true);
+    setBizPromoText('');
+    setBizPassportBenefit('');
     setBizStatus('active');
     setBizMonths(1);
     setBizImageDataUrl('');
@@ -488,6 +487,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setBizLatitude(String(biz.latitude));
     setBizLongitude(String(biz.longitude));
     setBizPlanTier(biz.planTier);
+    setBizIs360(biz.is360 !== false);
+    setBizPromoText(biz.promoText || '');
+    setBizPassportBenefit(biz.passportBenefit || '');
     setBizStatus(biz.status);
     setBizMonths(1);
     setBizImageDataUrl(biz.imageDataUrl);
@@ -555,6 +557,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           longitude: lng,
           imageDataUrl: bizImageDataUrl,
           planTier: bizPlanTier,
+          is360: bizIs360,
+          promoText: bizPromoText.trim().slice(0, 120),
+          passportBenefit: bizPassportBenefit.trim().slice(0, 120),
           status: bizStatus,
           membershipExpiresAtMs: Math.round(expiresAt),
           updatedAt: serverTimestamp(),
@@ -573,6 +578,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           longitude: lng,
           imageDataUrl: bizImageDataUrl,
           planTier: bizPlanTier,
+          is360: bizIs360,
+          promoText: bizPromoText.trim().slice(0, 120),
+          passportBenefit: bizPassportBenefit.trim().slice(0, 120),
           status: bizStatus,
           membershipExpiresAtMs: expiresAt,
           createdAt: serverTimestamp(),
@@ -830,7 +838,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     >
       <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-[#faf9f8] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e6e2dc] bg-white px-4 py-3.5">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#e6e2dc] bg-white px-4 py-3.5">
           <div className="flex items-center gap-2">
             <BarChart3 size={20} className="text-[#ef8606]" />
             <h2 id="analytics-modal-title" className="text-base font-bold text-[#231a0f]">
@@ -860,11 +868,11 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         </div>
 
         {/* Sub-navigation */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#e6e2dc] bg-white px-4 py-2">
+        <div className="no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-[#e6e2dc] bg-white px-4 py-2.5">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
@@ -875,7 +883,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('places')}
-            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'places'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
@@ -889,7 +897,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('community')}
-            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'community'
                 ? 'bg-[#ef8606] text-white'
                 : pendingCommunity.length > 0
@@ -905,7 +913,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('businesses')}
-            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'businesses'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
@@ -919,7 +927,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('users')}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'users'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
@@ -930,7 +938,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('comments')}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'comments'
                 ? 'bg-[#ef8606] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
@@ -941,7 +949,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('reports')}
-            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'reports'
                 ? 'bg-[#ef8606] text-white'
                 : reports.length > 0
@@ -957,7 +965,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {activeTab === 'overview' && (
             <>
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-[#5c3d15]">
@@ -1353,13 +1361,18 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <div className="flex gap-2">
                       <select
                         value={bizPlanTier}
-                        onChange={(e) =>
-                          setBizPlanTier(e.target.value as 'featured' | 'standard')
-                        }
+                        onChange={(e) => {
+                          const nextTier = e.target.value as BusinessPlanTier;
+                          setBizPlanTier(nextTier);
+                          if (!editingBizId) {
+                            setBizIs360(nextTier !== 'standard');
+                          }
+                        }}
                         className="flex-1 rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-2.5 py-2 text-xs text-[#1d1d1d]"
                       >
+                        <option value="standard">Plan Básico (Guía y Mapa)</option>
                         <option value="featured">Plan Destacado 360°</option>
-                        <option value="standard">Plan Estándar</option>
+                        <option value="tourist">Plan Turístico (Temporada)</option>
                       </select>
                       {!editingBizId && (
                         <select
@@ -1367,10 +1380,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                           onChange={(e) => setBizMonths(Number(e.target.value))}
                           className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-2.5 py-2 text-xs text-[#1d1d1d]"
                         >
-                          <option value={1}>1 mes (30d)</option>
-                          <option value={3}>3 meses</option>
-                          <option value={6}>6 meses</option>
-                          <option value={12}>12 meses</option>
+                          <option value={1}>1 mes (prueba/estándar)</option>
+                          <option value={3}>3 meses (-10%)</option>
+                          <option value={6}>6 meses (-15%)</option>
+                          <option value={12}>12 meses (-20%)</option>
                         </select>
                       )}
                     </div>
@@ -1387,6 +1400,22 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       onChange={(e) => setBizLongitude(e.target.value)}
                       placeholder="Longitud (ej. -79.7140)"
                       className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={bizPromoText}
+                      onChange={(e) => setBizPromoText(e.target.value)}
+                      placeholder="Promoción o plato del día (opcional)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={bizPassportBenefit}
+                      onChange={(e) => setBizPassportBenefit(e.target.value)}
+                      placeholder="Beneficio Pasaporte Motupe (opcional)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
                     />
                   </div>
 
@@ -1408,9 +1437,24 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     >
                       <ImagePlus size={14} className="text-[#ef8606]" />
                       <span>
-                        {bizImageDataUrl ? 'Cambiar foto 360°' : 'Subir foto 360°'}
+                        {bizImageDataUrl
+                          ? bizIs360
+                            ? 'Cambiar foto 360°'
+                            : 'Cambiar foto'
+                          : bizIs360
+                            ? 'Subir foto 360°'
+                            : 'Subir foto del local'}
                       </span>
                     </button>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#444444]">
+                      <input
+                        type="checkbox"
+                        checked={bizIs360}
+                        onChange={(e) => setBizIs360(e.target.checked)}
+                        className="h-4 w-4 accent-[#ef8606]"
+                      />
+                      <span>Foto en formato 360°</span>
+                    </label>
                     {bizImageDataUrl && (
                       <img
                         src={bizImageDataUrl}
@@ -1446,6 +1490,16 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         (biz.membershipExpiresAtMs - Date.now()) / (24 * 60 * 60 * 1000)
                       );
                       const isExpired = daysLeft <= 0;
+                      const engagement = stats.businessEngagement.get(biz.id) ?? {
+                        views: 0,
+                        waClicks: 0,
+                      };
+                      const planLabel =
+                        biz.planTier === 'tourist'
+                          ? t.businessesTouristBadge
+                          : biz.planTier === 'featured'
+                            ? t.businessesFeaturedBadge
+                            : t.businessesStandardBadge;
                       return (
                         <div key={biz.id} className="py-3">
                           <div className="flex items-start justify-between gap-2">
@@ -1456,9 +1510,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                 className="h-12 w-16 shrink-0 rounded-lg object-cover"
                               />
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-[#231a0f]">
-                                  {biz.name}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="truncate text-sm font-bold text-[#231a0f]">
+                                    {biz.name}
+                                  </p>
+                                  <span className="rounded-md bg-[#f3efe8] px-1.5 py-0.5 text-[10px] font-bold text-[#6e522d]">
+                                    {planLabel}
+                                  </span>
+                                </div>
                                 <p className="truncate text-[11px] text-[#666666]">
                                   {biz.address} ·{' '}
                                   <span
@@ -1476,6 +1535,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                         ? t.adminExpiredLabel
                                         : `${t.adminExpiresInPrefix} ${daysLeft} ${t.adminExpiresInSuffix}`}
                                   </span>
+                                </p>
+                                <p className="mt-0.5 text-[11px] font-medium text-[#7c7267]">
+                                  {engagement.views} vistas · {engagement.waClicks} clics WhatsApp
                                 </p>
                               </div>
                             </div>

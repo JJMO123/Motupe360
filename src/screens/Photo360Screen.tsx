@@ -9,6 +9,7 @@ import {
   Heart,
   MapPin,
   Maximize2,
+  MessageCircle,
   Minimize2,
   MoreVertical,
   Navigation,
@@ -18,21 +19,36 @@ import {
   RotateCcw,
   Share2,
   Square,
+  Store,
   Sun,
   Volume2,
   X,
 } from 'lucide-react';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LocationMap } from '../components/LocationMap';
+import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { PanoramaViewer } from '../components/PanoramaViewer';
 import { PlaceComments } from '../components/PlaceComments';
 import { PlaceRatingCard } from '../components/PlaceRatingCard';
 import { QRCodeModal } from '../components/QRCodeModal';
 import { useAuth } from '../context/AuthContext';
 import { getCoordinates, getPlaceText } from '../data/places';
+import { db } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import { trackVisit } from '../utils/analytics';
 import { pushUserProgressToCloud } from '../utils/cloudSync';
-import { useAllPlaces } from '../utils/customPlaces';
+import {
+  formatDistanceCompact,
+  haversineKm,
+  useAllPlaces,
+} from '../utils/customPlaces';
+import { loadBusinessesCache } from '../utils/offlineCache';
+import {
+  BusinessRecord,
+  mapBusinessDoc,
+  parseBusinessPlanTier,
+} from '../utils/businesses';
 import {
   isPlaceSaved,
   isPlaceVisited,
@@ -115,9 +131,72 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [isPausedSpeech, setIsPausedSpeech] = useState(false);
   const [showScriptDrawer, setShowScriptDrawer] = useState(false);
   const [tourSecondsLeft, setTourSecondsLeft] = useState(TOUR_SECONDS_PER_STOP);
+  const [touristBusinesses, setTouristBusinesses] = useState<BusinessRecord[]>([]);
+  const [bizViewerItem, setBizViewerItem] = useState<PanoramaModalItem | null>(null);
 
   const { user } = useAuth();
   const t = uiText[lang];
+
+  useEffect(() => {
+    let active = true;
+    void loadBusinessesCache().then((cached) => {
+      if (active && cached.length > 0) {
+        const now = Date.now();
+        setTouristBusinesses((prev) =>
+          prev.length > 0
+            ? prev
+            : cached
+                .filter(
+                  (b) =>
+                    b.membershipExpiresAtMs > now &&
+                    parseBusinessPlanTier(b.planTier) === 'tourist'
+                )
+                .map((b) => ({
+                  ...b,
+                  planTier: parseBusinessPlanTier(b.planTier),
+                  is360: typeof b.is360 === 'boolean' ? b.is360 : true,
+                }))
+        );
+      }
+    });
+
+    const q = query(collection(db, 'businesses'), where('status', '==', 'active'));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const now = Date.now();
+        setTouristBusinesses(
+          snap.docs
+            .map(mapBusinessDoc)
+            .filter(
+              (b) => b.membershipExpiresAtMs > now && b.planTier === 'tourist'
+            )
+        );
+      },
+      () => {
+        // fallback to offline cache
+      }
+    );
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  const nearbyTouristBusinesses = useMemo(() => {
+    const baseCoords = coordinates ?? { latitude: -6.153, longitude: -79.714 };
+    return touristBusinesses
+      .map((biz) => ({
+        biz,
+        distKm: haversineKm(baseCoords, {
+          latitude: biz.latitude,
+          longitude: biz.longitude,
+        }),
+      }))
+      .sort((a, b) => a.distKm - b.distKm)
+      .slice(0, 3);
+  }, [touristBusinesses, coordinates]);
   const speechSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window;
 
@@ -781,6 +860,97 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               </a>
             </section>
 
+            {nearbyTouristBusinesses.length > 0 && (
+              <section>
+                <div className="mb-3">
+                  <h2 className="font-display text-lg font-semibold text-[#1c1611]">
+                    {t.businessesNearbyTouristTitle}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#7c7267]">
+                    {t.businessesNearbyTouristHint}
+                  </p>
+                </div>
+                <div className="space-y-3">
+                  {nearbyTouristBusinesses.map(({ biz, distKm }) => {
+                    const cleanWa = biz.whatsapp.replace(/[^0-9]/g, '');
+                    return (
+                      <div
+                        key={biz.id}
+                        className="flex flex-col gap-3 rounded-2xl border border-[#eae6df] bg-white p-3.5 sm:flex-row sm:items-center"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void trackVisit({
+                              screen: 'businesses',
+                              placeId: `biz_view_${biz.id}`,
+                              lang,
+                              user,
+                            });
+                            setBizViewerItem({
+                              title: biz.name,
+                              subtitle: biz.address,
+                              description: biz.description,
+                              imageUrl: biz.imageDataUrl,
+                              is360: biz.is360 !== false,
+                              whatsapp: biz.whatsapp,
+                              address: biz.address,
+                              schedule: biz.schedule,
+                              latitude: biz.latitude,
+                              longitude: biz.longitude,
+                            });
+                          }}
+                          className="flex flex-1 items-center gap-3 text-left cursor-pointer"
+                        >
+                          <img
+                            src={biz.imageDataUrl}
+                            alt={biz.name}
+                            className="h-16 w-20 shrink-0 rounded-xl object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#ef8606]">
+                              <Store size={12} />
+                              <span>{t.businessesTouristBadge}</span>
+                              <span className="text-[#9e9488]">·</span>
+                              <span className="tabular-nums text-[#5c5349]">
+                                {formatDistanceCompact(distKm, lang)}
+                              </span>
+                            </div>
+                            <h3 className="font-display truncate text-sm font-semibold text-[#1c1611]">
+                              {biz.name}
+                            </h3>
+                            <p className="line-clamp-1 text-xs text-[#5c5349]">
+                              {biz.promoText || biz.passportBenefit || biz.address}
+                            </p>
+                          </div>
+                        </button>
+
+                        {cleanWa && (
+                          <a
+                            href={`https://wa.me/${cleanWa}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => {
+                              void trackVisit({
+                                screen: 'businesses',
+                                placeId: `biz_wa_${biz.id}`,
+                                lang,
+                                user,
+                              });
+                            }}
+                            className="flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                          >
+                            <MessageCircle size={14} />
+                            <span>WhatsApp</span>
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             <PlaceRatingCard
               placeId={place.id}
               lang={lang}
@@ -796,6 +966,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           </div>
         </div>
       )}
+
+      <PanoramaModal
+        item={bizViewerItem}
+        onClose={() => setBizViewerItem(null)}
+        lang={lang}
+      />
 
       <QRCodeModal
         isOpen={showQRModal}

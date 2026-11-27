@@ -426,7 +426,18 @@
         },
         "planTier": {
           "type": "string",
-          "enum": ["featured", "standard"]
+          "enum": ["standard", "featured", "tourist"]
+        },
+        "is360": {
+          "type": "boolean"
+        },
+        "promoText": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "passportBenefit": {
+          "type": "string",
+          "maxLength": 120
         },
         "status": {
           "type": "string",

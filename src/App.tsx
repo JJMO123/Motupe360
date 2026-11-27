@@ -145,7 +145,7 @@ function AppContent({
 
       {route.screen === 'tabs' && (
         <div className="min-h-screen bg-[#f8f7f4]">
-          <header className="sticky top-0 z-20 border-b border-[#eae6df] bg-[#f8f7f4]/90 backdrop-blur-md">
+          <header className="sticky top-0 z-20 border-b border-[#eae6df] bg-[#f8f7f4]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
               <button
                 type="button"

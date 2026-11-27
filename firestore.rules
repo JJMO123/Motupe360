@@ -351,7 +351,10 @@ service cloud.firestore {
           'status',
           'membershipExpiresAtMs',
           'createdAt',
-          'updatedAt'
+          'updatedAt',
+          'promoText',
+          'passportBenefit',
+          'is360'
         ])
         && data.name is string
         && data.name.size() >= 2
@@ -377,7 +380,10 @@ service cloud.firestore {
         && data.imageDataUrl.size() >= 10
         && data.imageDataUrl.size() <= 450000
         && (data.imageDataUrl[0:11] == 'data:image/' || data.imageDataUrl[0:8] == '/assets/')
-        && data.planTier in ['featured', 'standard']
+        && data.planTier in ['standard', 'featured', 'tourist']
+        && (!('is360' in data) || data.is360 is bool)
+        && (!('promoText' in data) || (data.promoText is string && data.promoText.size() <= 120))
+        && (!('passportBenefit' in data) || (data.passportBenefit is string && data.passportBenefit.size() <= 120))
         && data.status in ['active', 'paused']
         && data.membershipExpiresAtMs is int
         && data.membershipExpiresAtMs >= 0
@@ -708,6 +714,9 @@ service cloud.firestore {
           'planTier',
           'status',
           'membershipExpiresAtMs',
+          'promoText',
+          'passportBenefit',
+          'is360',
           'updatedAt'
         ]);
       allow delete: if isValidId(businessId) && isAdmin();
