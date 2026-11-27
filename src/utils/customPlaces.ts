@@ -1,0 +1,165 @@
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { useEffect, useMemo, useState } from 'react';
+import { Place, PlaceCategory, places } from '../data/places';
+import { db } from '../firebase';
+import {
+  CachedCustomPlace,
+  loadCustomPlacesCache,
+  saveCustomPlacesCache,
+} from './offlineCache';
+
+export type CustomPlaceRecord = CachedCustomPlace & {
+  createdAtMs: number;
+};
+
+export function mapCustomPlaceDoc(docSnap: {
+  id: string;
+  data: () => Record<string, unknown>;
+}): CustomPlaceRecord {
+  const data = docSnap.data();
+  const rawCat = String(data.category ?? 'nature');
+  const category: PlaceCategory =
+    rawCat === 'culture' || rawCat === 'religious' ? rawCat : 'nature';
+  const createdAt = data.createdAt as { toMillis?: () => number } | undefined;
+
+  return {
+    id: docSnap.id,
+    name: String(data.name ?? ''),
+    nameEn: String(data.nameEn ?? data.name ?? ''),
+    category,
+    description: String(data.description ?? ''),
+    descriptionEn: String(data.descriptionEn ?? data.description ?? ''),
+    descriptionLong: String(data.descriptionLong ?? data.description ?? ''),
+    descriptionLongEn: String(data.descriptionLongEn ?? data.descriptionLong ?? ''),
+    bestTime: String(data.bestTime ?? 'Todo el día'),
+    duration: String(data.duration ?? '20–40 min'),
+    access: String(data.access ?? 'Acceso libre'),
+    distance: String(data.distance ?? 'Motupe, Lambayeque'),
+    latitude: typeof data.latitude === 'number' ? data.latitude : -6.153,
+    longitude: typeof data.longitude === 'number' ? data.longitude : -79.714,
+    panoramaDataUrl: String(data.panoramaDataUrl ?? ''),
+    thumbnailDataUrl: String(data.thumbnailDataUrl ?? ''),
+    author: String(data.author ?? 'Junior Mattos'),
+    status: data.status === 'paused' ? 'paused' : 'active',
+    createdAtMs: createdAt?.toMillis ? createdAt.toMillis() : 0,
+  };
+}
+
+export function customPlaceToPlace(rec: CustomPlaceRecord): Place {
+  const lat = rec.latitude.toFixed(6);
+  const lng = rec.longitude.toFixed(6);
+  const link = `https://www.google.com/maps?q=${lat},${lng}&ll=!1d${lat}!2d${lng}`;
+
+  return {
+    id: rec.id,
+    name: rec.name,
+    nameEn: rec.nameEn || rec.name,
+    category: rec.category,
+    description: rec.description,
+    descriptionEn: rec.descriptionEn || rec.description,
+    description_long: rec.descriptionLong || rec.description,
+    description_longEn: rec.descriptionLongEn || rec.descriptionLong || rec.description,
+    thumbnail: rec.thumbnailDataUrl || rec.panoramaDataUrl,
+    link,
+    panoramaImage: rec.panoramaDataUrl,
+    originalPanoramaImage: rec.panoramaDataUrl,
+    previewImage: rec.thumbnailDataUrl || rec.panoramaDataUrl,
+    author: rec.author || 'Junior Mattos',
+    practicalInfo: {
+      bestTime: { es: rec.bestTime || 'Todo el día', en: rec.bestTime || 'All day' },
+      duration: { es: rec.duration || '20–40 min', en: rec.duration || '20–40 min' },
+      access: { es: rec.access || 'Acceso libre', en: rec.access || 'Open access' },
+      distance: { es: rec.distance || 'Motupe, Lambayeque', en: rec.distance || 'Motupe, Lambayeque' },
+    },
+    hotspots: [],
+  };
+}
+
+export function useAllPlaces(): {
+  allPlaces: Place[];
+  customPlaces: CustomPlaceRecord[];
+  loadingCustom: boolean;
+} {
+  const [customPlaces, setCustomPlaces] = useState<CustomPlaceRecord[]>([]);
+  const [loadingCustom, setLoadingCustom] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    void loadCustomPlacesCache().then((cached) => {
+      if (active && cached.length > 0) {
+        setCustomPlaces((prev) =>
+          prev.length > 0
+            ? prev
+            : cached.map((item) => ({ ...item, createdAtMs: 0 }))
+        );
+        setLoadingCustom(false);
+      }
+    });
+
+    const q = query(
+      collection(db, 'custom_places'),
+      where('status', '==', 'active')
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map(mapCustomPlaceDoc)
+          .sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setCustomPlaces(list);
+        setLoadingCustom(false);
+        void saveCustomPlacesCache(list);
+      },
+      (err) => {
+        console.warn('Could not listen to custom_places:', err);
+        setLoadingCustom(false);
+      }
+    );
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  const allPlaces = useMemo(
+    () => [...places, ...customPlaces.map(customPlaceToPlace)],
+    [customPlaces]
+  );
+
+  return { allPlaces, customPlaces, loadingCustom };
+}
+
+export type GeoCoords = {
+  latitude: number;
+  longitude: number;
+};
+
+export function haversineKm(a: GeoCoords, b: GeoCoords): number {
+  const R = 6371;
+  const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+  const dLon = ((b.longitude - a.longitude) * Math.PI) / 180;
+  const lat1 = (a.latitude * Math.PI) / 180;
+  const lat2 = (b.latitude * Math.PI) / 180;
+  const sinDLat = Math.sin(dLat / 2);
+  const sinDLon = Math.sin(dLon / 2);
+  const h =
+    sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function formatDistanceCompact(km: number, lang: 'es' | 'en'): string {
+  if (km < 1) {
+    const meters = Math.round(km * 1000);
+    const walkMins = Math.max(1, Math.round(km * 12));
+    return lang === 'en'
+      ? `${meters} m · ~${walkMins} min walk`
+      : `${meters} m · ~${walkMins} min a pie`;
+  }
+  const driveMins = Math.max(2, Math.round(km * 2.5));
+  return lang === 'en'
+    ? `${km.toFixed(1)} km · ~${driveMins} min`
+    : `${km.toFixed(1)} km · ~${driveMins} min en mototaxi`;
+}

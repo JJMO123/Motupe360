@@ -534,6 +534,117 @@
         "text",
         "createdAt"
       ]
+    },
+    "CustomPlace": {
+      "title": "CustomPlace",
+      "description": "Admin-managed 360° tourist destination or park in Motupe displayed in Explore, Map, and 360° Viewer.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["culture", "nature", "religious"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 250
+        },
+        "descriptionEn": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 250
+        },
+        "descriptionLong": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "descriptionLongEn": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "bestTime": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "access": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "distance": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "panoramaDataUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 650000
+        },
+        "thumbnailDataUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 180000
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "nameEn",
+        "category",
+        "description",
+        "descriptionEn",
+        "descriptionLong",
+        "descriptionLongEn",
+        "bestTime",
+        "duration",
+        "access",
+        "distance",
+        "latitude",
+        "longitude",
+        "panoramaDataUrl",
+        "thumbnailDataUrl",
+        "author",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -576,6 +687,10 @@
     "/businesses/{businessId}": {
       "schema": { "$ref": "#/entities/BusinessListing" },
       "description": "Paid monthly Motupe business 360° listings managed by the app administrator."
+    },
+    "/custom_places/{placeId}": {
+      "schema": { "$ref": "#/entities/CustomPlace" },
+      "description": "Admin-managed 360° tourist places and parks merged into Explore and Map."
     }
   }
 }

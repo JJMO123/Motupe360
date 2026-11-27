@@ -1,17 +1,31 @@
-import { CheckCircle2, Clock, MessageSquare, Route, Search, Star, X } from 'lucide-react';
-import React, { useEffect, useMemo, useState } from 'react';
 import {
+  CheckCircle2,
+  Clock,
+  LocateFixed,
+  MapPin,
+  MessageSquare,
+  Route,
+  Search,
+  Star,
+  X,
+} from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { VisitorPassport } from '../components/VisitorPassport';
+import {
+  getCoordinates,
   getPlaceText,
   Place,
   PlaceCategory,
-  places,
   suggestedRoutes,
 } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
+import { fetchPlaceEngagementSummaries, PlaceEngagementSummary } from '../utils/cloudSync';
 import {
-  fetchPlaceEngagementSummaries,
-  PlaceEngagementSummary,
-} from '../utils/cloudSync';
+  formatDistanceCompact,
+  GeoCoords,
+  haversineKm,
+  useAllPlaces,
+} from '../utils/customPlaces';
 import { getVisitedPlaceIds, STORAGE_UPDATED_EVENT } from '../utils/storage';
 
 type ExploreScreenProps = {
@@ -22,11 +36,16 @@ type ExploreScreenProps = {
 type CategoryFilter = 'all' | PlaceCategory;
 
 export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lang }) => {
+  const { allPlaces } = useAllPlaces();
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [visitedIds, setVisitedIds] = useState<string[]>(() => getVisitedPlaceIds());
   const [summaries, setSummaries] = useState<Record<string, PlaceEngagementSummary>>({});
+  const [userLocation, setUserLocation] = useState<GeoCoords | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [showPassportModal, setShowPassportModal] = useState(false);
   const t = uiText[lang];
 
   useEffect(() => {
@@ -65,17 +84,45 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
     [selectedRouteId]
   );
 
+  const handleToggleNearMe = () => {
+    if (userLocation) {
+      setUserLocation(null);
+      setGeoError(null);
+      return;
+    }
+    setGeoError(null);
+    if (!('geolocation' in navigator)) {
+      setGeoError(t.nearMeErrorUnavailable);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setGeoError(t.nearMeErrorDenied);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
   const filteredPlaces = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    let baseList = places;
+    let baseList = allPlaces;
     if (activeRoute) {
       baseList = activeRoute.placeIds
-        .map((id) => places.find((p) => p.id === id))
+        .map((id) => allPlaces.find((p) => p.id === id))
         .filter((p): p is Place => Boolean(p));
     }
 
-    return baseList.filter((place) => {
+    const filtered = baseList.filter((place) => {
       const matchesCategory =
         activeRoute !== null ||
         selectedCategory === 'all' ||
@@ -88,38 +135,36 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
         localized.description.toLowerCase().includes(query)
       );
     });
-  }, [selectedCategory, activeRoute, searchQuery, lang]);
 
-  const visitedCount = visitedIds.length;
-  const progressPercent = Math.round((visitedCount / places.length) * 100);
+    if (userLocation && !activeRoute) {
+      return [...filtered].sort((a, b) => {
+        const ca = getCoordinates(a.link);
+        const cb = getCoordinates(b.link);
+        const da = ca ? haversineKm(userLocation, ca) : Number.MAX_SAFE_INTEGER;
+        const db = cb ? haversineKm(userLocation, cb) : Number.MAX_SAFE_INTEGER;
+        return da - db;
+      });
+    }
+
+    return filtered;
+  }, [allPlaces, selectedCategory, activeRoute, searchQuery, lang, userLocation]);
 
   return (
     <div className="min-h-screen bg-[#f8f7f4] px-4 pt-5 pb-24 sm:px-6">
       <div className="mx-auto max-w-5xl">
-        {/* Top Row: Travel Progress + Search */}
-        <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
-          <div className="rounded-2xl border border-[#eae6df] bg-white px-4 py-3 md:col-span-5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-[#1c1611]">
-                <CheckCircle2 size={15} className="text-emerald-600" />
-                <span className="tabular-nums">
-                  {visitedCount} / {places.length}
-                </span>{' '}
-                {t.visitedProgress}
-              </span>
-              <span className="font-bold tabular-nums text-[#ef8606]">
-                {progressPercent}%
-              </span>
-            </div>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#f0ece6]">
-              <div
-                className="h-full rounded-full bg-[#ef8606] transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+        {/* Top Row: Visitor Passport Progress + Search */}
+        <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-12 md:items-start">
+          <div className="md:col-span-6">
+            <VisitorPassport
+              allPlaces={allPlaces}
+              visitedIds={visitedIds}
+              lang={lang}
+              variant="compact"
+              onOpenFull={() => setShowPassportModal(true)}
+            />
           </div>
 
-          <div className="relative md:col-span-7">
+          <div className="relative md:col-span-6">
             <Search
               size={18}
               className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[#8c8277]"
@@ -192,9 +237,29 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           </div>
         </div>
 
-        {/* Category Filter Strip */}
+        {/* Category Filter + Near Me GPS Strip */}
         {!activeRoute && (
-          <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={handleToggleNearMe}
+              disabled={locating}
+              className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                userLocation
+                  ? 'bg-[#1c1611] text-white'
+                  : 'border border-[#ef8606] bg-white text-[#ef8606] hover:bg-[#fffaf3]'
+              }`}
+            >
+              <LocateFixed size={14} className={locating ? 'animate-spin' : ''} />
+              <span>
+                {locating
+                  ? t.nearMeLocating
+                  : userLocation
+                    ? t.nearMeReset
+                    : t.nearMeButton}
+              </span>
+            </button>
+
             {categories.map((cat) => {
               const active = selectedCategory === cat.key;
               return (
@@ -215,6 +280,26 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           </div>
         )}
 
+        {geoError && (
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-[#5c3d15]">
+            <span>{geoError}</span>
+            <button
+              type="button"
+              onClick={() => setGeoError(null)}
+              className="ml-2 rounded-full p-0.5 hover:bg-amber-100 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
+        {userLocation && !activeRoute && (
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#ef8606]">
+            <MapPin size={13} />
+            <span>{t.nearMeSortedHint}</span>
+          </p>
+        )}
+
         {/* Place Cards Grid */}
         {filteredPlaces.length === 0 ? (
           <div className="rounded-2xl border border-[#eae6df] bg-white p-10 text-center text-sm text-[#5c5349]">
@@ -226,6 +311,10 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
               const localized = getPlaceText(item, lang);
               const isVisited = visitedIds.includes(item.id);
               const summary = summaries[item.id];
+              const coords = getCoordinates(item.link);
+              const distanceKm =
+                userLocation && coords ? haversineKm(userLocation, coords) : null;
+
               return (
                 <button
                   key={item.id}
@@ -274,18 +363,27 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                       </p>
                     </div>
 
-                    {summary && (summary.ratingCount > 0 || summary.commentCount > 0) && (
-                      <div className="mt-3 flex items-center gap-3 border-t border-[#f2efe9] pt-2.5 text-xs font-semibold tabular-nums text-[#5c5349]">
-                        {summary.ratingCount > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[#1c1611]">
-                            <Star size={12} color="#ef8606" fill="#ef8606" />
-                            {summary.averageRating.toFixed(1)} ({summary.ratingCount})
-                          </span>
-                        )}
-                        {summary.commentCount > 0 && (
-                          <span className="inline-flex items-center gap-1">
-                            <MessageSquare size={12} className="text-[#ef8606]" />
-                            {summary.commentCount}
+                    {(distanceKm !== null ||
+                      (summary && (summary.ratingCount > 0 || summary.commentCount > 0))) && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#f2efe9] pt-2.5 text-xs font-semibold tabular-nums text-[#5c5349]">
+                        <div className="flex items-center gap-3">
+                          {summary && summary.ratingCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[#1c1611]">
+                              <Star size={12} color="#ef8606" fill="#ef8606" />
+                              {summary.averageRating.toFixed(1)} ({summary.ratingCount})
+                            </span>
+                          )}
+                          {summary && summary.commentCount > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                              <MessageSquare size={12} className="text-[#ef8606]" />
+                              {summary.commentCount}
+                            </span>
+                          )}
+                        </div>
+                        {distanceKm !== null && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[#ef8606]">
+                            <MapPin size={11} />
+                            {formatDistanceCompact(distanceKm, lang)}
                           </span>
                         )}
                       </div>
@@ -297,6 +395,32 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           </div>
         )}
       </div>
+
+      {/* Full Visitor Passport Modal */}
+      {showPassportModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#f8f7f4] p-4 shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setShowPassportModal(false)}
+              aria-label={t.closeLabel}
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1c1611] shadow-xs hover:bg-[#efebe4] cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+            <VisitorPassport
+              allPlaces={allPlaces}
+              visitedIds={visitedIds}
+              lang={lang}
+              variant="full"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

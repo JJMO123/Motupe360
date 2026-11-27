@@ -109,6 +109,68 @@ export async function compressImageFileToDataUrl(
   }
 }
 
+export async function compressPanoramaAndThumbnail(
+  file: File | Blob
+): Promise<{
+  panoramaDataUrl: string;
+  thumbnailDataUrl: string;
+  width: number;
+  height: number;
+}> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(objectUrl);
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    const canvas = document.createElement('canvas');
+    canvas.width = srcW;
+    canvas.height = srcH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Canvas 2D context unavailable.');
+    }
+    ctx.drawImage(img, 0, 0, srcW, srcH);
+
+    // Compress 360° panorama under 600KB for Firestore document headroom
+    const pano = encodeCanvasUnderLimit(canvas, 2048);
+
+    // Create 480x320 center-cropped thumbnail under 140KB
+    const thumbW = 480;
+    const thumbH = 320;
+    const thumbCanvas = document.createElement('canvas');
+    thumbCanvas.width = thumbW;
+    thumbCanvas.height = thumbH;
+    const tCtx = thumbCanvas.getContext('2d');
+    if (!tCtx) {
+      throw new Error('Canvas 2D context unavailable.');
+    }
+    const targetAspect = thumbW / thumbH;
+    const srcAspect = srcW / Math.max(1, srcH);
+    let sx = 0;
+    let sy = 0;
+    let sw = srcW;
+    let sh = srcH;
+    if (srcAspect > targetAspect) {
+      sw = Math.round(srcH * targetAspect);
+      sx = Math.round((srcW - sw) / 2);
+    } else {
+      sh = Math.round(srcW / targetAspect);
+      sy = Math.round((srcH - sh) / 2);
+    }
+    tCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, thumbW, thumbH);
+    const thumbnailDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.78);
+
+    return {
+      panoramaDataUrl: pano.dataUrl,
+      thumbnailDataUrl,
+      width: pano.width,
+      height: pano.height,
+    };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function stitchCanvasFramesToPanorama(
   frames: HTMLCanvasElement[],
   overlapRatio = 0.16

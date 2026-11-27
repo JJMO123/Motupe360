@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +15,7 @@ import {
   Pause,
   Play,
   QrCode,
+  RotateCcw,
   Share2,
   Square,
   Sun,
@@ -27,9 +29,10 @@ import { PlaceComments } from '../components/PlaceComments';
 import { PlaceRatingCard } from '../components/PlaceRatingCard';
 import { QRCodeModal } from '../components/QRCodeModal';
 import { useAuth } from '../context/AuthContext';
-import { getCoordinates, getPlaceText, places } from '../data/places';
+import { getCoordinates, getPlaceText } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
 import { pushUserProgressToCloud } from '../utils/cloudSync';
+import { useAllPlaces } from '../utils/customPlaces';
 import {
   isPlaceSaved,
   isPlaceVisited,
@@ -50,6 +53,25 @@ type Photo360ScreenProps = {
 
 const TOUR_SECONDS_PER_STOP = 18;
 
+function pickPreferredVoice(lang: Language): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const preferredLangs =
+    lang === 'en'
+      ? ['en-US', 'en-GB', 'en']
+      : ['es-PE', 'es-419', 'es-MX', 'es-ES', 'es'];
+
+  for (const tag of preferredLangs) {
+    const match = voices.find((v) =>
+      v.lang.toLowerCase().startsWith(tag.toLowerCase())
+    );
+    if (match) return match;
+  }
+  return null;
+}
+
 export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   placeId,
   onBack,
@@ -59,17 +81,28 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   isTourActive,
   onSetTourActive,
 }) => {
-  const placeIndex = useMemo(() => places.findIndex((p) => p.id === placeId), [placeId]);
-  const place = placeIndex >= 0 ? places[placeIndex] : undefined;
+  const { allPlaces, loadingCustom } = useAllPlaces();
+
+  const placeIndex = useMemo(
+    () => allPlaces.findIndex((p) => p.id === placeId),
+    [allPlaces, placeId]
+  );
+  const place = placeIndex >= 0 ? allPlaces[placeIndex] : undefined;
   const coordinates = useMemo(() => getCoordinates(place?.link), [place]);
 
   const prevPlace = useMemo(
-    () => (placeIndex >= 0 ? places[(placeIndex - 1 + places.length) % places.length] : null),
-    [placeIndex]
+    () =>
+      placeIndex >= 0 && allPlaces.length > 0
+        ? allPlaces[(placeIndex - 1 + allPlaces.length) % allPlaces.length]
+        : null,
+    [allPlaces, placeIndex]
   );
   const nextPlace = useMemo(
-    () => (placeIndex >= 0 ? places[(placeIndex + 1) % places.length] : null),
-    [placeIndex]
+    () =>
+      placeIndex >= 0 && allPlaces.length > 0
+        ? allPlaces[(placeIndex + 1) % allPlaces.length]
+        : null,
+    [allPlaces, placeIndex]
   );
 
   const [isSaved, setIsSaved] = useState(false);
@@ -79,6 +112,8 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [showInfoMenu, setShowInfoMenu] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPausedSpeech, setIsPausedSpeech] = useState(false);
+  const [showScriptDrawer, setShowScriptDrawer] = useState(false);
   const [tourSecondsLeft, setTourSecondsLeft] = useState(TOUR_SECONDS_PER_STOP);
 
   const { user } = useAuth();
@@ -87,15 +122,27 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   const speakPlace = useCallback(
-    (targetName: string, targetDesc: string) => {
+    (targetName: string, targetDesc: string, extraHint?: string) => {
       if (!speechSupported) return;
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(`${targetName}. ${targetDesc}`);
+      const script = extraHint
+        ? `${targetName}. ${targetDesc} ${extraHint}`
+        : `${targetName}. ${targetDesc}`;
+      const utterance = new SpeechSynthesisUtterance(script);
       utterance.lang = lang === 'en' ? 'en-US' : 'es-PE';
+      const voice = pickPreferredVoice(lang);
+      if (voice) utterance.voice = voice;
       utterance.rate = 0.96;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        setIsPausedSpeech(false);
+      };
+      utterance.onerror = () => {
+        setIsSpeaking(false);
+        setIsPausedSpeech(false);
+      };
       setIsSpeaking(true);
+      setIsPausedSpeech(false);
       window.speechSynthesis.speak(utterance);
     },
     [lang, speechSupported]
@@ -111,6 +158,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     if (speechSupported) {
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
+      setIsPausedSpeech(false);
     }
 
     if (isTourActive) {
@@ -161,6 +209,15 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     setToastMessage(msg);
   };
 
+  if (!place && loadingCustom) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#1c1611] px-4 text-white">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#ef8606] border-t-transparent" />
+        <p className="mt-3 text-sm">{t.loading360}</p>
+      </div>
+    );
+  }
+
   if (!place || !coordinates) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-white">
@@ -181,6 +238,11 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
   const localized = getPlaceText(place, lang);
   const directUrl = `${window.location.origin}/#/place/${encodeURIComponent(place.id)}`;
+  const audioScriptText = `${localized.descriptionLong} ${
+    lang === 'en'
+      ? `Recommended time: ${localized.duration}. Best time: ${localized.bestTime}.`
+      : `Duración recomendada: ${localized.duration}. Mejor horario: ${localized.bestTime}.`
+  }`;
 
   const handleSaveFavorite = () => {
     const savedNow = toggleSavedPlace({
@@ -227,22 +289,47 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   };
 
   const handleToggleAudioGuide = () => {
-    if (!speechSupported) return;
-    if (isSpeaking) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
+    if (!speechSupported) {
+      setShowScriptDrawer(true);
       return;
     }
-    speakPlace(localized.name, localized.descriptionLong);
+    if (isSpeaking && !isPausedSpeech) {
+      window.speechSynthesis.pause();
+      setIsPausedSpeech(true);
+      return;
+    }
+    if (isSpeaking && isPausedSpeech) {
+      window.speechSynthesis.resume();
+      setIsPausedSpeech(false);
+      return;
+    }
+    const extra =
+      lang === 'en'
+        ? `Recommended time: ${localized.duration}. Best time: ${localized.bestTime}.`
+        : `Duración recomendada: ${localized.duration}. Mejor horario: ${localized.bestTime}.`;
+    speakPlace(localized.name, localized.descriptionLong, extra);
+  };
+
+  const handleRestartAudioGuide = () => {
+    if (!speechSupported) return;
+    const extra =
+      lang === 'en'
+        ? `Recommended time: ${localized.duration}. Best time: ${localized.bestTime}.`
+        : `Duración recomendada: ${localized.duration}. Mejor horario: ${localized.bestTime}.`;
+    speakPlace(localized.name, localized.descriptionLong, extra);
+  };
+
+  const handleStopAudioGuide = () => {
+    if (!speechSupported) return;
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+    setIsPausedSpeech(false);
   };
 
   const handleToggleTour = () => {
     if (isTourActive) {
       onSetTourActive(false);
-      if (speechSupported) {
-        window.speechSynthesis.cancel();
-        setIsSpeaking(false);
-      }
+      handleStopAudioGuide();
     } else {
       setTourSecondsLeft(TOUR_SECONDS_PER_STOP);
       onSetTourActive(true);
@@ -427,7 +514,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       {!isFullscreen && (
         <div className="mx-auto w-full max-w-4xl flex-1 pb-12">
           {/* Quick Previous / Next Place Bar */}
-          {prevPlace && nextPlace && (
+          {prevPlace && nextPlace && allPlaces.length > 1 && (
             <div className="flex items-center justify-between border-b border-[#eae6df] bg-white px-4 py-3 text-xs sm:px-6">
               <button
                 type="button"
@@ -439,7 +526,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               </button>
 
               <span className="font-bold tabular-nums text-[#8c8277]">
-                {placeIndex + 1} / {places.length}
+                {placeIndex + 1} / {allPlaces.length}
               </span>
 
               <button
@@ -493,22 +580,20 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                 </span>
               </button>
 
-              {speechSupported && (
-                <button
-                  type="button"
-                  onClick={handleToggleAudioGuide}
-                  className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f8f7f4] cursor-pointer"
-                >
-                  {isSpeaking ? (
-                    <Square size={22} color="#ef8606" fill="#ef8606" />
-                  ) : (
-                    <Volume2 size={22} color="#ef8606" />
-                  )}
-                  <span className="text-xs font-semibold text-[#1c1611]">
-                    {isSpeaking ? t.stopGuide : t.listenGuide}
-                  </span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleToggleAudioGuide}
+                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f8f7f4] cursor-pointer"
+              >
+                {isSpeaking && !isPausedSpeech ? (
+                  <Pause size={22} color="#ef8606" />
+                ) : (
+                  <Volume2 size={22} color="#ef8606" />
+                )}
+                <span className="text-xs font-semibold text-[#1c1611]">
+                  {isSpeaking && !isPausedSpeech ? t.audioGuidePause : t.listenGuide}
+                </span>
+              </button>
 
               <button
                 type="button"
@@ -531,6 +616,96 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           </div>
 
           <div className="space-y-6 p-5 sm:p-6">
+            {/* Interactive Offline Audio Guide Player */}
+            <section className="rounded-2xl border border-[#eae6df] bg-white p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      isSpeaking && !isPausedSpeech
+                        ? 'bg-[#ef8606] text-white'
+                        : 'bg-[#ef8606]/12 text-[#ef8606]'
+                    }`}
+                  >
+                    <Volume2 size={19} className={isSpeaking && !isPausedSpeech ? 'animate-pulse' : ''} />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-base font-semibold text-[#1c1611]">
+                      {t.audioGuideTitle}
+                    </h2>
+                    <p className="text-xs text-[#7c7267]">{t.audioGuideOfflineHint}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {speechSupported && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleToggleAudioGuide}
+                        className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#ef8606] px-3.5 text-xs font-semibold text-white hover:bg-[#d97704] cursor-pointer"
+                      >
+                        {isSpeaking && !isPausedSpeech ? (
+                          <>
+                            <Pause size={14} />
+                            <span>{t.audioGuidePause}</span>
+                          </>
+                        ) : isSpeaking && isPausedSpeech ? (
+                          <>
+                            <Play size={14} />
+                            <span>{t.audioGuideResume}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play size={14} />
+                            <span>{t.audioGuidePlay}</span>
+                          </>
+                        )}
+                      </button>
+
+                      {isSpeaking && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleRestartAudioGuide}
+                            aria-label={t.audioGuideRestart}
+                            className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#eae6df] bg-[#f8f7f4] text-[#1c1611] hover:bg-[#efebe4] cursor-pointer"
+                          >
+                            <RotateCcw size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleStopAudioGuide}
+                            aria-label={t.stopGuide}
+                            className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#eae6df] bg-[#f8f7f4] text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Square size={13} fill="currentColor" />
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowScriptDrawer((prev) => !prev)}
+                    className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#e5e0d8] bg-white px-3 text-xs font-semibold text-[#1c1611] hover:bg-[#f8f7f4] cursor-pointer"
+                  >
+                    <BookOpen size={14} className="text-[#ef8606]" />
+                    <span>
+                      {showScriptDrawer ? t.audioGuideHideScript : t.audioGuideReadScript}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {showScriptDrawer && (
+                <div className="mt-3.5 rounded-xl border border-[#eae6df] bg-[#f8f7f4] p-3.5 text-xs leading-relaxed text-[#4a4138] sm:text-sm">
+                  {audioScriptText}
+                </div>
+              )}
+            </section>
+
             <section className="rounded-2xl border border-[#eae6df] bg-white p-5">
               <h2 className="font-display mb-2.5 text-lg font-semibold text-[#1c1611]">
                 {t.description}

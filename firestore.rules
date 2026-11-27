@@ -440,6 +440,96 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidCustomPlace(data) {
+      return data.keys().hasAll([
+          'name',
+          'nameEn',
+          'category',
+          'description',
+          'descriptionEn',
+          'descriptionLong',
+          'descriptionLongEn',
+          'bestTime',
+          'duration',
+          'access',
+          'distance',
+          'latitude',
+          'longitude',
+          'panoramaDataUrl',
+          'thumbnailDataUrl',
+          'author',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'nameEn',
+          'category',
+          'description',
+          'descriptionEn',
+          'descriptionLong',
+          'descriptionLongEn',
+          'bestTime',
+          'duration',
+          'access',
+          'distance',
+          'latitude',
+          'longitude',
+          'panoramaDataUrl',
+          'thumbnailDataUrl',
+          'author',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 100
+        && data.nameEn is string
+        && data.nameEn.size() >= 2
+        && data.nameEn.size() <= 100
+        && data.category in ['culture', 'nature', 'religious']
+        && data.description is string
+        && data.description.size() >= 6
+        && data.description.size() <= 250
+        && data.descriptionEn is string
+        && data.descriptionEn.size() >= 6
+        && data.descriptionEn.size() <= 250
+        && data.descriptionLong is string
+        && data.descriptionLong.size() >= 10
+        && data.descriptionLong.size() <= 1500
+        && data.descriptionLongEn is string
+        && data.descriptionLongEn.size() >= 10
+        && data.descriptionLongEn.size() <= 1500
+        && data.bestTime is string
+        && data.bestTime.size() <= 100
+        && data.duration is string
+        && data.duration.size() <= 80
+        && data.access is string
+        && data.access.size() <= 120
+        && data.distance is string
+        && data.distance.size() <= 100
+        && data.latitude is number
+        && data.latitude >= -90
+        && data.latitude <= 90
+        && data.longitude is number
+        && data.longitude >= -180
+        && data.longitude <= 180
+        && data.panoramaDataUrl is string
+        && data.panoramaDataUrl.size() >= 10
+        && data.panoramaDataUrl.size() <= 650000
+        && data.thumbnailDataUrl is string
+        && data.thumbnailDataUrl.size() >= 10
+        && data.thumbnailDataUrl.size() <= 180000
+        && data.author is string
+        && data.author.size() >= 1
+        && data.author.size() <= 100
+        && data.status in ['active', 'paused']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     match /test/connection {
       allow get: if true;
     }
@@ -650,6 +740,42 @@ service cloud.firestore {
       allow delete: if isValidId(commentId)
         && isVerifiedEmail()
         && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /custom_places/{placeId} {
+      allow get: if isValidId(placeId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || resource.data.status == 'active';
+      allow create: if isValidId(placeId)
+        && isAdmin()
+        && isValidCustomPlace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(placeId)
+        && isAdmin()
+        && isValidCustomPlace(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'nameEn',
+          'category',
+          'description',
+          'descriptionEn',
+          'descriptionLong',
+          'descriptionLongEn',
+          'bestTime',
+          'duration',
+          'access',
+          'distance',
+          'latitude',
+          'longitude',
+          'panoramaDataUrl',
+          'thumbnailDataUrl',
+          'author',
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(placeId) && isAdmin();
     }
   }
 }

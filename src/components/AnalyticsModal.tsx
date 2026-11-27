@@ -15,9 +15,11 @@ import {
   BarChart3,
   Camera,
   Check,
+  Compass,
   Eye,
   Flag,
   ImagePlus,
+  LocateFixed,
   Monitor,
   Pause,
   Pencil,
@@ -33,13 +35,17 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getPlaceText, places } from '../data/places';
+import { getPlaceText, PlaceCategory, places } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
 import { BusinessCategory, BusinessRecord } from '../screens/BusinessesScreen';
 import { CommunityCategory, CommunityPhotoRecord } from '../screens/CommunityScreen';
 import { invalidatePlaceSummaryCache } from '../utils/cloudSync';
-import { compressImageFileToDataUrl } from '../utils/imageStitcher';
+import { CustomPlaceRecord, mapCustomPlaceDoc } from '../utils/customPlaces';
+import {
+  compressImageFileToDataUrl,
+  compressPanoramaAndThumbnail,
+} from '../utils/imageStitcher';
 import { PanoramaModal, PanoramaModalItem } from './PanoramaModal';
 
 type AdminUserRecord = {
@@ -117,7 +123,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const { isAdmin } = useAuth();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'users' | 'comments' | 'reports' | 'community' | 'businesses'
+    'overview' | 'places' | 'users' | 'comments' | 'reports' | 'community' | 'businesses'
   >('overview');
 
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
@@ -126,8 +132,31 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [reports, setReports] = useState<AdminReportRecord[]>([]);
   const [communityPhotos, setCommunityPhotos] = useState<CommunityPhotoRecord[]>([]);
   const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
+  const [customPlaces, setCustomPlaces] = useState<CustomPlaceRecord[]>([]);
   const [previewItem, setPreviewItem] = useState<PanoramaModalItem | null>(null);
   const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
+
+  // Custom 360° place form state
+  const [showPlaceForm, setShowPlaceForm] = useState(false);
+  const [editingPlaceId, setEditingPlaceId] = useState<string | null>(null);
+  const [placeName, setPlaceName] = useState('');
+  const [placeNameEn, setPlaceNameEn] = useState('');
+  const [placeCategory, setPlaceCategory] = useState<PlaceCategory>('nature');
+  const [placeDesc, setPlaceDesc] = useState('');
+  const [placeDescLong, setPlaceDescLong] = useState('');
+  const [placeBestTime, setPlaceBestTime] = useState('Mañanas y atardeceres');
+  const [placeDuration, setPlaceDuration] = useState('25–40 min');
+  const [placeAccess, setPlaceAccess] = useState('Acceso libre · Mototaxi o a pie');
+  const [placeDistance, setPlaceDistance] = useState('A 5 min de la Plaza de Armas');
+  const [placeLatitude, setPlaceLatitude] = useState('-6.1530');
+  const [placeLongitude, setPlaceLongitude] = useState('-79.7140');
+  const [placeAuthor, setPlaceAuthor] = useState('Junior Mattos');
+  const [placeStatus, setPlaceStatus] = useState<'active' | 'paused'>('active');
+  const [placePanoramaDataUrl, setPlacePanoramaDataUrl] = useState('');
+  const [placeThumbnailDataUrl, setPlaceThumbnailDataUrl] = useState('');
+  const [placeFormError, setPlaceFormError] = useState<string | null>(null);
+  const [savingPlace, setSavingPlace] = useState(false);
+  const placeFileRef = useRef<HTMLInputElement | null>(null);
 
   // Business form state
   const [showBizForm, setShowBizForm] = useState(false);
@@ -161,6 +190,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         reportsSnap,
         communitySnap,
         businessesSnap,
+        customPlacesSnap,
       ] = await Promise.all([
         getDocs(query(collection(db, 'users'), orderBy('lastSeenAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(500))),
@@ -168,6 +198,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         getDocs(query(collection(db, 'comment_reports'), orderBy('createdAt', 'desc'), limit(100))),
         getDocs(query(collection(db, 'community_photos'), orderBy('createdAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'businesses'), orderBy('createdAt', 'desc'), limit(200))),
+        getDocs(query(collection(db, 'custom_places'), orderBy('createdAt', 'desc'), limit(100))),
       ]);
 
       setUsers(
@@ -300,6 +331,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           };
         })
       );
+
+      setCustomPlaces(customPlacesSnap.docs.map(mapCustomPlaceDoc));
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, 'analytics_admin_dashboard');
     } finally {
@@ -604,6 +637,188 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     }
   };
 
+  const resetPlaceForm = () => {
+    setShowPlaceForm(false);
+    setEditingPlaceId(null);
+    setPlaceName('');
+    setPlaceNameEn('');
+    setPlaceCategory('nature');
+    setPlaceDesc('');
+    setPlaceDescLong('');
+    setPlaceBestTime('Mañanas y atardeceres');
+    setPlaceDuration('25–40 min');
+    setPlaceAccess('Acceso libre · Mototaxi o a pie');
+    setPlaceDistance('A 5 min de la Plaza de Armas');
+    setPlaceLatitude('-6.1530');
+    setPlaceLongitude('-79.7140');
+    setPlaceAuthor('Junior Mattos');
+    setPlaceStatus('active');
+    setPlacePanoramaDataUrl('');
+    setPlaceThumbnailDataUrl('');
+    setPlaceFormError(null);
+  };
+
+  const startEditCustomPlace = (item: CustomPlaceRecord) => {
+    setEditingPlaceId(item.id);
+    setPlaceName(item.name);
+    setPlaceNameEn(item.nameEn);
+    setPlaceCategory(item.category);
+    setPlaceDesc(item.description);
+    setPlaceDescLong(item.descriptionLong);
+    setPlaceBestTime(item.bestTime);
+    setPlaceDuration(item.duration);
+    setPlaceAccess(item.access);
+    setPlaceDistance(item.distance);
+    setPlaceLatitude(String(item.latitude));
+    setPlaceLongitude(String(item.longitude));
+    setPlaceAuthor(item.author || 'Junior Mattos');
+    setPlaceStatus(item.status);
+    setPlacePanoramaDataUrl(item.panoramaDataUrl);
+    setPlaceThumbnailDataUrl(item.thumbnailDataUrl);
+    setPlaceFormError(null);
+    setShowPlaceForm(true);
+  };
+
+  const handlePlaceFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const processed = await compressPanoramaAndThumbnail(file);
+      setPlacePanoramaDataUrl(processed.panoramaDataUrl);
+      setPlaceThumbnailDataUrl(processed.thumbnailDataUrl);
+      setPlaceFormError(null);
+    } catch {
+      setPlaceFormError('No se pudo procesar la foto 360°. Prueba con otra imagen JPG/PNG.');
+    }
+  };
+
+  const handleUseCurrentGpsForPlace = () => {
+    if (!('geolocation' in navigator)) {
+      setPlaceFormError(t.nearMeErrorUnavailable);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPlaceLatitude(pos.coords.latitude.toFixed(6));
+        setPlaceLongitude(pos.coords.longitude.toFixed(6));
+        setPlaceFormError(null);
+      },
+      () => {
+        setPlaceFormError(t.nearMeErrorDenied);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleSaveCustomPlace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = placeName.trim();
+    const cleanNameEn = (placeNameEn.trim() || cleanName).slice(0, 100);
+    const cleanDesc = placeDesc.trim();
+    const cleanDescLong = (placeDescLong.trim() || cleanDesc).slice(0, 1500);
+    const lat = Number(placeLatitude);
+    const lng = Number(placeLongitude);
+
+    if (cleanName.length < 2) {
+      setPlaceFormError('Ingresa el nombre del lugar o parque (mín. 2 caracteres).');
+      return;
+    }
+    if (cleanDesc.length < 6) {
+      setPlaceFormError('Ingresa una descripción breve (mín. 6 caracteres).');
+      return;
+    }
+    if (cleanDescLong.length < 10) {
+      setPlaceFormError('La descripción detallada debe tener al menos 10 caracteres.');
+      return;
+    }
+    if (!placePanoramaDataUrl || !placeThumbnailDataUrl) {
+      setPlaceFormError('Sube una fotografía panorámica 360°.');
+      return;
+    }
+    if (
+      Number.isNaN(lat) ||
+      lat < -90 ||
+      lat > 90 ||
+      Number.isNaN(lng) ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      setPlaceFormError('Las coordenadas GPS son inválidas.');
+      return;
+    }
+
+    setSavingPlace(true);
+    setPlaceFormError(null);
+
+    const payload = {
+      name: cleanName.slice(0, 100),
+      nameEn: cleanNameEn,
+      category: placeCategory,
+      description: cleanDesc.slice(0, 250),
+      descriptionEn: cleanDesc.slice(0, 250),
+      descriptionLong: cleanDescLong,
+      descriptionLongEn: cleanDescLong,
+      bestTime: (placeBestTime.trim() || 'Todo el día').slice(0, 100),
+      duration: (placeDuration.trim() || '25–40 min').slice(0, 80),
+      access: (placeAccess.trim() || 'Acceso libre').slice(0, 120),
+      distance: (placeDistance.trim() || 'Motupe, Lambayeque').slice(0, 100),
+      latitude: lat,
+      longitude: lng,
+      panoramaDataUrl: placePanoramaDataUrl,
+      thumbnailDataUrl: placeThumbnailDataUrl,
+      author: (placeAuthor.trim() || 'Junior Mattos').slice(0, 100),
+      status: placeStatus,
+      updatedAt: serverTimestamp(),
+    };
+
+    try {
+      if (editingPlaceId) {
+        await updateDoc(doc(db, 'custom_places', editingPlaceId), payload);
+      } else {
+        const newId = `place_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        await setDoc(doc(db, 'custom_places', newId), {
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+      }
+      resetPlaceForm();
+      await loadAnalytics();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        editingPlaceId ? OperationType.UPDATE : OperationType.CREATE,
+        editingPlaceId ? `custom_places/${editingPlaceId}` : 'custom_places/new'
+      );
+    } finally {
+      setSavingPlace(false);
+    }
+  };
+
+  const handleToggleCustomPlaceStatus = async (item: CustomPlaceRecord) => {
+    const nextStatus: 'active' | 'paused' = item.status === 'active' ? 'paused' : 'active';
+    try {
+      await updateDoc(doc(db, 'custom_places', item.id), {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
+      setCustomPlaces((prev) =>
+        prev.map((p) => (p.id === item.id ? { ...p, status: nextStatus } : p))
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `custom_places/${item.id}`);
+    }
+  };
+
+  const handleDeleteCustomPlace = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'custom_places', id));
+      setCustomPlaces((prev) => prev.filter((p) => p.id !== id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `custom_places/${id}`);
+    }
+  };
+
   if (!isOpen || !isAdmin) return null;
 
   return (
@@ -656,6 +871,20 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             }`}
           >
             {t.analyticsTabOverview}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('places')}
+            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'places'
+                ? 'bg-[#ef8606] text-white'
+                : 'text-[#666666] hover:bg-neutral-100'
+            }`}
+          >
+            <Compass size={12} />
+            <span>
+              {t.analyticsTabPlaces} ({customPlaces.length})
+            </span>
           </button>
           <button
             type="button"
@@ -1297,6 +1526,308 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         </div>
                       );
                     })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'places' && (
+            <div className="space-y-4">
+              {!showPlaceForm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetPlaceForm();
+                    setShowPlaceForm(true);
+                  }}
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#ef8606] text-xs font-bold text-white shadow-xs hover:bg-[#d97704] cursor-pointer"
+                >
+                  <Plus size={15} />
+                  <span>{t.adminAddPlace}</span>
+                </button>
+              )}
+
+              <input
+                ref={placeFileRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handlePlaceFilePicked(e)}
+                className="hidden"
+              />
+
+              {showPlaceForm && (
+                <form
+                  onSubmit={(e) => void handleSaveCustomPlace(e)}
+                  className="space-y-3 rounded-xl border border-[#ece8e1] bg-white p-4 shadow-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-bold text-[#231a0f]">
+                      {editingPlaceId ? t.adminEditPlace : t.adminAddPlace}
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={resetPlaceForm}
+                      className="text-xs font-semibold text-[#777777] hover:text-[#231a0f] cursor-pointer"
+                    >
+                      {t.adminCancelEdit}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={placeName}
+                      onChange={(e) => setPlaceName(e.target.value)}
+                      placeholder="Nombre del lugar o parque (ES)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={placeNameEn}
+                      onChange={(e) => setPlaceNameEn(e.target.value)}
+                      placeholder="Nombre en inglés (opcional)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <select
+                      value={placeCategory}
+                      onChange={(e) => setPlaceCategory(e.target.value as PlaceCategory)}
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    >
+                      <option value="nature">{t.catNature}</option>
+                      <option value="culture">{t.catCulture}</option>
+                      <option value="religious">{t.catReligious}</option>
+                    </select>
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={placeAuthor}
+                      onChange={(e) => setPlaceAuthor(e.target.value)}
+                      placeholder="Autor de la foto 360°"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={placeBestTime}
+                      onChange={(e) => setPlaceBestTime(e.target.value)}
+                      placeholder="Mejor horario (ej. 8am – 5pm)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={placeDuration}
+                      onChange={(e) => setPlaceDuration(e.target.value)}
+                      placeholder="Duración (ej. 30 min)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={placeAccess}
+                      onChange={(e) => setPlaceAccess(e.target.value)}
+                      placeholder="Acceso (ej. Libre / Mototaxi)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={placeDistance}
+                      onChange={(e) => setPlaceDistance(e.target.value)}
+                      placeholder="Distancia desde la Plaza"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={placeLatitude}
+                      onChange={(e) => setPlaceLatitude(e.target.value)}
+                      placeholder="Latitud (ej. -6.1530)"
+                      className="min-w-[130px] flex-1 rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                    <input
+                      type="text"
+                      value={placeLongitude}
+                      onChange={(e) => setPlaceLongitude(e.target.value)}
+                      placeholder="Longitud (ej. -79.7140)"
+                      className="min-w-[130px] flex-1 rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleUseCurrentGpsForPlace}
+                      className="flex min-h-[34px] items-center gap-1 rounded-lg border border-[#ef8606] bg-[#fffaf3] px-3 text-[11px] font-bold text-[#ef8606] hover:bg-[#ffefd8] cursor-pointer"
+                    >
+                      <LocateFixed size={13} />
+                      <span>{t.adminPlaceUseMyGps}</span>
+                    </button>
+                  </div>
+
+                  <input
+                    type="text"
+                    required
+                    maxLength={250}
+                    value={placeDesc}
+                    onChange={(e) => setPlaceDesc(e.target.value)}
+                    placeholder="Descripción corta para la tarjeta en Explorar..."
+                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                  />
+
+                  <textarea
+                    required
+                    maxLength={1500}
+                    rows={3}
+                    value={placeDescLong}
+                    onChange={(e) => setPlaceDescLong(e.target.value)}
+                    placeholder="Historia y detalles del lugar (también se usará en la Audioguía)..."
+                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] p-2.5 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => placeFileRef.current?.click()}
+                        className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#e2ddd5] bg-[#faf9f8] px-3.5 text-xs font-bold text-[#231a0f] hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ImagePlus size={14} className="text-[#ef8606]" />
+                        <span>
+                          {placePanoramaDataUrl
+                            ? 'Cambiar foto 360°'
+                            : 'Subir foto panorámica 360°'}
+                        </span>
+                      </button>
+                      {placeThumbnailDataUrl && (
+                        <img
+                          src={placeThumbnailDataUrl}
+                          alt="Preview"
+                          className="h-10 w-16 rounded-md object-cover"
+                        />
+                      )}
+                    </div>
+
+                    <select
+                      value={placeStatus}
+                      onChange={(e) =>
+                        setPlaceStatus(e.target.value as 'active' | 'paused')
+                      }
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-2.5 py-2 text-xs text-[#1d1d1d]"
+                    >
+                      <option value="active">Publicado en Explorar</option>
+                      <option value="paused">Borrador / Pausado</option>
+                    </select>
+                  </div>
+
+                  {placeFormError && (
+                    <p className="text-xs font-semibold text-red-600">{placeFormError}</p>
+                  )}
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="submit"
+                      disabled={savingPlace}
+                      className="min-h-[40px] rounded-full bg-[#ef8606] px-5 text-xs font-bold text-white hover:bg-[#d97704] disabled:opacity-60 cursor-pointer"
+                    >
+                      {t.adminSavePlace}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="rounded-xl bg-white p-4 shadow-xs">
+                {customPlaces.length === 0 ? (
+                  <p className="text-xs text-[#777777]">{t.adminNoCustomPlaces}</p>
+                ) : (
+                  <div className="divide-y divide-[#f2efe9]">
+                    {customPlaces.map((item) => (
+                      <div key={item.id} className="py-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <img
+                              src={item.thumbnailDataUrl}
+                              alt={item.name}
+                              className="h-12 w-16 shrink-0 rounded-lg object-cover"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-[#231a0f]">
+                                {item.name}
+                              </p>
+                              <p className="truncate text-[11px] text-[#666666]">
+                                {item.category} ·{' '}
+                                <span
+                                  className={
+                                    item.status === 'active'
+                                      ? 'font-bold text-emerald-700'
+                                      : 'font-bold text-amber-700'
+                                  }
+                                >
+                                  {item.status === 'active' ? 'Publicado' : t.adminPausedLabel}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewItem({
+                                title: item.name,
+                                subtitle: item.distance,
+                                description: item.descriptionLong,
+                                imageUrl: item.panoramaDataUrl,
+                                is360: true,
+                                latitude: item.latitude,
+                                longitude: item.longitude,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-full bg-[#1c1611] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#332920] cursor-pointer"
+                          >
+                            <Eye size={11} />
+                            <span>Ver 360°</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => startEditCustomPlace(item)}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#dddddd] px-3 py-1 text-[11px] font-bold text-[#333333] hover:bg-neutral-100 cursor-pointer"
+                          >
+                            <Pencil size={11} />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleCustomPlaceStatus(item)}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#dddddd] px-3 py-1 text-[11px] font-bold text-[#555555] hover:bg-neutral-100 cursor-pointer"
+                          >
+                            {item.status === 'active' ? (
+                              <>
+                                <Pause size={11} />
+                                <span>{t.adminPlacePause}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Play size={11} />
+                                <span>{t.adminPlacePublish}</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteCustomPlace(item.id)}
+                            aria-label={t.deleteComment}
+                            className="rounded-full p-1.5 text-[#999999] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

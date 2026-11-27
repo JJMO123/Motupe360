@@ -1,9 +1,11 @@
 import { Bookmark, CheckCircle2, Cloud, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { VisitorPassport } from '../components/VisitorPassport';
 import { useAuth } from '../context/AuthContext';
-import { getPlaceText, places } from '../data/places';
+import { getPlaceText } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
 import { pushUserProgressToCloud } from '../utils/cloudSync';
+import { useAllPlaces } from '../utils/customPlaces';
 import {
   getSavedPlaces,
   getVisitedPlaceIds,
@@ -25,6 +27,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   lang,
 }) => {
   const { user } = useAuth();
+  const { allPlaces } = useAllPlaces();
   const [section, setSection] = useState<SavedSection>('favorites');
   const [savedPlaces, setSavedPlaces] = useState<SavedPlaceItem[]>([]);
   const [visitedIds, setVisitedIds] = useState<string[]>([]);
@@ -58,7 +61,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
     }
   };
 
-  const visitedPlaces = places.filter((p) => visitedIds.includes(p.id));
+  const visitedPlaces = allPlaces.filter((p) => visitedIds.includes(p.id));
 
   return (
     <div className="min-h-screen bg-[#f8f7f4] px-4 pt-5 pb-24 sm:px-6">
@@ -100,7 +103,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
               className={section === 'visited' ? 'text-[#ef8606]' : ''}
             />
             <span className="tabular-nums">
-              {t.savedTabVisited} ({visitedPlaces.length}/{places.length})
+              {t.savedTabVisited} ({visitedPlaces.length}/{allPlaces.length})
             </span>
           </button>
         </div>
@@ -117,7 +120,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {savedPlaces.map((item) => {
-                const matchedPlace = places.find((p) => p.id === item.id);
+                const matchedPlace = allPlaces.find((p) => p.id === item.id);
                 const displayName = matchedPlace
                   ? getPlaceText(matchedPlace, lang).name
                   : item.name;
@@ -159,62 +162,72 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
             </div>
           ))}
 
-        {section === 'visited' &&
-          (visitedPlaces.length === 0 ? (
-            <div className="flex min-h-[55vh] flex-col items-center justify-center rounded-2xl border border-[#eae6df] bg-white px-5 py-12 text-center">
-              <CheckCircle2 size={52} className="text-[#c9c2b8]" strokeWidth={1.5} />
-              <h2 className="font-display mt-4 text-xl font-semibold text-[#1c1611]">
-                {t.visitedEmptyTitle}
-              </h2>
-              <p className="mt-2 max-w-sm text-sm text-[#5c5349]">
-                {t.visitedEmptySubtitle}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {visitedPlaces.map((place) => {
-                const displayName = getPlaceText(place, lang).name;
-                return (
-                  <div
-                    key={place.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onSelectPlaceId(place.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectPlaceId(place.id);
-                      }
-                    }}
-                    className="flex items-center rounded-2xl border border-[#eae6df] bg-white p-3 transition-colors hover:bg-[#faf9f6] cursor-pointer"
-                  >
-                    <img
-                      src={place.thumbnail}
-                      alt={displayName}
-                      className="h-14 w-14 shrink-0 rounded-xl bg-[#f0ece6] object-cover"
-                    />
-                    <div className="ml-3.5 min-w-0 flex-1">
-                      <h3 className="font-display truncate text-base font-semibold text-[#1c1611]">
-                        {displayName}
-                      </h3>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                        <CheckCircle2 size={12} />
-                        {t.visitedBadge}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => handleRemoveVisited(place.id, e)}
-                      aria-label={`${t.removeAriaPrefix} ${displayName}`}
-                      className="ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-[#8c8277] transition-colors hover:bg-[#f0ece6] cursor-pointer"
+        {section === 'visited' && (
+          <>
+            <VisitorPassport
+              allPlaces={allPlaces}
+              visitedIds={visitedIds}
+              lang={lang}
+              variant="full"
+            />
+
+            {visitedPlaces.length === 0 ? (
+              <div className="flex min-h-[38vh] flex-col items-center justify-center rounded-2xl border border-[#eae6df] bg-white px-5 py-10 text-center">
+                <CheckCircle2 size={46} className="text-[#c9c2b8]" strokeWidth={1.5} />
+                <h2 className="font-display mt-3 text-lg font-semibold text-[#1c1611]">
+                  {t.visitedEmptyTitle}
+                </h2>
+                <p className="mt-1.5 max-w-sm text-sm text-[#5c5349]">
+                  {t.visitedEmptySubtitle}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {visitedPlaces.map((place) => {
+                  const displayName = getPlaceText(place, lang).name;
+                  return (
+                    <div
+                      key={place.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => onSelectPlaceId(place.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectPlaceId(place.id);
+                        }
+                      }}
+                      className="flex items-center rounded-2xl border border-[#eae6df] bg-white p-3 transition-colors hover:bg-[#faf9f6] cursor-pointer"
                     >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+                      <img
+                        src={place.thumbnail}
+                        alt={displayName}
+                        className="h-14 w-14 shrink-0 rounded-xl bg-[#f0ece6] object-cover"
+                      />
+                      <div className="ml-3.5 min-w-0 flex-1">
+                        <h3 className="font-display truncate text-base font-semibold text-[#1c1611]">
+                          {displayName}
+                        </h3>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                          <CheckCircle2 size={12} />
+                          {t.visitedBadge}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleRemoveVisited(place.id, e)}
+                        aria-label={`${t.removeAriaPrefix} ${displayName}`}
+                        className="ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-[#8c8277] transition-colors hover:bg-[#f0ece6] cursor-pointer"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

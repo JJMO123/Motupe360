@@ -7,6 +7,7 @@ const STORE_QUEUE = 'community_queue';
 
 const KEY_COMMUNITY_CACHE = 'approved_community_photos_v1';
 const KEY_BUSINESSES_CACHE = 'active_businesses_v1';
+const KEY_CUSTOM_PLACES_CACHE = 'active_custom_places_v1';
 const KEY_OFFLINE_PACK_READY = 'motupe360_offline_pack_ready_v1';
 const OFFLINE_CACHE_NAME = 'motupe360-panoramas-cache';
 
@@ -40,6 +41,27 @@ export type CachedBusinessListing = {
   planTier: 'featured' | 'standard';
   status: 'active' | 'paused';
   membershipExpiresAtMs: number;
+};
+
+export type CachedCustomPlace = {
+  id: string;
+  name: string;
+  nameEn: string;
+  category: 'culture' | 'nature' | 'religious';
+  description: string;
+  descriptionEn: string;
+  descriptionLong: string;
+  descriptionLongEn: string;
+  bestTime: string;
+  duration: string;
+  access: string;
+  distance: string;
+  latitude: number;
+  longitude: number;
+  panoramaDataUrl: string;
+  thumbnailDataUrl: string;
+  author: string;
+  status: 'active' | 'paused';
 };
 
 export type QueuedCommunitySubmission = {
@@ -127,6 +149,17 @@ export async function saveBusinessesCache(
 
 export async function loadBusinessesCache(): Promise<CachedBusinessListing[]> {
   const cached = await idbGet<CachedBusinessListing[]>(KEY_BUSINESSES_CACHE);
+  return Array.isArray(cached) ? cached : [];
+}
+
+export async function saveCustomPlacesCache(
+  items: CachedCustomPlace[]
+): Promise<void> {
+  await idbSet(KEY_CUSTOM_PLACES_CACHE, items.slice(0, 40));
+}
+
+export async function loadCustomPlacesCache(): Promise<CachedCustomPlace[]> {
+  const cached = await idbGet<CachedCustomPlace[]>(KEY_CUSTOM_PLACES_CACHE);
   return Array.isArray(cached) ? cached : [];
 }
 

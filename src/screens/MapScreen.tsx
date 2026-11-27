@@ -1,25 +1,34 @@
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import L from 'leaflet';
-import { LocateFixed, Navigation, View, X } from 'lucide-react';
+import { LocateFixed, MessageCircle, Navigation, Store, View, X } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import {
   getCoordinates,
   getPlaceText,
   Place,
   PlaceCategory,
-  places,
 } from '../data/places';
+import { db } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import {
+  formatDistanceCompact,
+  GeoCoords,
+  haversineKm,
+  useAllPlaces,
+} from '../utils/customPlaces';
+import { loadBusinessesCache } from '../utils/offlineCache';
+import { BusinessCategory, BusinessRecord } from './BusinessesScreen';
 
 type MapScreenProps = {
   onSelectPlace: (place: Place) => void;
   lang: Language;
 };
 
-type CategoryFilter = 'all' | PlaceCategory;
-type GeoPoint = { latitude: number; longitude: number };
+type CategoryFilter = 'all' | PlaceCategory | 'businesses';
 
-function createPinIcon(indexLabel: string, selected: boolean) {
-  const fill = selected ? '#231a0f' : '#ef8606';
+function createPinIcon(indexLabel: string, selected: boolean, isBusiness = false) {
+  const fill = selected ? '#1c1611' : isBusiness ? '#0f766e' : '#ef8606';
   const size = selected ? 38 : 32;
   return L.divIcon({
     className: 'motupe-overview-pin',
@@ -35,7 +44,7 @@ function createPinIcon(indexLabel: string, selected: boolean) {
       align-items:center;
       justify-content:center;
       font-weight:700;
-      font-size:12px;
+      font-size:11px;
       transition:transform 0.15s ease;
     ">${indexLabel}</div>`,
     iconSize: [size, size],
@@ -59,24 +68,36 @@ function createUserLocationIcon() {
   });
 }
 
-function haversineKm(a: GeoPoint, b: GeoPoint): number {
-  const R = 6371;
-  const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
-  const dLon = ((b.longitude - a.longitude) * Math.PI) / 180;
-  const lat1 = (a.latitude * Math.PI) / 180;
-  const lat2 = (b.latitude * Math.PI) / 180;
-  const sinDLat = Math.sin(dLat / 2);
-  const sinDLon = Math.sin(dLon / 2);
-  const h =
-    sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
+function mapBusinessDoc(docSnap: {
+  id: string;
+  data: () => Record<string, unknown>;
+}): BusinessRecord {
+  const data = docSnap.data();
+  const rawCategory = String(data.category ?? 'restaurant');
+  const category: BusinessCategory =
+    rawCategory === 'lodging' ||
+    rawCategory === 'crafts' ||
+    rawCategory === 'tours' ||
+    rawCategory === 'services'
+      ? rawCategory
+      : 'restaurant';
 
-function formatDistanceLabel(km: number, suffix: string): string {
-  if (km < 1) {
-    return `${Math.round(km * 1000)} m ${suffix}`;
-  }
-  return `${km.toFixed(1)} km ${suffix}`;
+  return {
+    id: docSnap.id,
+    name: String(data.name ?? ''),
+    category,
+    description: String(data.description ?? ''),
+    address: String(data.address ?? ''),
+    whatsapp: String(data.whatsapp ?? ''),
+    schedule: String(data.schedule ?? ''),
+    latitude: typeof data.latitude === 'number' ? data.latitude : -6.153,
+    longitude: typeof data.longitude === 'number' ? data.longitude : -79.714,
+    imageDataUrl: String(data.imageDataUrl ?? ''),
+    planTier: data.planTier === 'featured' ? 'featured' : 'standard',
+    status: data.status === 'paused' ? 'paused' : 'active',
+    membershipExpiresAtMs:
+      typeof data.membershipExpiresAtMs === 'number' ? data.membershipExpiresAtMs : 0,
+  };
 }
 
 export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => {
@@ -85,27 +106,75 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
 
+  const { allPlaces } = useAllPlaces();
+  const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
-  const [selectedPlace, setSelectedPlace] = useState<Place | null>(places[0]);
-  const [userLocation, setUserLocation] = useState<GeoPoint | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
+  const [selectedBusiness, setSelectedBusiness] = useState<BusinessRecord | null>(null);
+  const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [userLocation, setUserLocation] = useState<GeoCoords | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const t = uiText[lang];
 
+  useEffect(() => {
+    if (!selectedPlace && !selectedBusiness && allPlaces.length > 0) {
+      setSelectedPlace(allPlaces[0]);
+    }
+  }, [allPlaces, selectedPlace, selectedBusiness]);
+
+  useEffect(() => {
+    let active = true;
+    void loadBusinessesCache().then((cached) => {
+      if (active && cached.length > 0) {
+        const now = Date.now();
+        setBusinesses((prev) =>
+          prev.length > 0 ? prev : cached.filter((b) => b.membershipExpiresAtMs > now)
+        );
+      }
+    });
+
+    const q = query(collection(db, 'businesses'), where('status', '==', 'active'));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const now = Date.now();
+        setBusinesses(
+          snap.docs
+            .map(mapBusinessDoc)
+            .filter((b) => b.membershipExpiresAtMs > now)
+        );
+      },
+      () => {
+        // offline fallback already loaded from cache
+      }
+    );
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
   const categories: { key: CategoryFilter; label: string }[] = [
-    { key: 'all', label: t.allCategories },
+    { key: 'all', label: t.mapFilterAll },
     { key: 'culture', label: t.catCulture },
     { key: 'nature', label: t.catNature },
     { key: 'religious', label: t.catReligious },
+    { key: 'businesses', label: t.mapFilterBusinesses },
   ];
 
-  const visiblePlaces = useMemo(
-    () =>
-      places.filter(
-        (p) => selectedCategory === 'all' || p.category === selectedCategory
-      ),
-    [selectedCategory]
-  );
+  const visiblePlaces = useMemo(() => {
+    if (selectedCategory === 'businesses') return [];
+    return allPlaces.filter(
+      (p) => selectedCategory === 'all' || p.category === selectedCategory
+    );
+  }, [allPlaces, selectedCategory]);
+
+  const visibleBusinesses = useMemo(() => {
+    if (selectedCategory !== 'all' && selectedCategory !== 'businesses') return [];
+    return businesses;
+  }, [businesses, selectedCategory]);
 
   const nearestPlaces = useMemo(() => {
     if (!userLocation) return [];
@@ -153,27 +222,44 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
     layerGroup.clearLayers();
     const bounds: [number, number][] = [];
 
-    visiblePlaces.forEach((place) => {
+    visiblePlaces.forEach((place, idx) => {
       const coords = getCoordinates(place.link);
       if (!coords) return;
       bounds.push([coords.latitude, coords.longitude]);
 
       const isSelected = selectedPlace?.id === place.id;
+      const pinText = /^\d+$/.test(place.id) ? place.id : `P${idx + 1}`;
       const marker = L.marker([coords.latitude, coords.longitude], {
-        icon: createPinIcon(place.id, isSelected),
+        icon: createPinIcon(pinText, isSelected, false),
       });
 
       marker.on('click', () => {
+        setSelectedBusiness(null);
         setSelectedPlace(place);
       });
 
       marker.addTo(layerGroup);
     });
 
-    if (bounds.length > 0 && !selectedPlace && !userLocation) {
+    visibleBusinesses.forEach((biz) => {
+      bounds.push([biz.latitude, biz.longitude]);
+      const isSelected = selectedBusiness?.id === biz.id;
+      const marker = L.marker([biz.latitude, biz.longitude], {
+        icon: createPinIcon('★', isSelected, true),
+      });
+
+      marker.on('click', () => {
+        setSelectedPlace(null);
+        setSelectedBusiness(biz);
+      });
+
+      marker.addTo(layerGroup);
+    });
+
+    if (bounds.length > 0 && !selectedPlace && !selectedBusiness && !userLocation) {
       map.fitBounds(bounds, { padding: [36, 36] });
     }
-  }, [visiblePlaces, selectedPlace, userLocation]);
+  }, [visiblePlaces, visibleBusinesses, selectedPlace, selectedBusiness, userLocation]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -215,6 +301,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
           .sort((a, b) => a.km - b.km)[0];
 
         if (closest) {
+          setSelectedBusiness(null);
           setSelectedPlace(closest.place);
           const map = mapInstanceRef.current;
           const closestCoords = getCoordinates(closest.place.link);
@@ -241,6 +328,14 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
   const selectedCoords = selectedPlace ? getCoordinates(selectedPlace.link) : null;
   const selectedDistanceKm =
     userLocation && selectedCoords ? haversineKm(userLocation, selectedCoords) : null;
+
+  const selectedBizDistanceKm =
+    userLocation && selectedBusiness
+      ? haversineKm(userLocation, {
+          latitude: selectedBusiness.latitude,
+          longitude: selectedBusiness.longitude,
+        })
+      : null;
 
   return (
     <div className="relative flex h-[calc(100vh-124px)] min-h-[480px] flex-col bg-[#f8f7f4]">
@@ -269,10 +364,13 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
               onClick={() => {
                 setSelectedCategory(cat.key);
                 setSelectedPlace(null);
+                setSelectedBusiness(null);
               }}
               className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#ef8606] text-white'
+                  ? cat.key === 'businesses'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-[#ef8606] text-white'
                   : 'border border-[#eae6df] bg-white text-[#5c5349] hover:bg-[#f1eee8]'
               }`}
             >
@@ -307,6 +405,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 key={place.id}
                 type="button"
                 onClick={() => {
+                  setSelectedBusiness(null);
                   setSelectedPlace(place);
                   const c = getCoordinates(place.link);
                   if (c && mapInstanceRef.current) {
@@ -323,7 +422,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                   {getPlaceText(place, lang).name}
                 </div>
                 <div className="text-[11px] font-semibold tabular-nums text-[#ef8606]">
-                  {formatDistanceLabel(km, t.nearMeAwaySuffix)}
+                  {formatDistanceCompact(km, lang)}
                 </div>
               </button>
             );
@@ -365,7 +464,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 </p>
                 <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[#ef8606]">
                   {selectedDistanceKm !== null
-                    ? formatDistanceLabel(selectedDistanceKm, t.nearMeAwaySuffix)
+                    ? formatDistanceCompact(selectedDistanceKm, lang)
                     : selectedText.distance}
                 </p>
               </div>
@@ -392,12 +491,100 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
               </a>
             </div>
           </div>
+        ) : selectedBusiness ? (
+          <div className="absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-2xl border border-[#eae6df] bg-white/95 p-4 shadow-xl backdrop-blur-md sm:left-10 sm:right-auto sm:w-full">
+            <button
+              type="button"
+              onClick={() => setSelectedBusiness(null)}
+              aria-label="Cerrar tarjeta"
+              className="absolute top-3 right-3 rounded-lg p-1.5 text-[#8c8277] hover:bg-[#f8f7f4] cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="flex items-center gap-3 pr-7">
+              <img
+                src={selectedBusiness.imageDataUrl}
+                alt={selectedBusiness.name}
+                className="h-16 w-16 shrink-0 rounded-xl object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-teal-700">
+                  <Store size={11} />
+                  {t.tabBusinesses}
+                </span>
+                <h3 className="font-display truncate text-base font-semibold text-[#1c1611]">
+                  {selectedBusiness.name}
+                </h3>
+                <p className="line-clamp-1 text-xs text-[#5c5349]">
+                  {selectedBusiness.address}
+                </p>
+                {selectedBizDistanceKm !== null && (
+                  <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-teal-700">
+                    {formatDistanceCompact(selectedBizDistanceKm, lang)}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setViewerItem({
+                    title: selectedBusiness.name,
+                    subtitle: selectedBusiness.address,
+                    description: selectedBusiness.description,
+                    imageUrl: selectedBusiness.imageDataUrl,
+                    is360: true,
+                    whatsapp: selectedBusiness.whatsapp,
+                    address: selectedBusiness.address,
+                    schedule: selectedBusiness.schedule,
+                    latitude: selectedBusiness.latitude,
+                    longitude: selectedBusiness.longitude,
+                  })
+                }
+                className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-teal-700 text-xs font-semibold text-white transition-colors hover:bg-teal-800 cursor-pointer"
+              >
+                <View size={15} />
+                <span>{t.view360}</span>
+              </button>
+
+              {selectedBusiness.whatsapp && (
+                <a
+                  href={`https://wa.me/${selectedBusiness.whatsapp.replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  <MessageCircle size={14} />
+                  <span>WhatsApp</span>
+                </a>
+              )}
+
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedBusiness.latitude},${selectedBusiness.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#e2ddd5] bg-[#f8f7f4] px-3.5 text-xs font-semibold text-[#1c1611] hover:bg-[#efebe4]"
+              >
+                <Navigation size={14} className="text-teal-700" />
+                <span>GPS</span>
+              </a>
+            </div>
+          </div>
         ) : (
           <div className="pointer-events-none absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-xl bg-[#1c1611]/88 px-4 py-2.5 text-center text-xs font-medium text-white backdrop-blur-xs">
             {t.mapSelectPrompt}
           </div>
         )}
       </div>
+
+      <PanoramaModal
+        item={viewerItem}
+        onClose={() => setViewerItem(null)}
+        lang={lang}
+      />
     </div>
   );
 };
