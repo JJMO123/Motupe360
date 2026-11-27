@@ -1,0 +1,50 @@
+import { Bookmark, Compass } from 'lucide-react';
+import React from 'react';
+
+export type TabKey = 'explore' | 'gallery';
+
+type BottomTabBarProps = {
+  activeTab: TabKey;
+  onSelectTab: (tab: TabKey) => void;
+};
+
+export const BottomTabBar: React.FC<BottomTabBarProps> = ({ activeTab, onSelectTab }) => {
+  return (
+    <nav
+      aria-label="Navegación principal"
+      className="fixed bottom-0 left-0 right-0 z-30 flex h-[70px] items-center justify-around bg-white pb-1.5 pt-1 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]"
+    >
+      <button
+        type="button"
+        onClick={() => onSelectTab('explore')}
+        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+          activeTab === 'explore' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
+        }`}
+      >
+        <Compass
+          size={24}
+          className={`transition-transform duration-150 ${
+            activeTab === 'explore' ? 'scale-115' : 'scale-100'
+          }`}
+        />
+        <span className="text-xs font-semibold">Explorar</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onSelectTab('gallery')}
+        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+          activeTab === 'gallery' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
+        }`}
+      >
+        <Bookmark
+          size={24}
+          className={`transition-transform duration-150 ${
+            activeTab === 'gallery' ? 'scale-115' : 'scale-100'
+          }`}
+        />
+        <span className="text-xs font-semibold">Guardados</span>
+      </button>
+    </nav>
+  );
+};
