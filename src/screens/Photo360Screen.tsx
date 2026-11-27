@@ -277,7 +277,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <img
                 src="/assets/logo_junior_mattos.png"
                 alt={place.author || 'JUNIOR MATTOS'}
-                className="h-full w-full rounded-full bg-black object-cover"
+                className="h-full w-full rounded-full bg-white object-contain p-1"
               />
             </div>
             <div className="min-w-0">

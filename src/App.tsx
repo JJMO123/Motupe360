@@ -136,9 +136,9 @@ function AppContent({
               onClick={() => navigateToTab('explore')}
               className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-[0_3px_10px_rgba(239,134,6,0.18)] ring-1 ring-[#ef8606]/25 sm:h-12 sm:w-12">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-0.5 shadow-[0_3px_10px_rgba(239,134,6,0.2)] ring-1 ring-[#ef8606]/30 sm:h-12 sm:w-12">
                 <img
-                  src="/assets/logo.png"
+                  src="/assets/logo-icon.png"
                   alt="Motupe360"
                   className="h-full w-full object-contain"
                 />
