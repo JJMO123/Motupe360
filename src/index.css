@@ -16,6 +16,10 @@ body,
   background-color: #000000 !important;
 }
 
+.pnlm-controls-container {
+  display: none !important;
+}
+
 .motupe-hotspot {
   width: 28px;
   height: 28px;

@@ -121,6 +121,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           type: 'equirectangular',
           panorama: imageUrl,
           autoLoad: true,
+          showControls: false,
+          showFullscreenCtrl: false,
           showZoomCtrl: false,
           compass: false,
           hotSpots: pannellumHotSpots,
