@@ -1,4 +1,5 @@
 import { BarChart3, LogIn, LogOut } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
@@ -298,6 +299,7 @@ export function App() {
   return (
     <AuthProvider lang={lang}>
       <AppContent lang={lang} onChangeLang={handleChangeLang} />
+      <Analytics />
     </AuthProvider>
   );
 }
