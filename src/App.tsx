@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { ExploreScreen } from './screens/ExploreScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
@@ -51,27 +52,38 @@ export function App() {
   }, []);
 
   if (route.screen === 'welcome') {
-    return <WelcomeScreen onEnterGallery={() => navigateToTab('explore')} />;
+    return (
+      <>
+        <WelcomeScreen onEnterGallery={() => navigateToTab('explore')} />
+        <Analytics />
+      </>
+    );
   }
 
   if (route.screen === 'photo360') {
     return (
-      <Photo360Screen
-        placeId={route.placeId}
-        onBack={() => navigateToTab(route.returnTab)}
-      />
+      <>
+        <Photo360Screen
+          placeId={route.placeId}
+          onBack={() => navigateToTab(route.returnTab)}
+        />
+        <Analytics />
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#faf9f8]">
-      {route.tab === 'explore' ? (
-        <ExploreScreen onSelectPlace={(place) => navigateToPlace(place.id, 'explore')} />
-      ) : (
-        <GalleryScreen onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')} />
-      )}
-      <BottomTabBar activeTab={route.tab} onSelectTab={navigateToTab} />
-    </div>
+    <>
+      <div className="min-h-screen bg-[#faf9f8]">
+        {route.tab === 'explore' ? (
+          <ExploreScreen onSelectPlace={(place) => navigateToPlace(place.id, 'explore')} />
+        ) : (
+          <GalleryScreen onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')} />
+        )}
+        <BottomTabBar activeTab={route.tab} onSelectTab={navigateToTab} />
+      </div>
+      <Analytics />
+    </>
   );
 }
 
