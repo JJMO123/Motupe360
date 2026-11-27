@@ -55,12 +55,12 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
-            urlPattern: /\/assets\/images\/.*\.jpg$/i,
+            urlPattern: /\/assets\/images(?:-opt)?\/.*\.jpg$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'motupe360-panoramas-cache',
               expiration: {
-                maxEntries: 15,
+                maxEntries: 20,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: {

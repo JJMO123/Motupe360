@@ -1,6 +1,12 @@
-import { Search, X } from 'lucide-react';
+import { Clock, Route, Search, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { getPlaceText, Place, PlaceCategory, places } from '../data/places';
+import {
+  getPlaceText,
+  Place,
+  PlaceCategory,
+  places,
+  suggestedRoutes,
+} from '../data/places';
 import { Language, uiText } from '../i18n/translations';
 
 type ExploreScreenProps = {
@@ -12,6 +18,7 @@ type CategoryFilter = 'all' | PlaceCategory;
 
 export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lang }) => {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const t = uiText[lang];
 
@@ -28,11 +35,26 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
     religious: t.catReligious,
   };
 
+  const activeRoute = useMemo(
+    () => suggestedRoutes.find((r) => r.id === selectedRouteId) ?? null,
+    [selectedRouteId]
+  );
+
   const filteredPlaces = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return places.filter((place) => {
+
+    let baseList = places;
+    if (activeRoute) {
+      baseList = activeRoute.placeIds
+        .map((id) => places.find((p) => p.id === id))
+        .filter((p): p is Place => Boolean(p));
+    }
+
+    return baseList.filter((place) => {
       const matchesCategory =
-        selectedCategory === 'all' || place.category === selectedCategory;
+        activeRoute !== null ||
+        selectedCategory === 'all' ||
+        place.category === selectedCategory;
       if (!matchesCategory) return false;
       if (!query) return true;
       const localized = getPlaceText(place, lang);
@@ -41,7 +63,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
         localized.description.toLowerCase().includes(query)
       );
     });
-  }, [selectedCategory, searchQuery, lang]);
+  }, [selectedCategory, activeRoute, searchQuery, lang]);
 
   return (
     <div className="min-h-screen bg-[#faf9f8] px-4 pt-2 pb-24">
@@ -71,26 +93,76 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           )}
         </div>
 
-        {/* Category Filter Bar */}
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-          {categories.map((cat) => {
-            const active = selectedCategory === cat.key;
-            return (
+        {/* Suggested 1-Day Routes */}
+        <div className="mb-3">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-[#555555]">
+              <Route size={14} className="text-[#ef8606]" />
+              {t.suggestedRoutes}
+            </span>
+            {activeRoute && (
               <button
-                key={cat.key}
                 type="button"
-                onClick={() => setSelectedCategory(cat.key)}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#ef8606] text-white'
-                    : 'border border-[#e6e2dc] bg-white text-[#555555] hover:bg-neutral-50'
-                }`}
+                onClick={() => setSelectedRouteId(null)}
+                className="text-xs font-bold text-[#ef8606] hover:underline cursor-pointer"
               >
-                {cat.label}
+                {t.clearRoute}
               </button>
-            );
-          })}
+            )}
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {suggestedRoutes.map((route) => {
+              const isSelected = selectedRouteId === route.id;
+              return (
+                <button
+                  key={route.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedRouteId(isSelected ? null : route.id)
+                  }
+                  className={`flex shrink-0 flex-col items-start rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#231a0f] text-white'
+                      : 'border border-[#e6e2dc] bg-white text-[#1d1d1d] hover:bg-neutral-50'
+                  }`}
+                >
+                  <span className="text-xs font-bold">{route.title[lang]}</span>
+                  <span
+                    className={`mt-0.5 flex items-center gap-1 text-[11px] ${
+                      isSelected ? 'text-[#ef8606]' : 'text-[#777777]'
+                    }`}
+                  >
+                    <Clock size={11} />
+                    {route.duration[lang]} · {route.placeIds.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {/* Category Filter Bar (hidden when a route is active) */}
+        {!activeRoute && (
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+            {categories.map((cat) => {
+              const active = selectedCategory === cat.key;
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.key)}
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#ef8606] text-white'
+                      : 'border border-[#e6e2dc] bg-white text-[#555555] hover:bg-neutral-50'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Place Cards */}
         {filteredPlaces.length === 0 ? (
@@ -99,15 +171,20 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
-            {filteredPlaces.map((item) => {
+            {filteredPlaces.map((item, idx) => {
               const localized = getPlaceText(item, lang);
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onSelectPlace(item)}
-                  className="w-full overflow-hidden rounded-2xl bg-white text-left shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
+                  className="relative w-full overflow-hidden rounded-2xl bg-white text-left shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
                 >
+                  {activeRoute && (
+                    <span className="absolute top-3 left-3 z-10 rounded-full bg-[#231a0f]/85 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs">
+                      {t.routeStep} {idx + 1}
+                    </span>
+                  )}
                   <img
                     src={item.thumbnail}
                     alt={localized.name}

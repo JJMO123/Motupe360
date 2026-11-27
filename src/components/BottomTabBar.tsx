@@ -1,8 +1,8 @@
-import { Bookmark, Compass } from 'lucide-react';
+import { Bookmark, Compass, Map as MapIcon } from 'lucide-react';
 import React from 'react';
 import { Language, uiText } from '../i18n/translations';
 
-export type TabKey = 'explore' | 'gallery';
+export type TabKey = 'explore' | 'map' | 'gallery';
 
 type BottomTabBarProps = {
   activeTab: TabKey;
@@ -36,6 +36,22 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
           }`}
         />
         <span className="text-xs font-semibold">{t.tabExplore}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onSelectTab('map')}
+        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+          activeTab === 'map' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
+        }`}
+      >
+        <MapIcon
+          size={24}
+          className={`transition-transform duration-150 ${
+            activeTab === 'map' ? 'scale-115' : 'scale-100'
+          }`}
+        />
+        <span className="text-xs font-semibold">{t.tabMap}</span>
       </button>
 
       <button

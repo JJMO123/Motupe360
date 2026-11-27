@@ -1,4 +1,4 @@
-import { Info, X } from 'lucide-react';
+import { Compass, Info, Minus, Plus, RotateCw, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { PlaceHotspot } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
@@ -6,6 +6,13 @@ import { Language, uiText } from '../i18n/translations';
 type PannellumViewerInstance = {
   destroy: () => void;
   resize: () => void;
+  getHfov: () => number;
+  setHfov: (hfov: number, animated?: boolean | number) => void;
+  startAutoRotate: (speed?: number) => void;
+  stopAutoRotate: () => void;
+  isOrientationSupported?: () => boolean;
+  startOrientation?: () => void;
+  stopOrientation?: () => void;
 };
 
 declare global {
@@ -39,6 +46,10 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   const [useFallback, setUseFallback] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeHotspot, setActiveHotspot] = useState<PlaceHotspot | null>(null);
+  const [isAutoRotating, setIsAutoRotating] = useState(false);
+  const [isGyroActive, setIsGyroActive] = useState(false);
+  const [gyroSupported, setGyroSupported] = useState(false);
+  const [controlNotice, setControlNotice] = useState<string | null>(null);
   const [panOffset, setPanOffset] = useState({ x: 50, y: 50 });
   const dragState = useRef<{
     active: boolean;
@@ -56,7 +67,15 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
   useEffect(() => {
     setActiveHotspot(null);
+    setIsAutoRotating(false);
+    setIsGyroActive(false);
   }, [imageUrl]);
+
+  useEffect(() => {
+    if (!controlNotice) return;
+    const timer = window.setTimeout(() => setControlNotice(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [controlNotice]);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,7 +115,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           },
         }));
 
-        viewerRef.current = window.pannellum.viewer(containerRef.current, {
+        const instance = window.pannellum.viewer(containerRef.current, {
           type: 'equirectangular',
           panorama: imageUrl,
           autoLoad: true,
@@ -104,6 +123,12 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           compass: false,
           hotSpots: pannellumHotSpots,
         });
+        viewerRef.current = instance;
+        try {
+          setGyroSupported(Boolean(instance.isOrientationSupported?.()));
+        } catch {
+          setGyroSupported(false);
+        }
         setIsLoading(false);
       } catch {
         setUseFallback(true);
@@ -153,6 +178,54 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   }, [isFullscreen]);
 
   const t = uiText[lang];
+
+  const handleZoom = (delta: number) => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    try {
+      const current = viewer.getHfov();
+      const next = Math.max(50, Math.min(115, current + delta));
+      viewer.setHfov(next, 250);
+    } catch {
+      // ignore zoom error
+    }
+  };
+
+  const handleToggleAutoRotate = () => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    try {
+      if (isAutoRotating) {
+        viewer.stopAutoRotate();
+        setIsAutoRotating(false);
+      } else {
+        viewer.startAutoRotate(-2.5);
+        setIsAutoRotating(true);
+      }
+    } catch {
+      // ignore autorotate error
+    }
+  };
+
+  const handleToggleGyro = () => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    if (!gyroSupported || !viewer.startOrientation || !viewer.stopOrientation) {
+      setControlNotice(t.gyroUnsupported);
+      return;
+    }
+    try {
+      if (isGyroActive) {
+        viewer.stopOrientation();
+        setIsGyroActive(false);
+      } else {
+        viewer.startOrientation();
+        setIsGyroActive(true);
+      }
+    } catch {
+      setControlNotice(t.gyroUnsupported);
+    }
+  };
 
   if (useFallback) {
     return (
@@ -206,9 +279,65 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         </div>
       )}
 
+      {/* Right-side Viewer Controls (Zoom, Auto-Rotate, Gyroscope) */}
+      {!isLoading && (
+        <div className="absolute right-4 bottom-20 z-20 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => handleZoom(-14)}
+            aria-label={t.zoomIn}
+            title={t.zoomIn}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-colors hover:bg-black/75 cursor-pointer"
+          >
+            <Plus size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleZoom(14)}
+            aria-label={t.zoomOut}
+            title={t.zoomOut}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-colors hover:bg-black/75 cursor-pointer"
+          >
+            <Minus size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleAutoRotate}
+            aria-label={t.autoRotate}
+            title={t.autoRotate}
+            className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-xs transition-colors cursor-pointer ${
+              isAutoRotating
+                ? 'bg-[#ef8606] text-white'
+                : 'bg-black/55 text-white hover:bg-black/75'
+            }`}
+          >
+            <RotateCw size={18} className={isAutoRotating ? 'animate-spin' : ''} />
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleGyro}
+            aria-label={t.gyroscope}
+            title={t.gyroscope}
+            className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-xs transition-colors cursor-pointer ${
+              isGyroActive
+                ? 'bg-[#ef8606] text-white'
+                : 'bg-black/55 text-white hover:bg-black/75'
+            }`}
+          >
+            <Compass size={18} />
+          </button>
+        </div>
+      )}
+
       {!isLoading && hotspots.length > 0 && !activeHotspot && !isFullscreen && (
-        <div className="pointer-events-none absolute bottom-4 left-4 z-20 max-w-[260px] rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-xs">
+        <div className="pointer-events-none absolute bottom-4 left-4 z-20 max-w-[230px] rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-xs">
           {t.hotspotHint}
+        </div>
+      )}
+
+      {controlNotice && (
+        <div className="pointer-events-none absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded-full bg-black/80 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
+          {controlNotice}
         </div>
       )}
 

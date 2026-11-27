@@ -31,10 +31,18 @@ export type Place = {
   thumbnail: string;
   link: string;
   panoramaImage: string;
+  originalPanoramaImage: string;
   previewImage: string;
   author?: string;
   practicalInfo: PracticalInfo;
   hotspots: PlaceHotspot[];
+};
+
+export type SuggestedRoute = {
+  id: string;
+  title: { es: string; en: string };
+  duration: { es: string; en: string };
+  placeIds: string[];
 };
 
 export type Coordinates = {
@@ -64,6 +72,27 @@ export const getPlaceText = (place: Place, lang: Language) => ({
   distance: place.practicalInfo.distance[lang],
 });
 
+export const suggestedRoutes: SuggestedRoute[] = [
+  {
+    id: 'faith-center',
+    title: { es: 'Ruta Fe y Centro', en: 'Faith & Center' },
+    duration: { es: '~2.5 horas', en: '~2.5 hours' },
+    placeIds: ['1', '2', '3', '4'],
+  },
+  {
+    id: 'nature',
+    title: { es: 'Ruta Naturaleza', en: 'Nature Trail' },
+    duration: { es: '~2 horas', en: '~2 hours' },
+    placeIds: ['5', '6', '7'],
+  },
+  {
+    id: 'archaeology',
+    title: { es: 'Ruta Arqueológica', en: 'Archaeology' },
+    duration: { es: '~3 horas', en: '~3 hours' },
+    placeIds: ['8', '9', '10', '11'],
+  },
+];
+
 export const places: Place[] = [
   {
     id: '1',
@@ -77,8 +106,9 @@ export const places: Place[] = [
     description_longEn:
       'Motupe Main Square is the heart of the city’s social and cultural life. Surrounded by historic buildings and lively local commerce, it is the main gathering spot for residents and visitors alike.',
     thumbnail: '/assets/thumbnails/plaza_principal.png',
-    panoramaImage: '/assets/images/plazaprincipal.jpg',
-    previewImage: '/assets/images/plazaprincipal.jpg',
+    panoramaImage: '/assets/images-opt/plazaprincipal.jpg',
+    originalPanoramaImage: '/assets/images/plazaprincipal.jpg',
+    previewImage: '/assets/images-opt/plazaprincipal.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760148984232!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ2UwZE9iclFF!2m2!1d-6.15463512873284!2d-79.7169200326327!3f350!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Tarde / Noche', en: 'Late afternoon / Evening' },
@@ -119,8 +149,9 @@ export const places: Place[] = [
     description_longEn:
       'This view from the square offers a unique perspective of the imposing facade of San Julián Church, an architectural landmark of Motupe.',
     thumbnail: '/assets/thumbnails/plaza_frontis_iglesia.png',
-    panoramaImage: '/assets/images/plazaprincipalconfrontisdelaiglesia.jpg',
-    previewImage: '/assets/images/plazaprincipalconfrontisdelaiglesia.jpg',
+    panoramaImage: '/assets/images-opt/plazaprincipalconfrontisdelaiglesia.jpg',
+    originalPanoramaImage: '/assets/images/plazaprincipalconfrontisdelaiglesia.jpg',
+    previewImage: '/assets/images-opt/plazaprincipalconfrontisdelaiglesia.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149005627!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRHEtYlBqVnc.!2m2!1d-6.154196679951248!2d-79.71705827196143!3f180!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Mañana o atardecer', en: 'Morning or sunset' },
@@ -161,8 +192,9 @@ export const places: Place[] = [
     description_longEn:
       'San Julián Church is not only the center of faith in Motupe, but also a monument of great historical and architectural value dating back to the colonial era.',
     thumbnail: '/assets/thumbnails/iglesia_san_julian.png',
-    panoramaImage: '/assets/images/iglesiasanjulianmotupe.jpg',
-    previewImage: '/assets/images/iglesiasanjulianmotupe.jpg',
+    panoramaImage: '/assets/images-opt/iglesiasanjulianmotupe.jpg',
+    originalPanoramaImage: '/assets/images/iglesiasanjulianmotupe.jpg',
+    previewImage: '/assets/images-opt/iglesiasanjulianmotupe.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149216303!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJRE8zNmpXMVFF!2m2!1d-6.153962676706434!2d-79.71696120486378!3f82!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '07:00 - 12:00 / 17:00 - 20:00', en: '7:00 AM - 12:00 PM / 5:00 - 8:00 PM' },
@@ -203,8 +235,9 @@ export const places: Place[] = [
     description_longEn:
       'Located on Chalpón Hill, this chapel houses the famous Cross of Motupe and is one of the most important pilgrimage and devotion centers in northern Peru.',
     thumbnail: '/assets/thumbnails/capilla_cruz.png',
-    panoramaImage: '/assets/images/capilladelacruzdemotupe.jpg',
-    previewImage: '/assets/images/capilladelacruzdemotupe.jpg',
+    panoramaImage: '/assets/images-opt/capilladelacruzdemotupe.jpg',
+    originalPanoramaImage: '/assets/images/capilladelacruzdemotupe.jpg',
+    previewImage: '/assets/images-opt/capilladelacruzdemotupe.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149237806!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwZTNGSUE.!2m2!1d-6.084732893402806!2d-79.73751833125596!3f154!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '06:00 - 11:00 (menos calor)', en: '6:00 - 11:00 AM (cooler climb)' },
@@ -245,8 +278,9 @@ export const places: Place[] = [
     description_longEn:
       'Cerro La Vieja offers a natural overlook with spectacular panoramic views of the Motupe valley and its surrounding dry-forest landscapes.',
     thumbnail: '/assets/thumbnails/cerro_la_vieja.png',
-    panoramaImage: '/assets/images/cerrolavieja.jpg',
-    previewImage: '/assets/images/cerrolavieja.jpg',
+    panoramaImage: '/assets/images-opt/cerrolavieja.jpg',
+    originalPanoramaImage: '/assets/images/cerrolavieja.jpg',
+    previewImage: '/assets/images-opt/cerrolavieja.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149251548!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ2VtdFh4Z3dF!2m2!1d-6.209837632109119!2d-79.70388819819036!3f337!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Amanecer o 16:30 - 18:00', en: 'Sunrise or 4:30 - 6:00 PM' },
@@ -287,8 +321,9 @@ export const places: Place[] = [
     description_longEn:
       'This scenic pathway leads to the famous Millennial Tree, offering a peaceful walk immersed in the native dry-forest flora and birdlife of the region.',
     thumbnail: '/assets/thumbnails/camino_arbol_milenario.png',
-    panoramaImage: '/assets/images/caminoalarbolmilenario.jpg',
-    previewImage: '/assets/images/caminoalarbolmilenario.jpg',
+    panoramaImage: '/assets/images-opt/caminoalarbolmilenario.jpg',
+    originalPanoramaImage: '/assets/images/caminoalarbolmilenario.jpg',
+    previewImage: '/assets/images-opt/caminoalarbolmilenario.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149273848!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ3VvNlBQLVFF!2m2!1d-6.104791514900906!2d-79.77127823323778!3f210!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '07:00 - 10:30 / 16:00 - 17:30', en: '7:00 - 10:30 AM / 4:00 - 5:30 PM' },
@@ -320,8 +355,9 @@ export const places: Place[] = [
     description_longEn:
       'This majestic centuries-old carob tree (algarrobo) stands as a living natural monument and a symbol of Motupe’s heritage and resilience.',
     thumbnail: '/assets/thumbnails/arbol_milenario.png',
-    panoramaImage: '/assets/images/arbolmilenario.jpg',
-    previewImage: '/assets/images/arbolmilenario.jpg',
+    panoramaImage: '/assets/images-opt/arbolmilenario.jpg',
+    originalPanoramaImage: '/assets/images/arbolmilenario.jpg',
+    previewImage: '/assets/images-opt/arbolmilenario.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149284069!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ3VvLU90aGdF!2m2!1d-6.104769498632379!2d-79.7713526573884!3f59!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Mañana o tarde', en: 'Morning or afternoon' },
@@ -353,8 +389,9 @@ export const places: Place[] = [
     description_longEn:
       'From above, the Apurlec archaeological complex reveals its impressive scale and intricate urban layout, a grand testament to the Lambayeque culture.',
     thumbnail: '/assets/thumbnails/vista_area_apurlec.png',
-    panoramaImage: '/assets/images/vistaaerearuinasdeapurlec.jpg',
-    previewImage: '/assets/images/vistaaerearuinasdeapurlec.jpg',
+    panoramaImage: '/assets/images-opt/vistaaerearuinasdeapurlec.jpg',
+    originalPanoramaImage: '/assets/images/vistaaerearuinasdeapurlec.jpg',
+    previewImage: '/assets/images-opt/vistaaerearuinasdeapurlec.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149293998!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWldLY0E.!2m2!1d-6.262466805138859!2d-79.72481747837402!3f281!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '08:00 - 11:00', en: '8:00 - 11:00 AM' },
@@ -386,8 +423,9 @@ export const places: Place[] = [
     description_longEn:
       'Apurlec is one of the most important archaeological complexes in northern Peru—an extensive administrative and religious center of the Lambayeque culture.',
     thumbnail: '/assets/thumbnails/ruinas_apurlec.png',
-    panoramaImage: '/assets/images/ruinasdeapurlec.jpg',
-    previewImage: '/assets/images/ruinasdeapurlec.jpg',
+    panoramaImage: '/assets/images-opt/ruinasdeapurlec.jpg',
+    originalPanoramaImage: '/assets/images/ruinasdeapurlec.jpg',
+    previewImage: '/assets/images-opt/ruinasdeapurlec.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149301389!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWldKUGc.!2m2!1d-6.26199398322467!2d-79.72566404124473!3f284!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '08:00 - 11:00 (llevar sombrero)', en: '8:00 - 11:00 AM (bring sun hat)' },
@@ -419,8 +457,9 @@ export const places: Place[] = [
     description_longEn:
       'Walking inside the Apurlec ruins lets you closely admire the construction techniques and feel the history preserved in its ancient adobe walls.',
     thumbnail: '/assets/thumbnails/ruinas_apurlec_dentro.png',
-    panoramaImage: '/assets/images/ruinasdeapurlecdesdedentro.jpg',
-    previewImage: '/assets/images/ruinasdeapurlecdesdedentro.jpg',
+    panoramaImage: '/assets/images-opt/ruinasdeapurlecdesdedentro.jpg',
+    originalPanoramaImage: '/assets/images/ruinasdeapurlecdesdedentro.jpg',
+    previewImage: '/assets/images-opt/ruinasdeapurlecdesdedentro.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760199642993!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWld1ZlE.!2m2!1d-6.261982524273964!2d-79.72582914189545!3f279!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '08:00 - 11:00', en: '8:00 - 11:00 AM' },
@@ -452,8 +491,9 @@ export const places: Place[] = [
     description_longEn:
       'The Cerro Rajado petroglyphs are an enigmatic testimony to the ancient peoples who inhabited the valley, featuring carved figures and ancestral symbols.',
     thumbnail: '/assets/thumbnails/petroglifos_cerro_rajado.png',
-    panoramaImage: '/assets/images/petroglifoscerrorajado.jpg',
-    previewImage: '/assets/images/petroglifoscerrorajado.jpg',
+    panoramaImage: '/assets/images-opt/petroglifoscerrorajado.jpg',
+    originalPanoramaImage: '/assets/images/petroglifoscerrorajado.jpg',
+    previewImage: '/assets/images-opt/petroglifoscerrorajado.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760199605503!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRE8zNUMxZXc.!2m2!1d-6.155397612638253!2d-79.81551615726147!3f9!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '07:30 - 11:00', en: '7:30 - 11:00 AM' },

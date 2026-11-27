@@ -5,6 +5,7 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { getInitialLanguage, Language, saveLanguage } from './i18n/translations';
 import { ExploreScreen } from './screens/ExploreScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
+import { MapScreen } from './screens/MapScreen';
 import { Photo360Screen } from './screens/Photo360Screen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 
@@ -20,6 +21,9 @@ function parseHashRoute(): AppRoute {
     if (placeId) {
       return { screen: 'photo360', placeId, returnTab: 'explore' };
     }
+  }
+  if (hash === '/map') {
+    return { screen: 'tabs', tab: 'map' };
   }
   if (hash === '/gallery') {
     return { screen: 'tabs', tab: 'gallery' };
@@ -118,12 +122,19 @@ export function App() {
             </div>
           </div>
 
-          {route.tab === 'explore' ? (
+          {route.tab === 'explore' && (
             <ExploreScreen
               onSelectPlace={(place) => navigateToPlace(place.id, 'explore')}
               lang={lang}
             />
-          ) : (
+          )}
+          {route.tab === 'map' && (
+            <MapScreen
+              onSelectPlace={(place) => navigateToPlace(place.id, 'map')}
+              lang={lang}
+            />
+          )}
+          {route.tab === 'gallery' && (
             <GalleryScreen
               onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')}
               lang={lang}
