@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -271,15 +272,23 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
         {/* Floating Top Overlay Header */}
         <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex items-center rounded-full bg-black/50 py-1 pl-1 pr-3 backdrop-blur-xs">
-            <img
-              src="/assets/logo_junior_mattos.png"
-              alt={place.author || 'JUNIOR MATTOS'}
-              className="mr-2 h-8 w-8 rounded-full object-cover"
-            />
-            <span className="text-xs font-bold text-white sm:text-sm">
-              {place.author || 'JUNIOR MATTOS'}
-            </span>
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/20 bg-gradient-to-r from-[#1a1209]/85 via-[#231a0f]/75 to-black/65 py-1.5 pl-1.5 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-md">
+            <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-tr from-[#ef8606] to-[#f8ba5c] p-[1.5px] shadow-xs">
+              <img
+                src="/assets/logo_junior_mattos.png"
+                alt={place.author || 'JUNIOR MATTOS'}
+                className="h-full w-full rounded-full bg-black object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[9px] font-bold tracking-[0.14em] text-[#f7b24d] uppercase leading-none">
+                {lang === 'en' ? '360° Capture' : 'Captura 360°'}
+              </div>
+              <div className="mt-0.5 flex items-center gap-1 text-xs font-extrabold tracking-wide text-white sm:text-sm leading-tight">
+                <span className="truncate">{place.author || 'Junior Mattos'}</span>
+                <BadgeCheck size={14} className="shrink-0 text-[#ef8606]" />
+              </div>
+            </div>
           </div>
 
           <div className="pointer-events-auto relative flex items-center gap-1.5">

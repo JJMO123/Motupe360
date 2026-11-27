@@ -130,15 +130,28 @@ function AppContent({
 
       {route.screen === 'tabs' && (
         <div className="min-h-screen bg-[#faf9f8]">
-          <div className="sticky top-0 z-20 mx-auto flex max-w-2xl items-center justify-between gap-2 bg-[#faf9f8]/95 px-4 pt-3 pb-2 backdrop-blur-xs">
-            <div className="flex min-w-0 items-center gap-2">
-              <img
-                src="/assets/logo.png"
-                alt="Motupe360"
-                className="h-7 w-7 shrink-0 rounded-md object-contain"
-              />
-              <span className="truncate text-base font-bold text-[#231a0f]">Motupe360</span>
-            </div>
+          <div className="sticky top-0 z-20 mx-auto flex max-w-2xl items-center justify-between gap-2 border-b border-[#ece8e1]/80 bg-[#faf9f8]/95 px-4 py-2.5 backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => navigateToTab('explore')}
+              className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-[0_3px_10px_rgba(239,134,6,0.18)] ring-1 ring-[#ef8606]/25 sm:h-12 sm:w-12">
+                <img
+                  src="/assets/logo.png"
+                  alt="Motupe360"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-lg leading-none font-extrabold tracking-tight text-[#231a0f] sm:text-xl">
+                  Motupe<span className="text-[#ef8606]">360°</span>
+                </div>
+                <div className="mt-0.5 truncate text-[10px] font-semibold tracking-wider text-[#8a7968] uppercase">
+                  Lambayeque · Perú
+                </div>
+              </div>
+            </button>
 
             <div className="relative flex shrink-0 items-center gap-1.5">
               <div className="flex items-center rounded-full border border-[#e5e5e5] bg-white p-0.5 text-[11px] font-bold">
