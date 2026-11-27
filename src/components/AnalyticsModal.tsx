@@ -670,7 +670,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           >
             <Camera size={12} />
             <span>
-              {t.analyticsTabCommunity} ({pendingCommunity.length})
+              {t.analyticsTabCommunity} ({communityPhotos.length})
             </span>
           </button>
           <button
@@ -860,13 +860,11 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           {/* Community Moderation Tab */}
           {activeTab === 'community' && (
             <>
-              <div className="rounded-xl bg-white p-4 shadow-xs">
-                <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
-                  {t.adminPendingApproval} ({pendingCommunity.length})
-                </h3>
-                {pendingCommunity.length === 0 ? (
-                  <p className="text-xs text-[#777777]">{t.adminNoPendingPhotos}</p>
-                ) : (
+              {pendingCommunity.length > 0 && (
+                <div className="rounded-xl bg-white p-4 shadow-xs">
+                  <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
+                    {t.adminPendingApproval} ({pendingCommunity.length})
+                  </h3>
                   <div className="space-y-4">
                     {pendingCommunity.map((item) => (
                       <div
@@ -884,6 +882,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                 imageUrl: item.imageDataUrl,
                                 authorName: item.authorName,
                                 authorPhoto: item.authorPhoto,
+                                is360: item.is360,
                               })
                             }
                             className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg bg-black sm:w-44 cursor-pointer"
@@ -894,7 +893,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                               className="h-full w-full object-cover"
                             />
                             <span className="absolute right-2 bottom-2 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white">
-                              {t.communityOpen360}
+                              {item.is360 ? t.communityOpen360Real : t.communityOpen360}
                             </span>
                           </button>
 
@@ -957,72 +956,72 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       </div>
                     ))}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
-              {reviewedCommunity.length > 0 && (
-                <div className="rounded-xl bg-white p-4 shadow-xs">
-                  <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
-                    {t.adminApprovedPhotos} ({reviewedCommunity.length})
-                  </h3>
+              <div className="rounded-xl bg-white p-4 shadow-xs">
+                <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
+                  {t.analyticsTabCommunity} ({reviewedCommunity.length})
+                </h3>
+                {reviewedCommunity.length === 0 ? (
+                  <p className="text-xs text-[#777777]">{t.communityEmpty}</p>
+                ) : (
                   <div className="divide-y divide-[#f2efe9]">
                     {reviewedCommunity.map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between gap-3 py-2.5"
+                        className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <img
-                            src={item.imageDataUrl}
-                            alt={item.title}
-                            className="h-11 w-16 shrink-0 rounded-lg object-cover"
-                          />
+                        <div className="flex min-w-0 items-start gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewItem({
+                                title: item.title,
+                                subtitle: item.locationName,
+                                description: item.description,
+                                imageUrl: item.imageDataUrl,
+                                authorName: item.authorName,
+                                authorPhoto: item.authorPhoto,
+                                is360: item.is360,
+                              })
+                            }
+                            className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-black cursor-pointer"
+                          >
+                            <img
+                              src={item.imageDataUrl}
+                              alt={item.title}
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-[#231a0f]">
                               {item.title}
                             </p>
-                            <p className="truncate text-[11px] text-[#777777]">
+                            <p className="truncate text-[11px] text-[#666666]">
                               {item.authorName} ·{' '}
-                              <span
-                                className={
-                                  item.status === 'approved'
-                                    ? 'font-semibold text-emerald-700'
-                                    : 'font-semibold text-red-600'
-                                }
-                              >
-                                {item.status === 'approved'
-                                  ? t.communityStatusApproved
-                                  : t.communityStatusRejected}
-                              </span>
+                              {usersByUid.get(item.authorUid)?.email || item.locationName}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-[11px] text-[#555555]">
+                              {item.description}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1">
-                          {item.status !== 'approved' && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleReviewCommunityPhoto(item, 'approved')
-                              }
-                              className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
-                            >
-                              {t.adminApproveBtn}
-                            </button>
-                          )}
+                        <div className="flex shrink-0 items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => void handleDeleteCommunityPhoto(item.id)}
-                            aria-label={t.deleteComment}
-                            className="rounded-full p-1.5 text-[#999999] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                            className="flex min-h-[34px] items-center gap-1 rounded-full border border-red-200 bg-red-50 px-3 text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer"
                           >
-                            <Trash2 size={15} />
+                            <Trash2 size={13} />
+                            <span>{lang === 'en' ? 'Delete' : 'Eliminar'}</span>
                           </button>
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </>
           )}
 

@@ -8,6 +8,7 @@ export type PanoramaModalItem = {
   subtitle?: string;
   description: string;
   imageUrl: string;
+  is360?: boolean;
   authorName?: string;
   authorPhoto?: string;
   whatsapp?: string;
@@ -56,12 +57,20 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
               : 'relative h-[52vh] min-h-[280px] w-full bg-black'
           }
         >
-          <PanoramaViewer
-            imageUrl={item.imageUrl}
-            alt={item.title}
-            isFullscreen={isFullscreen}
-            lang={lang}
-          />
+          {item.is360 === false ? (
+            <img
+              src={item.imageUrl}
+              alt={item.title}
+              className="h-full w-full bg-black object-contain"
+            />
+          ) : (
+            <PanoramaViewer
+              imageUrl={item.imageUrl}
+              alt={item.title}
+              isFullscreen={isFullscreen}
+              lang={lang}
+            />
+          )}
 
           <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
             <div className="pointer-events-auto max-w-[75%] rounded-2xl bg-black/70 px-3.5 py-2 text-white backdrop-blur-md">

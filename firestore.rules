@@ -293,7 +293,7 @@ service cloud.firestore {
         && data.title.size() >= 3
         && data.title.size() <= 90
         && data.description is string
-        && data.description.size() >= 10
+        && data.description.size() >= 3
         && data.description.size() <= 500
         && data.locationName is string
         && data.locationName.size() >= 2
@@ -301,7 +301,7 @@ service cloud.firestore {
         && data.category in ['nature', 'culture', 'religious', 'viewpoint']
         && data.imageDataUrl is string
         && data.imageDataUrl.size() >= 30
-        && data.imageDataUrl.size() <= 450000
+        && data.imageDataUrl.size() <= 550000
         && data.imageDataUrl[0:11] == 'data:image/'
         && data.is360 is bool
         && data.authorUid is string
@@ -512,7 +512,7 @@ service cloud.firestore {
         && isVerifiedEmail()
         && isValidCommunityPhoto(incoming())
         && incoming().authorUid == request.auth.uid
-        && incoming().status == 'pending'
+        && incoming().status == 'approved'
         && incoming().rejectionReason == ''
         && incoming().createdAt == request.time
         && incoming().reviewedAt == request.time;

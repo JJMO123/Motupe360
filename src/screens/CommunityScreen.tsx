@@ -114,7 +114,7 @@ function formatDate(ms: number, lang: Language): string {
 }
 
 export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
-  const { user, authReady, isSigningIn, authError, signInWithGoogle } = useAuth();
+  const { user, isAdmin, authReady, isSigningIn, authError, signInWithGoogle } = useAuth();
   const isOnline = useOnlineStatus();
   const t = uiText[lang];
 
@@ -126,6 +126,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<'all' | CommunityCategory>('all');
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [showComposer, setShowComposer] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -233,7 +234,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
             authorUid: user.uid,
             authorName: item.authorName,
             authorPhoto: item.authorPhoto,
-            status: 'pending',
+            status: 'approved',
             rejectionReason: '',
             createdAt: serverTimestamp(),
             reviewedAt: serverTimestamp(),
@@ -344,11 +345,11 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
       setFormError(modDesc.message);
       return;
     }
-    if (cleanDesc.length < 10) {
+    if (cleanDesc.length < 3) {
       setFormError(
         lang === 'en'
-          ? 'Please enter at least 10 characters in the description.'
-          : 'Escribe al menos 10 caracteres en la descripción del lugar.'
+          ? 'Please write at least 3 characters in your caption.'
+          : 'Escribe al menos 3 caracteres en tu comentario o descripción.'
       );
       return;
     }
@@ -412,7 +413,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
         authorUid: payload.authorUid,
         authorName: payload.authorName,
         authorPhoto: payload.authorPhoto,
-        status: 'pending',
+        status: 'approved',
         rejectionReason: '',
         createdAt: serverTimestamp(),
         reviewedAt: serverTimestamp(),
@@ -549,8 +550,8 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
                   <div className="relative overflow-hidden rounded-xl bg-black">
                     <img
                       src={capturedMedia.dataUrl}
-                      alt={title || 'Vista previa 360°'}
-                      className="h-44 w-full object-cover"
+                      alt={title || t.cameraPreviewTitle}
+                      className="h-52 w-full object-contain"
                     />
                     <button
                       type="button"
@@ -791,83 +792,129 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {filteredPhotos.map((item) => (
-              <article
-                key={item.id}
-                className="overflow-hidden rounded-2xl bg-white shadow-[0_4px_12px_rgba(0,0,0,0.07)]"
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setViewerItem({
-                      title: item.title,
-                      subtitle: `${item.locationName} · ${categoryLabels[item.category]}`,
-                      description: item.description,
-                      imageUrl: item.imageDataUrl,
-                      authorName: item.authorName,
-                      authorPhoto: item.authorPhoto,
-                    })
-                  }
-                  className="group relative block w-full text-left cursor-pointer"
+            {filteredPhotos.map((item) => {
+              const canDelete = Boolean(isAdmin || (user && user.uid === item.authorUid));
+              const isConfirmingDelete = confirmDeleteId === item.id;
+              return (
+                <article
+                  key={item.id}
+                  className="overflow-hidden rounded-2xl bg-white shadow-[0_4px_12px_rgba(0,0,0,0.07)]"
                 >
-                  <img
-                    src={item.imageDataUrl}
-                    alt={item.title}
-                    className="h-52 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                  />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 py-2.5 text-white">
-                    <span className="flex items-center gap-1.5 text-xs font-bold">
-                      <Compass size={14} className="text-[#ef8606]" />
-                      {t.communityOpen360}
-                    </span>
-                    <span className="text-[11px] font-medium text-white/85">
-                      {item.is360 ? '360°' : 'Panorámica'}
-                    </span>
-                  </div>
-                </button>
-
-                <div className="p-4">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#777777]">
-                    <span className="font-semibold text-[#ef8606]">
-                      {categoryLabels[item.category]}
-                    </span>
-                    <span className="flex items-center gap-1 truncate">
-                      <MapPin size={12} className="shrink-0" />
-                      {item.locationName}
-                    </span>
-                  </div>
-
-                  <h2 className="mt-1 text-base font-bold text-[#231a0f]">{item.title}</h2>
-                  <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-[#555555]">
-                    {item.description}
-                  </p>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-[#f2efe9] pt-2.5 text-xs text-[#666666]">
-                    <div className="flex min-w-0 items-center gap-2">
-                      {item.authorPhoto ? (
-                        <img
-                          src={item.authorPhoto}
-                          alt={item.authorName}
-                          referrerPolicy="no-referrer"
-                          className="h-6 w-6 shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-[11px] font-bold text-[#ef8606]">
-                          {item.authorName.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <span className="truncate font-semibold text-[#231a0f]">
-                        {item.authorName}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewerItem({
+                        title: item.title,
+                        subtitle: `${item.locationName} · ${categoryLabels[item.category]}`,
+                        description: item.description,
+                        imageUrl: item.imageDataUrl,
+                        authorName: item.authorName,
+                        authorPhoto: item.authorPhoto,
+                        is360: item.is360,
+                      })
+                    }
+                    className="group relative block w-full text-left cursor-pointer"
+                  >
+                    <img
+                      src={item.imageDataUrl}
+                      alt={item.title}
+                      className="h-56 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 py-2.5 text-white">
+                      <span className="flex items-center gap-1.5 text-xs font-bold">
+                        {item.is360 ? (
+                          <Compass size={14} className="text-[#ef8606]" />
+                        ) : (
+                          <Camera size={14} className="text-[#ef8606]" />
+                        )}
+                        {item.is360 ? t.communityOpen360Real : t.communityOpen360}
                       </span>
-                      <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
+                      {item.is360 && (
+                        <span className="rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
+                          360°
+                        </span>
+                      )}
                     </div>
-                    <span className="shrink-0 text-[11px] text-[#888888]">
-                      {formatDate(item.createdAtMs, lang)}
-                    </span>
+                  </button>
+
+                  <div className="p-4">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#777777]">
+                      <span className="font-semibold text-[#ef8606]">
+                        {categoryLabels[item.category]}
+                      </span>
+                      <span className="flex items-center gap-1 truncate">
+                        <MapPin size={12} className="shrink-0" />
+                        {item.locationName}
+                      </span>
+                    </div>
+
+                    <h2 className="mt-1 text-base font-bold text-[#231a0f]">{item.title}</h2>
+                    <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-[#555555]">
+                      {item.description}
+                    </p>
+
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#f2efe9] pt-2.5 text-xs text-[#666666]">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {item.authorPhoto ? (
+                          <img
+                            src={item.authorPhoto}
+                            alt={item.authorName}
+                            referrerPolicy="no-referrer"
+                            className="h-6 w-6 shrink-0 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-[11px] font-bold text-[#ef8606]">
+                            {item.authorName.charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <span className="truncate font-semibold text-[#231a0f]">
+                          {item.authorName}
+                        </span>
+                        <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-[11px] text-[#888888]">
+                          {formatDate(item.createdAtMs, lang)}
+                        </span>
+                        {canDelete &&
+                          (isConfirmingDelete ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmDeleteId(null);
+                                  void handleDeleteSubmission(item.id);
+                                }}
+                                className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700 cursor-pointer"
+                              >
+                                {lang === 'en' ? 'Delete' : 'Eliminar'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                aria-label={t.adminCancelEdit}
+                                className="flex h-7 w-7 items-center justify-center rounded-full border border-[#dddddd] text-[#666666] hover:bg-neutral-100 cursor-pointer"
+                              >
+                                <X size={13} />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(item.id)}
+                              aria-label={t.deleteComment}
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-[#888888] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

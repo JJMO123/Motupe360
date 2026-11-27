@@ -24,11 +24,11 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   const t = uiText[lang];
 
   const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-    { key: 'explore', label: t.tabExplore, icon: <Compass size={21} /> },
-    { key: 'map', label: t.tabMap, icon: <MapIcon size={21} /> },
-    { key: 'community', label: t.tabCommunity, icon: <Camera size={21} /> },
-    { key: 'businesses', label: t.tabBusinesses, icon: <Store size={21} /> },
     { key: 'about', label: t.tabAbout, icon: <Info size={21} /> },
+    { key: 'map', label: t.tabMap, icon: <MapIcon size={21} /> },
+    { key: 'explore', label: t.tabExplore, icon: <Compass size={21} /> },
+    { key: 'businesses', label: t.tabBusinesses, icon: <Store size={21} /> },
+    { key: 'community', label: t.tabCommunity, icon: <Camera size={21} /> },
   ];
 
   return (

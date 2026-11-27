@@ -303,7 +303,7 @@
     },
     "CommunityPhoto": {
       "title": "CommunityPhoto",
-      "description": "User-submitted 360° or panoramic photo of a public tourist spot in Motupe (requires admin approval before public display).",
+      "description": "User-shared social photo of a place in Motupe published directly to Community and removable by the author or admin.",
       "type": "object",
       "properties": {
         "title": {
@@ -313,7 +313,7 @@
         },
         "description": {
           "type": "string",
-          "minLength": 10,
+          "minLength": 3,
           "maxLength": 500
         },
         "locationName": {
@@ -328,7 +328,7 @@
         "imageDataUrl": {
           "type": "string",
           "minLength": 30,
-          "maxLength": 450000
+          "maxLength": 550000
         },
         "is360": {
           "type": "boolean"

@@ -68,9 +68,20 @@ function encodeCanvasUnderLimit(
   const ratio = finalWidth / Math.max(1, finalHeight);
   return {
     dataUrl: finalDataUrl,
-    is360: ratio >= 1.65,
+    is360: ratio >= 1.9,
     width: finalWidth,
     height: finalHeight,
+  };
+}
+
+export function compressCanvasToDataUrl(
+  canvas: HTMLCanvasElement,
+  initialMaxWidth = 1440
+): ProcessedPanorama {
+  const result = encodeCanvasUnderLimit(canvas, initialMaxWidth);
+  return {
+    ...result,
+    is360: false,
   };
 }
 
@@ -88,7 +99,11 @@ export async function compressImageFileToDataUrl(
       throw new Error('Canvas 2D context unavailable.');
     }
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return encodeCanvasUnderLimit(canvas, 2048);
+    const result = encodeCanvasUnderLimit(canvas, 1600);
+    return {
+      ...result,
+      is360: false,
+    };
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
