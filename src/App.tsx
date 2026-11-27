@@ -1,8 +1,11 @@
+import { BarChart3, LogIn, LogOut } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QRCodeModal } from './components/QRCodeModal';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
 import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
 import { ExploreScreen } from './screens/ExploreScreen';
@@ -10,6 +13,7 @@ import { GalleryScreen } from './screens/GalleryScreen';
 import { MapScreen } from './screens/MapScreen';
 import { Photo360Screen } from './screens/Photo360Screen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
+import { trackVisit, VisitScreen } from './utils/analytics';
 
 type AppRoute =
   | { screen: 'welcome' }
@@ -39,12 +43,20 @@ function parseHashRoute(): AppRoute {
   return { screen: 'welcome' };
 }
 
-export function App() {
+function AppContent({
+  lang,
+  onChangeLang,
+}: {
+  lang: Language;
+  onChangeLang: (nextLang: Language) => void;
+}) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
-  const [lang, setLang] = useState<Language>(() => getInitialLanguage());
   const [showAppQRModal, setShowAppQRModal] = useState(false);
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
 
+  const { user, authReady, isAdmin, isSigningIn, signInWithGoogle, signOutUser } = useAuth();
   const t = uiText[lang];
 
   useEffect(() => {
@@ -55,20 +67,29 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const handleChangeLang = useCallback((nextLang: Language) => {
-    setLang(nextLang);
-    saveLanguage(nextLang);
-    document.documentElement.lang = nextLang;
-  }, []);
+  useEffect(() => {
+    if (!authReady) return;
+    let screen: VisitScreen = 'welcome';
+    let placeId = '';
+    if (route.screen === 'photo360') {
+      screen = 'place360';
+      placeId = route.placeId;
+    } else if (route.screen === 'tabs') {
+      screen = route.tab;
+    }
+    void trackVisit({ screen, placeId, lang, user });
+  }, [authReady, route, lang, user]);
 
   const navigateToTab = useCallback((tab: TabKey) => {
     setIsTourActive(false);
+    setShowAccountMenu(false);
     window.location.hash = `/${tab}`;
     setRoute({ screen: 'tabs', tab });
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const navigateToPlace = useCallback((placeId: string, returnTab: TabKey) => {
+    setShowAccountMenu(false);
     window.location.hash = `/place/${encodeURIComponent(placeId)}`;
     setRoute({ screen: 'photo360', placeId, returnTab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -81,7 +102,7 @@ export function App() {
           onEnterGallery={() => navigateToTab('explore')}
           onOpenAbout={() => navigateToTab('about')}
           lang={lang}
-          onChangeLang={handleChangeLang}
+          onChangeLang={onChangeLang}
         />
       )}
 
@@ -91,7 +112,7 @@ export function App() {
           onBack={() => navigateToTab(route.returnTab)}
           onSelectPlace={(id) => navigateToPlace(id, route.returnTab)}
           lang={lang}
-          onChangeLang={handleChangeLang}
+          onChangeLang={onChangeLang}
           isTourActive={isTourActive}
           onSetTourActive={setIsTourActive}
         />
@@ -99,21 +120,21 @@ export function App() {
 
       {route.screen === 'tabs' && (
         <div className="min-h-screen bg-[#faf9f8]">
-          <div className="sticky top-0 z-20 mx-auto flex max-w-2xl items-center justify-between bg-[#faf9f8]/95 px-4 pt-3 pb-2 backdrop-blur-xs">
-            <div className="flex items-center gap-2">
+          <div className="sticky top-0 z-20 mx-auto flex max-w-2xl items-center justify-between gap-2 bg-[#faf9f8]/95 px-4 pt-3 pb-2 backdrop-blur-xs">
+            <div className="flex min-w-0 items-center gap-2">
               <img
                 src="/assets/logo.png"
                 alt="Motupe360"
-                className="h-7 w-7 rounded-md object-contain"
+                className="h-7 w-7 shrink-0 rounded-md object-contain"
               />
-              <span className="text-base font-bold text-[#231a0f]">Motupe360</span>
+              <span className="truncate text-base font-bold text-[#231a0f]">Motupe360</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="relative flex shrink-0 items-center gap-1.5">
               <div className="flex items-center rounded-full border border-[#e5e5e5] bg-white p-0.5 text-[11px] font-bold">
                 <button
                   type="button"
-                  onClick={() => handleChangeLang('es')}
+                  onClick={() => onChangeLang('es')}
                   className={`rounded-full px-2 py-0.5 transition-colors cursor-pointer ${
                     lang === 'es' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
                   }`}
@@ -122,7 +143,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleChangeLang('en')}
+                  onClick={() => onChangeLang('en')}
                   className={`rounded-full px-2 py-0.5 transition-colors cursor-pointer ${
                     lang === 'en' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
                   }`}
@@ -132,6 +153,84 @@ export function App() {
               </div>
 
               <PWAInstallButton variant="compact" lang={lang} />
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowAnalyticsModal(true)}
+                  className="flex items-center gap-1 rounded-full bg-[#231a0f] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#3a2c1b] cursor-pointer"
+                >
+                  <BarChart3 size={13} className="text-[#ef8606]" />
+                  <span>{t.analyticsButton}</span>
+                </button>
+              )}
+
+              {!user ? (
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={() => void signInWithGoogle()}
+                  className="flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-white px-2.5 py-1 text-[11px] font-bold text-[#231a0f] transition-colors hover:bg-neutral-50 cursor-pointer"
+                >
+                  <LogIn size={12} className="text-[#ef8606]" />
+                  <span>{t.signInLabel}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAccountMenu((prev) => !prev)}
+                  aria-label={user.displayName || 'Cuenta'}
+                  className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border border-[#ef8606] bg-white cursor-pointer"
+                >
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || 'Usuario'}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-xs font-bold text-[#ef8606]">
+                      {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {showAccountMenu && user && (
+                <div className="absolute top-9 right-0 z-30 w-56 rounded-xl border border-[#e6e2dc] bg-white p-3 shadow-lg">
+                  <p className="truncate text-xs font-bold text-[#231a0f]">
+                    {user.displayName || user.email}
+                  </p>
+                  <p className="truncate text-[11px] text-[#777777]">{user.email}</p>
+                  <div className="mt-2.5 space-y-1 border-t border-[#f0ece6] pt-2">
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAccountMenu(false);
+                          setShowAnalyticsModal(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-[#231a0f] hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <BarChart3 size={14} className="text-[#ef8606]" />
+                        <span>{t.analyticsTitle}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        void signOutUser();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      <LogOut size={14} />
+                      <span>{t.signOut}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -176,8 +275,30 @@ export function App() {
         lang={lang}
       />
 
+      <AnalyticsModal
+        isOpen={showAnalyticsModal}
+        onClose={() => setShowAnalyticsModal(false)}
+        lang={lang}
+      />
+
       <OfflineIndicator lang={lang} />
     </>
+  );
+}
+
+export function App() {
+  const [lang, setLang] = useState<Language>(() => getInitialLanguage());
+
+  const handleChangeLang = useCallback((nextLang: Language) => {
+    setLang(nextLang);
+    saveLanguage(nextLang);
+    document.documentElement.lang = nextLang;
+  }, []);
+
+  return (
+    <AuthProvider lang={lang}>
+      <AppContent lang={lang} onChangeLang={handleChangeLang} />
+    </AuthProvider>
   );
 }
 

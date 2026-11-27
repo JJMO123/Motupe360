@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'jjunior.mattos23@gmail.com';
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'visitCount',
+          'lastPlaceId',
+          'deviceType',
+          'lang',
+          'createdAt',
+          'lastSeenAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'visitCount',
+          'lastPlaceId',
+          'deviceType',
+          'lang',
+          'createdAt',
+          'lastSeenAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 150
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.role == 'visitor'
+        && data.visitCount is int
+        && data.visitCount >= 1
+        && data.visitCount <= 1000000
+        && data.lastPlaceId is string
+        && data.lastPlaceId.size() <= 80
+        && data.deviceType in ['mobile', 'desktop']
+        && data.lang in ['es', 'en']
+        && data.createdAt is timestamp
+        && data.lastSeenAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll([
+          'placeId',
+          'placeName',
+          'authorUid',
+          'authorName',
+          'authorPhoto',
+          'text',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'placeId',
+          'placeName',
+          'authorUid',
+          'authorName',
+          'authorPhoto',
+          'text',
+          'createdAt'
+        ])
+        && data.placeId is string
+        && data.placeId.size() >= 1
+        && data.placeId.size() <= 80
+        && data.placeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.placeName is string
+        && data.placeName.size() >= 1
+        && data.placeName.size() <= 120
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 100
+        && data.authorPhoto is string
+        && data.authorPhoto.size() <= 500
+        && data.text is string
+        && data.text.size() >= 3
+        && data.text.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVisit(data) {
+      return data.keys().hasAll([
+          'visitorId',
+          'uid',
+          'visitorName',
+          'screen',
+          'placeId',
+          'deviceType',
+          'lang',
+          'referrer',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'visitorId',
+          'uid',
+          'visitorName',
+          'screen',
+          'placeId',
+          'deviceType',
+          'lang',
+          'referrer',
+          'createdAt'
+        ])
+        && data.visitorId is string
+        && data.visitorId.size() >= 8
+        && data.visitorId.size() <= 80
+        && data.visitorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid is string
+        && data.uid.size() <= 128
+        && ((isSignedIn() && data.uid == request.auth.uid) || (!isSignedIn() && data.uid == ''))
+        && data.visitorName is string
+        && data.visitorName.size() >= 1
+        && data.visitorName.size() <= 100
+        && data.screen in ['welcome', 'explore', 'map', 'about', 'gallery', 'place360']
+        && data.placeId is string
+        && data.placeId.size() <= 80
+        && data.deviceType in ['mobile', 'desktop']
+        && data.lang in ['es', 'en']
+        && data.referrer is string
+        && data.referrer.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedEmail()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedEmail()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastSeenAt == request.time
+        && incoming().visitCount >= existing().visitCount
+        && incoming().visitCount <= existing().visitCount + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'visitCount',
+          'lastPlaceId',
+          'deviceType',
+          'lang',
+          'lastSeenAt'
+        ]);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if isAdmin() || (resource.data.placeId is string && resource.data.placeId.size() <= 80);
+      allow create: if isValidId(commentId)
+        && isVerifiedEmail()
+        && isValidComment(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(commentId)
+        && isVerifiedEmail()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /visits/{visitId} {
+      allow get: if isValidId(visitId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId)
+        && isValidVisit(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(visitId) && isAdmin();
+    }
+  }
+}

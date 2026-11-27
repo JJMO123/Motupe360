@@ -8,7 +8,6 @@ export type SavedPlaceItem = {
 
 const SAVED_PLACES_KEY = 'saved_places';
 const VISITED_PLACES_KEY = 'visited_places';
-const NOTE_KEY_PREFIX = '@MyNote:place_';
 
 export function getSavedPlaces(): SavedPlaceItem[] {
   try {
@@ -69,16 +68,4 @@ export function toggleVisitedPlace(id: string): boolean {
   const next = exists ? current.filter((item) => item !== id) : [...current, id];
   window.localStorage.setItem(VISITED_PLACES_KEY, JSON.stringify(next));
   return !exists;
-}
-
-export function getPlaceNote(placeId: string): string {
-  try {
-    return window.localStorage.getItem(`${NOTE_KEY_PREFIX}${placeId}`) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function savePlaceNote(placeId: string, note: string): void {
-  window.localStorage.setItem(`${NOTE_KEY_PREFIX}${placeId}`, note);
 }

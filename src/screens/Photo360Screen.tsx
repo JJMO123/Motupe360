@@ -22,14 +22,13 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LocationMap } from '../components/LocationMap';
 import { PanoramaViewer } from '../components/PanoramaViewer';
+import { PlaceComments } from '../components/PlaceComments';
 import { QRCodeModal } from '../components/QRCodeModal';
 import { getCoordinates, getPlaceText, places } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
 import {
-  getPlaceNote,
   isPlaceSaved,
   isPlaceVisited,
-  savePlaceNote,
   toggleSavedPlace,
   toggleVisitedPlace,
 } from '../utils/storage';
@@ -71,7 +70,6 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [isSaved, setIsSaved] = useState(false);
   const [isVisited, setIsVisited] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [note, setNote] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showInfoMenu, setShowInfoMenu] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
@@ -101,7 +99,6 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     if (!place) return;
     setIsSaved(isPlaceSaved(place.id));
     setIsVisited(isPlaceVisited(place.id));
-    setNote(getPlaceNote(place.id));
     setShowInfoMenu(false);
     setTourSecondsLeft(TOUR_SECONDS_PER_STOP);
 
@@ -228,11 +225,6 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       setTourSecondsLeft(TOUR_SECONDS_PER_STOP);
       onSetTourActive(true);
     }
-  };
-
-  const handleSaveNote = () => {
-    savePlaceNote(place.id, note);
-    showToast(t.toastNoteSaved);
   };
 
   const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${coordinates.latitude},${coordinates.longitude}`;
@@ -570,21 +562,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <span>{t.directions}</span>
             </a>
 
-            <h2 className="mb-3 text-xl font-bold text-[#333333]">{t.myNotes}</h2>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t.notesPlaceholder}
-              rows={4}
-              className="mb-3 w-full resize-y rounded-lg border border-[#dddddd] bg-white p-3 text-base text-[#1d1d1d] placeholder:text-[#999999] focus:border-[#ef8606] focus:outline-none"
+            <PlaceComments
+              placeId={place.id}
+              placeName={localized.name}
+              lang={lang}
+              onToast={showToast}
             />
-            <button
-              type="button"
-              onClick={handleSaveNote}
-              className="w-full rounded-full bg-[#ef8606] py-3 text-base font-bold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
-            >
-              {t.saveNote}
-            </button>
           </div>
         </div>
       )}

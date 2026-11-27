@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Google visitor profile and visit summary (contains PII email, restricted to owner and admin).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["visitor"]
+        },
+        "visitCount": {
+          "type": "integer"
+        },
+        "lastPlaceId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "desktop"]
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["es", "en"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "role",
+        "visitCount",
+        "lastPlaceId",
+        "deviceType",
+        "lang",
+        "createdAt",
+        "lastSeenAt"
+      ]
+    },
+    "PlaceComment": {
+      "title": "PlaceComment",
+      "description": "Public moderated comment on a 360 destination (non-PII public fields only).",
+      "type": "object",
+      "properties": {
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "text": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "placeId",
+        "placeName",
+        "authorUid",
+        "authorName",
+        "authorPhoto",
+        "text",
+        "createdAt"
+      ]
+    },
+    "VisitEvent": {
+      "title": "VisitEvent",
+      "description": "Analytics visit event for tracking public and authenticated app traffic (admin-readable only).",
+      "type": "object",
+      "properties": {
+        "visitorId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "visitorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "screen": {
+          "type": "string",
+          "enum": ["welcome", "explore", "map", "about", "gallery", "place360"]
+        },
+        "placeId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "desktop"]
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["es", "en"]
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visitorId",
+        "uid",
+        "visitorName",
+        "screen",
+        "placeId",
+        "deviceType",
+        "lang",
+        "referrer",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profiles with PII email and visit counters, readable only by owner or admin."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PlaceComment" },
+      "description": "Public moderated comments per tourist place."
+    },
+    "/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/VisitEvent" },
+      "description": "Visit telemetry events readable only by the app administrator."
+    }
+  }
+}
