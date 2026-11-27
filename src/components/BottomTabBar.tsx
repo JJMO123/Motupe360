@@ -1,8 +1,14 @@
-import { Bookmark, Compass, Info, Map as MapIcon } from 'lucide-react';
+import { Camera, Compass, Info, Map as MapIcon, Store } from 'lucide-react';
 import React from 'react';
 import { Language, uiText } from '../i18n/translations';
 
-export type TabKey = 'explore' | 'map' | 'about' | 'gallery';
+export type TabKey =
+  | 'explore'
+  | 'map'
+  | 'community'
+  | 'businesses'
+  | 'about'
+  | 'gallery';
 
 type BottomTabBarProps = {
   activeTab: TabKey;
@@ -17,74 +23,43 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
 }) => {
   const t = uiText[lang];
 
+  const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
+    { key: 'explore', label: t.tabExplore, icon: <Compass size={21} /> },
+    { key: 'map', label: t.tabMap, icon: <MapIcon size={21} /> },
+    { key: 'community', label: t.tabCommunity, icon: <Camera size={21} /> },
+    { key: 'businesses', label: t.tabBusinesses, icon: <Store size={21} /> },
+    { key: 'about', label: t.tabAbout, icon: <Info size={21} /> },
+  ];
+
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed bottom-0 left-0 right-0 z-30 flex h-[70px] items-center justify-around bg-white pb-1.5 pt-1 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]"
+      className="fixed bottom-0 left-0 right-0 z-30 flex h-[68px] items-center justify-around border-t border-[#ece8e1] bg-white/95 pb-1 pt-1 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
     >
-      <button
-        type="button"
-        onClick={() => onSelectTab('explore')}
-        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-          activeTab === 'explore' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
-        }`}
-      >
-        <Compass
-          size={23}
-          className={`transition-transform duration-150 ${
-            activeTab === 'explore' ? 'scale-115' : 'scale-100'
-          }`}
-        />
-        <span className="text-[11px] font-semibold">{t.tabExplore}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelectTab('map')}
-        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-          activeTab === 'map' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
-        }`}
-      >
-        <MapIcon
-          size={23}
-          className={`transition-transform duration-150 ${
-            activeTab === 'map' ? 'scale-115' : 'scale-100'
-          }`}
-        />
-        <span className="text-[11px] font-semibold">{t.tabMap}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelectTab('about')}
-        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-          activeTab === 'about' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
-        }`}
-      >
-        <Info
-          size={23}
-          className={`transition-transform duration-150 ${
-            activeTab === 'about' ? 'scale-115' : 'scale-100'
-          }`}
-        />
-        <span className="text-[11px] font-semibold">{t.tabAbout}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelectTab('gallery')}
-        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-          activeTab === 'gallery' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
-        }`}
-      >
-        <Bookmark
-          size={23}
-          className={`transition-transform duration-150 ${
-            activeTab === 'gallery' ? 'scale-115' : 'scale-100'
-          }`}
-        />
-        <span className="text-[11px] font-semibold">{t.tabSaved}</span>
-      </button>
+      {tabs.map((item) => {
+        const isActive = activeTab === item.key;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => onSelectTab(item.key)}
+            className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
+              isActive ? 'text-[#ef8606]' : 'text-[#8c8c8c] hover:text-[#231a0f]'
+            }`}
+          >
+            <span
+              className={`transition-transform duration-150 ${
+                isActive ? 'scale-110' : 'scale-100'
+              }`}
+            >
+              {item.icon}
+            </span>
+            <span className="truncate text-[10px] font-bold tracking-tight whitespace-nowrap">
+              {item.label}
+            </span>
+          </button>
+        );
+      })}
     </nav>
   );
 };

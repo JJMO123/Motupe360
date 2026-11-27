@@ -7,6 +7,8 @@
 4. **Rating Integrity (`ratings/{ratingId}`)**: Deterministic ID `{placeId}_{uid}` ensures max 1 rating per user per place. `stars` must be integer `1..5`, `uid == request.auth.uid`, and `updatedAt == request.time`.
 5. **Comment Report Integrity (`comment_reports/{reportId}`)**: Deterministic ID `{commentId}_{uid}` prevents duplicate spam reports. `exists(/comments/{commentId})` is verified on create. Only the verified admin can list/delete reports.
 6. **Visit Analytics Integrity (`visits/{visitId}`)**: Visit logs are append-only (`update: false`), cannot be read or listed by non-admins (`get, list, delete: if isAdmin()`), and must match strict field types, size limits, and `createdAt == request.time`.
+7. **Community Photo Moderation (`community_photos/{photoId}`)**: Only verified Google users can create submissions, and new submissions MUST enter with `status == 'pending'`, empty `rejectionReason`, `authorUid == request.auth.uid`, `createdAt == request.time`, and `reviewedAt == request.time`. Public readers can only `get` or `list` documents where `status == 'approved'` (plus owners can see their own pending/rejected submissions). Only the verified admin (`jjunior.mattos23@gmail.com`) can transition `status` to `'approved'` or `'rejected'`.
+8. **Business Membership Integrity (`businesses/{businessId}`)**: Only the verified admin can create, update, pause, renew, or delete business listings. Public users can only read/list `status == 'active'` listings (and client hides expired memberships).
 
 ## 2. The "Dirty Dozen" Attack Payloads (All Must Return PERMISSION_DENIED)
 1. **Privilege Escalation**: Creating `/users/{uid}` with `role: "admin"`.
@@ -19,5 +21,5 @@
 8. **Unbounded Array Attack**: Updating `/user_progress/{uid}` with `savedIds` containing > 30 entries or non-string element `[123]`.
 9. **Orphaned Report**: Creating `/comment_reports/nonexistent_uid` referencing a deleted/non-existent comment.
 10. **Report Snooping**: Non-admin attempting `list` on `/comment_reports`.
-11. **Visit Log Snooping**: Regular signed-in user attempting `get` or `list` on `/visits`.
-12. **Visit Log Tampering**: Any user attempting `update` on `/visits/{visitId}` or creating a visit with spoofed `uid` while unauthenticated.
+11. **Community Self-Approval Bypass**: Verified user creating `/community_photos/cp1` with `status: "approved"`, or updating their own pending photo to `"approved"`.
+12. **Unauthorized Business Creation**: Non-admin attempting to create or extend `membershipExpiresAtMs` on `/businesses/b1`, or listing `paused` businesses.

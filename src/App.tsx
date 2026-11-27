@@ -1,5 +1,5 @@
 import { Analytics } from '@vercel/analytics/react';
-import { BarChart3, LogIn, LogOut, X } from 'lucide-react';
+import { BarChart3, Bookmark, LogIn, LogOut, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
@@ -9,6 +9,8 @@ import { QRCodeModal } from './components/QRCodeModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
 import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
+import { BusinessesScreen } from './screens/BusinessesScreen';
+import { CommunityScreen } from './screens/CommunityScreen';
 import { ExploreScreen } from './screens/ExploreScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { MapScreen } from './screens/MapScreen';
@@ -31,6 +33,12 @@ function parseHashRoute(): AppRoute {
   }
   if (hash === '/map') {
     return { screen: 'tabs', tab: 'map' };
+  }
+  if (hash === '/community') {
+    return { screen: 'tabs', tab: 'community' };
+  }
+  if (hash === '/businesses') {
+    return { screen: 'tabs', tab: 'businesses' };
   }
   if (hash === '/about') {
     return { screen: 'tabs', tab: 'about' };
@@ -130,7 +138,7 @@ function AppContent({
 
       {route.screen === 'tabs' && (
         <div className="min-h-screen bg-[#faf9f8]">
-          <div className="sticky top-0 z-20 mx-auto flex max-w-2xl items-center justify-between gap-2 border-b border-[#ece8e1]/80 bg-[#faf9f8]/95 px-4 py-2.5 backdrop-blur-md">
+          <div className="sticky top-0 z-20 mx-auto flex max-w-4xl items-center justify-between gap-2 border-b border-[#ece8e1]/80 bg-[#faf9f8]/95 px-4 py-2.5 backdrop-blur-md">
             <button
               type="button"
               onClick={() => navigateToTab('explore')}
@@ -176,6 +184,20 @@ function AppContent({
               </div>
 
               <PWAInstallButton variant="compact" lang={lang} />
+
+              <button
+                type="button"
+                onClick={() => navigateToTab('gallery')}
+                aria-label={t.tabSaved}
+                title={t.tabSaved}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                  route.tab === 'gallery'
+                    ? 'border-[#ef8606] bg-[#ef8606] text-white'
+                    : 'border-[#e5e5e5] bg-white text-[#231a0f] hover:bg-neutral-50'
+                }`}
+              >
+                <Bookmark size={14} />
+              </button>
 
               {isAdmin && (
                 <button
@@ -269,6 +291,8 @@ function AppContent({
               lang={lang}
             />
           )}
+          {route.tab === 'community' && <CommunityScreen lang={lang} />}
+          {route.tab === 'businesses' && <BusinessesScreen lang={lang} />}
           {route.tab === 'about' && (
             <AboutMotupeScreen
               onExplore={() => navigateToTab('explore')}

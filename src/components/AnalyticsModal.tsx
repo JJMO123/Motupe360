@@ -6,26 +6,41 @@ import {
   limit,
   orderBy,
   query,
+  serverTimestamp,
+  setDoc,
   Timestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import {
   BarChart3,
+  Camera,
+  Check,
   Eye,
   Flag,
+  ImagePlus,
   Monitor,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
   RefreshCw,
   Smartphone,
+  Store,
   Trash2,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getPlaceText, places } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import { BusinessCategory, BusinessRecord } from '../screens/BusinessesScreen';
+import { CommunityCategory, CommunityPhotoRecord } from '../screens/CommunityScreen';
 import { invalidatePlaceSummaryCache } from '../utils/cloudSync';
+import { compressImageFileToDataUrl } from '../utils/imageStitcher';
+import { PanoramaModal, PanoramaModalItem } from './PanoramaModal';
 
 type AdminUserRecord = {
   uid: string;
@@ -78,6 +93,8 @@ type AnalyticsModalProps = {
   lang: Language;
 };
 
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
 function formatDateTime(ms: number, lang: Language): string {
   if (!ms) return '-';
   try {
@@ -99,11 +116,37 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 }) => {
   const { isAdmin } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'comments' | 'reports'>('overview');
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'users' | 'comments' | 'reports' | 'community' | 'businesses'
+  >('overview');
+
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [visits, setVisits] = useState<AdminVisitRecord[]>([]);
   const [comments, setComments] = useState<AdminCommentRecord[]>([]);
   const [reports, setReports] = useState<AdminReportRecord[]>([]);
+  const [communityPhotos, setCommunityPhotos] = useState<CommunityPhotoRecord[]>([]);
+  const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
+  const [previewItem, setPreviewItem] = useState<PanoramaModalItem | null>(null);
+  const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
+
+  // Business form state
+  const [showBizForm, setShowBizForm] = useState(false);
+  const [editingBizId, setEditingBizId] = useState<string | null>(null);
+  const [bizName, setBizName] = useState('');
+  const [bizCategory, setBizCategory] = useState<BusinessCategory>('restaurant');
+  const [bizDescription, setBizDescription] = useState('');
+  const [bizAddress, setBizAddress] = useState('');
+  const [bizWhatsapp, setBizWhatsapp] = useState('51');
+  const [bizSchedule, setBizSchedule] = useState('');
+  const [bizLatitude, setBizLatitude] = useState('-6.1530');
+  const [bizLongitude, setBizLongitude] = useState('-79.7140');
+  const [bizPlanTier, setBizPlanTier] = useState<'featured' | 'standard'>('featured');
+  const [bizStatus, setBizStatus] = useState<'active' | 'paused'>('active');
+  const [bizMonths, setBizMonths] = useState(1);
+  const [bizImageDataUrl, setBizImageDataUrl] = useState('');
+  const [bizFormError, setBizFormError] = useState<string | null>(null);
+  const [savingBiz, setSavingBiz] = useState(false);
+  const bizFileRef = useRef<HTMLInputElement | null>(null);
 
   const t = uiText[lang];
 
@@ -111,11 +154,20 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [usersSnap, visitsSnap, commentsSnap, reportsSnap] = await Promise.all([
+      const [
+        usersSnap,
+        visitsSnap,
+        commentsSnap,
+        reportsSnap,
+        communitySnap,
+        businessesSnap,
+      ] = await Promise.all([
         getDocs(query(collection(db, 'users'), orderBy('lastSeenAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(500))),
         getDocs(query(collection(db, 'comments'), orderBy('createdAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'comment_reports'), orderBy('createdAt', 'desc'), limit(100))),
+        getDocs(query(collection(db, 'community_photos'), orderBy('createdAt', 'desc'), limit(200))),
+        getDocs(query(collection(db, 'businesses'), orderBy('createdAt', 'desc'), limit(200))),
       ]);
 
       setUsers(
@@ -186,6 +238,68 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           };
         })
       );
+
+      setCommunityPhotos(
+        communitySnap.docs.map((d) => {
+          const data = d.data();
+          const ts = data.createdAt as Timestamp | undefined;
+          const rawCat = String(data.category ?? 'nature');
+          const cat: CommunityCategory =
+            rawCat === 'culture' || rawCat === 'religious' || rawCat === 'viewpoint'
+              ? rawCat
+              : 'nature';
+          const rawSt = String(data.status ?? 'pending');
+          const st: CommunityPhotoRecord['status'] =
+            rawSt === 'approved' || rawSt === 'rejected' ? rawSt : 'pending';
+          return {
+            id: d.id,
+            title: String(data.title ?? ''),
+            description: String(data.description ?? ''),
+            locationName: String(data.locationName ?? ''),
+            category: cat,
+            imageDataUrl: String(data.imageDataUrl ?? ''),
+            is360: Boolean(data.is360),
+            authorUid: String(data.authorUid ?? ''),
+            authorName: String(data.authorName ?? ''),
+            authorPhoto: String(data.authorPhoto ?? ''),
+            status: st,
+            rejectionReason: String(data.rejectionReason ?? ''),
+            createdAtMs: ts?.toMillis ? ts.toMillis() : 0,
+          };
+        })
+      );
+
+      setBusinesses(
+        businessesSnap.docs.map((d) => {
+          const data = d.data();
+          const rawCat = String(data.category ?? 'restaurant');
+          const cat: BusinessCategory =
+            rawCat === 'lodging' ||
+            rawCat === 'crafts' ||
+            rawCat === 'tours' ||
+            rawCat === 'services'
+              ? rawCat
+              : 'restaurant';
+          return {
+            id: d.id,
+            name: String(data.name ?? ''),
+            category: cat,
+            description: String(data.description ?? ''),
+            address: String(data.address ?? ''),
+            whatsapp: String(data.whatsapp ?? ''),
+            schedule: String(data.schedule ?? ''),
+            latitude: typeof data.latitude === 'number' ? data.latitude : -6.153,
+            longitude: typeof data.longitude === 'number' ? data.longitude : -79.714,
+            imageDataUrl: String(data.imageDataUrl ?? ''),
+            planTier: data.planTier === 'featured' ? 'featured' : 'standard',
+            status: data.status === 'paused' ? 'paused' : 'active',
+            membershipExpiresAtMs:
+              typeof data.membershipExpiresAtMs === 'number'
+                ? data.membershipExpiresAtMs
+                : 0,
+          };
+        })
+      );
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, 'analytics_admin_dashboard');
     } finally {
@@ -235,6 +349,15 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     return { uniqueVisitors, mobileCount, desktopCount, topPlaces, maxPlaceCount };
   }, [visits, lang]);
 
+  const pendingCommunity = useMemo(
+    () => communityPhotos.filter((p) => p.status === 'pending'),
+    [communityPhotos]
+  );
+  const reviewedCommunity = useMemo(
+    () => communityPhotos.filter((p) => p.status !== 'pending'),
+    [communityPhotos]
+  );
+
   const handleDeleteComment = async (commentId: string) => {
     try {
       await deleteDoc(doc(db, 'comments', commentId));
@@ -268,6 +391,219 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     }
   };
 
+  const handleReviewCommunityPhoto = async (
+    item: CommunityPhotoRecord,
+    nextStatus: 'approved' | 'rejected'
+  ) => {
+    const reason =
+      nextStatus === 'rejected'
+        ? (rejectDrafts[item.id] ?? '').trim().slice(0, 200)
+        : '';
+    try {
+      await updateDoc(doc(db, 'community_photos', item.id), {
+        status: nextStatus,
+        rejectionReason: reason,
+        reviewedAt: serverTimestamp(),
+      });
+      setCommunityPhotos((prev) =>
+        prev.map((p) =>
+          p.id === item.id
+            ? { ...p, status: nextStatus, rejectionReason: reason }
+            : p
+        )
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `community_photos/${item.id}`);
+    }
+  };
+
+  const handleDeleteCommunityPhoto = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'community_photos', id));
+      setCommunityPhotos((prev) => prev.filter((p) => p.id !== id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `community_photos/${id}`);
+    }
+  };
+
+  const resetBizForm = () => {
+    setShowBizForm(false);
+    setEditingBizId(null);
+    setBizName('');
+    setBizCategory('restaurant');
+    setBizDescription('');
+    setBizAddress('');
+    setBizWhatsapp('51');
+    setBizSchedule('');
+    setBizLatitude('-6.1530');
+    setBizLongitude('-79.7140');
+    setBizPlanTier('featured');
+    setBizStatus('active');
+    setBizMonths(1);
+    setBizImageDataUrl('');
+    setBizFormError(null);
+  };
+
+  const startEditBusiness = (biz: BusinessRecord) => {
+    setEditingBizId(biz.id);
+    setBizName(biz.name);
+    setBizCategory(biz.category);
+    setBizDescription(biz.description);
+    setBizAddress(biz.address);
+    setBizWhatsapp(biz.whatsapp);
+    setBizSchedule(biz.schedule);
+    setBizLatitude(String(biz.latitude));
+    setBizLongitude(String(biz.longitude));
+    setBizPlanTier(biz.planTier);
+    setBizStatus(biz.status);
+    setBizMonths(1);
+    setBizImageDataUrl(biz.imageDataUrl);
+    setBizFormError(null);
+    setShowBizForm(true);
+  };
+
+  const handleBizFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const processed = await compressImageFileToDataUrl(file);
+      setBizImageDataUrl(processed.dataUrl);
+      setBizFormError(null);
+    } catch {
+      setBizFormError(t.communityErrorPhoto);
+    }
+  };
+
+  const handleSaveBusiness = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = bizName.trim();
+    const cleanDesc = bizDescription.trim();
+    const cleanAddr = bizAddress.trim();
+    const lat = Number(bizLatitude);
+    const lng = Number(bizLongitude);
+
+    if (cleanName.length < 2) {
+      setBizFormError('Ingresa el nombre del negocio (mín. 2 caracteres).');
+      return;
+    }
+    if (cleanAddr.length < 3) {
+      setBizFormError('Ingresa la dirección del negocio.');
+      return;
+    }
+    if (cleanDesc.length < 10) {
+      setBizFormError('La descripción debe tener al menos 10 caracteres.');
+      return;
+    }
+    if (!bizImageDataUrl) {
+      setBizFormError('Sube una foto 360° o panorámica del negocio.');
+      return;
+    }
+    if (Number.isNaN(lat) || lat < -90 || lat > 90 || Number.isNaN(lng) || lng < -180 || lng > 180) {
+      setBizFormError('Coordenadas inválidas.');
+      return;
+    }
+
+    setSavingBiz(true);
+    setBizFormError(null);
+
+    try {
+      if (editingBizId) {
+        const existingBiz = businesses.find((b) => b.id === editingBizId);
+        const expiresAt = existingBiz?.membershipExpiresAtMs || Date.now() + THIRTY_DAYS_MS;
+        await updateDoc(doc(db, 'businesses', editingBizId), {
+          name: cleanName.slice(0, 100),
+          category: bizCategory,
+          description: cleanDesc.slice(0, 500),
+          address: cleanAddr.slice(0, 160),
+          whatsapp: bizWhatsapp.trim().slice(0, 30),
+          schedule: bizSchedule.trim().slice(0, 100),
+          latitude: lat,
+          longitude: lng,
+          imageDataUrl: bizImageDataUrl,
+          planTier: bizPlanTier,
+          status: bizStatus,
+          membershipExpiresAtMs: Math.round(expiresAt),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        const newId = `biz_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const expiresAt = Math.round(Date.now() + Math.max(1, bizMonths) * THIRTY_DAYS_MS);
+        await setDoc(doc(db, 'businesses', newId), {
+          name: cleanName.slice(0, 100),
+          category: bizCategory,
+          description: cleanDesc.slice(0, 500),
+          address: cleanAddr.slice(0, 160),
+          whatsapp: bizWhatsapp.trim().slice(0, 30),
+          schedule: bizSchedule.trim().slice(0, 100),
+          latitude: lat,
+          longitude: lng,
+          imageDataUrl: bizImageDataUrl,
+          planTier: bizPlanTier,
+          status: bizStatus,
+          membershipExpiresAtMs: expiresAt,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      resetBizForm();
+      await loadAnalytics();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        editingBizId ? OperationType.UPDATE : OperationType.CREATE,
+        editingBizId ? `businesses/${editingBizId}` : 'businesses/new'
+      );
+    } finally {
+      setSavingBiz(false);
+    }
+  };
+
+  const handleRenewBusiness30Days = async (biz: BusinessRecord) => {
+    const base = Math.max(Date.now(), biz.membershipExpiresAtMs);
+    const nextExpiry = Math.round(base + THIRTY_DAYS_MS);
+    try {
+      await updateDoc(doc(db, 'businesses', biz.id), {
+        status: 'active',
+        membershipExpiresAtMs: nextExpiry,
+        updatedAt: serverTimestamp(),
+      });
+      setBusinesses((prev) =>
+        prev.map((b) =>
+          b.id === biz.id
+            ? { ...b, status: 'active', membershipExpiresAtMs: nextExpiry }
+            : b
+        )
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `businesses/${biz.id}`);
+    }
+  };
+
+  const handleToggleBusinessStatus = async (biz: BusinessRecord) => {
+    const nextStatus: 'active' | 'paused' = biz.status === 'active' ? 'paused' : 'active';
+    try {
+      await updateDoc(doc(db, 'businesses', biz.id), {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
+      setBusinesses((prev) =>
+        prev.map((b) => (b.id === biz.id ? { ...b, status: nextStatus } : b))
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `businesses/${biz.id}`);
+    }
+  };
+
+  const handleDeleteBusiness = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'businesses', id));
+      setBusinesses((prev) => prev.filter((b) => b.id !== id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `businesses/${id}`);
+    }
+  };
+
   if (!isOpen || !isAdmin) return null;
 
   return (
@@ -277,7 +613,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       aria-modal="true"
       aria-labelledby="analytics-modal-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-[#faf9f8] shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-[#faf9f8] shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#e6e2dc] bg-white px-4 py-3.5">
           <div className="flex items-center gap-2">
@@ -293,7 +629,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
               onClick={() => void loadAnalytics()}
               disabled={loading}
               aria-label={t.refreshAnalytics}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-[#444444] hover:bg-neutral-200 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-[#444444] hover:bg-neutral-200 cursor-pointer"
             >
               <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -301,7 +637,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label={t.closeLabel}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-[#444444] hover:bg-neutral-200 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-[#444444] hover:bg-neutral-200 cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -309,7 +645,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         </div>
 
         {/* Sub-navigation */}
-        <div className="flex gap-1 overflow-x-auto border-b border-[#e6e2dc] bg-white px-4 py-2">
+        <div className="flex gap-1.5 overflow-x-auto border-b border-[#e6e2dc] bg-white px-4 py-2">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
@@ -320,6 +656,36 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             }`}
           >
             {t.analyticsTabOverview}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('community')}
+            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'community'
+                ? 'bg-[#ef8606] text-white'
+                : pendingCommunity.length > 0
+                  ? 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+                  : 'text-[#666666] hover:bg-neutral-100'
+            }`}
+          >
+            <Camera size={12} />
+            <span>
+              {t.analyticsTabCommunity} ({pendingCommunity.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('businesses')}
+            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'businesses'
+                ? 'bg-[#ef8606] text-white'
+                : 'text-[#666666] hover:bg-neutral-100'
+            }`}
+          >
+            <Store size={12} />
+            <span>
+              {t.analyticsTabBusinesses} ({businesses.length})
+            </span>
           </button>
           <button
             type="button"
@@ -363,20 +729,19 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {/* Privacy note */}
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-[#5c3d15]">
-            {t.analyticsPrivacyNote}
-          </div>
-
           {activeTab === 'overview' && (
             <>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-[#5c3d15]">
+                {t.analyticsPrivacyNote}
+              </div>
+
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl bg-white p-3.5 shadow-xs">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#777777]">
                     <Eye size={14} className="text-[#ef8606]" />
                     <span>{t.analyticsTotalVisits}</span>
                   </div>
-                  <div className="mt-1 text-2xl font-extrabold text-[#231a0f]">
+                  <div className="mt-1 text-2xl font-extrabold tabular-nums text-[#231a0f]">
                     {visits.length}
                   </div>
                 </div>
@@ -386,7 +751,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <Users size={14} className="text-[#ef8606]" />
                     <span>{t.analyticsUniqueVisitors}</span>
                   </div>
-                  <div className="mt-1 text-2xl font-extrabold text-[#231a0f]">
+                  <div className="mt-1 text-2xl font-extrabold tabular-nums text-[#231a0f]">
                     {stats.uniqueVisitors}
                   </div>
                 </div>
@@ -396,7 +761,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <UserCheck size={14} className="text-emerald-600" />
                     <span>{t.analyticsGoogleUsers}</span>
                   </div>
-                  <div className="mt-1 text-2xl font-extrabold text-[#231a0f]">
+                  <div className="mt-1 text-2xl font-extrabold tabular-nums text-[#231a0f]">
                     {users.length}
                   </div>
                 </div>
@@ -406,7 +771,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <Smartphone size={14} className="text-[#ef8606]" />
                     <span>{t.analyticsDevices}</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-xs font-bold text-[#231a0f]">
+                  <div className="mt-1 flex items-center gap-2 text-xs font-bold tabular-nums text-[#231a0f]">
                     <span className="inline-flex items-center gap-1">
                       <Smartphone size={13} /> {stats.mobileCount}
                     </span>
@@ -429,7 +794,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       <div key={item.placeId}>
                         <div className="mb-1 flex justify-between text-xs font-semibold text-[#333333]">
                           <span className="truncate pr-2">{item.name}</span>
-                          <span className="text-[#ef8606]">{item.count}</span>
+                          <span className="tabular-nums text-[#ef8606]">{item.count}</span>
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-[#f0ece6]">
                           <div
@@ -490,6 +855,453 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                 )}
               </div>
             </>
+          )}
+
+          {/* Community Moderation Tab */}
+          {activeTab === 'community' && (
+            <>
+              <div className="rounded-xl bg-white p-4 shadow-xs">
+                <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
+                  {t.adminPendingApproval} ({pendingCommunity.length})
+                </h3>
+                {pendingCommunity.length === 0 ? (
+                  <p className="text-xs text-[#777777]">{t.adminNoPendingPhotos}</p>
+                ) : (
+                  <div className="space-y-4">
+                    {pendingCommunity.map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-[#ece8e1] bg-[#faf9f8] p-3"
+                      >
+                        <div className="flex flex-col gap-3 sm:flex-row">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewItem({
+                                title: item.title,
+                                subtitle: item.locationName,
+                                description: item.description,
+                                imageUrl: item.imageDataUrl,
+                                authorName: item.authorName,
+                                authorPhoto: item.authorPhoto,
+                              })
+                            }
+                            className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg bg-black sm:w-44 cursor-pointer"
+                          >
+                            <img
+                              src={item.imageDataUrl}
+                              alt={item.title}
+                              className="h-full w-full object-cover"
+                            />
+                            <span className="absolute right-2 bottom-2 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white">
+                              {t.communityOpen360}
+                            </span>
+                          </button>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold text-[#231a0f]">
+                              {item.title}
+                            </p>
+                            <p className="text-xs text-[#666666]">
+                              {item.locationName} · {item.authorName} (
+                              {usersByUid.get(item.authorUid)?.email || item.authorUid})
+                            </p>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#333333]">
+                              {item.description}
+                            </p>
+
+                            <input
+                              type="text"
+                              value={rejectDrafts[item.id] ?? ''}
+                              onChange={(e) =>
+                                setRejectDrafts((prev) => ({
+                                  ...prev,
+                                  [item.id]: e.target.value,
+                                }))
+                              }
+                              placeholder={`${t.adminRejectReasonPrompt} ${t.adminRejectDefaultBiz}`}
+                              className="mt-2.5 w-full rounded-lg border border-[#e2ddd5] bg-white px-2.5 py-1.5 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                            />
+
+                            <div className="mt-2.5 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleReviewCommunityPhoto(item, 'approved')
+                                }
+                                className="flex min-h-[38px] items-center gap-1 rounded-full bg-emerald-600 px-3.5 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                              >
+                                <Check size={14} />
+                                <span>{t.adminApproveBtn}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleReviewCommunityPhoto(item, 'rejected')
+                                }
+                                className="flex min-h-[38px] items-center gap-1 rounded-full bg-red-600 px-3.5 text-xs font-bold text-white hover:bg-red-700 cursor-pointer"
+                              >
+                                <X size={14} />
+                                <span>{t.adminRejectBtn}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteCommunityPhoto(item.id)}
+                                className="flex min-h-[38px] items-center gap-1 rounded-full border border-[#dddddd] bg-white px-3 text-xs font-semibold text-[#555555] hover:bg-neutral-100 cursor-pointer"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {reviewedCommunity.length > 0 && (
+                <div className="rounded-xl bg-white p-4 shadow-xs">
+                  <h3 className="mb-3 text-sm font-bold text-[#231a0f]">
+                    {t.adminApprovedPhotos} ({reviewedCommunity.length})
+                  </h3>
+                  <div className="divide-y divide-[#f2efe9]">
+                    {reviewedCommunity.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 py-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <img
+                            src={item.imageDataUrl}
+                            alt={item.title}
+                            className="h-11 w-16 shrink-0 rounded-lg object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-[#231a0f]">
+                              {item.title}
+                            </p>
+                            <p className="truncate text-[11px] text-[#777777]">
+                              {item.authorName} ·{' '}
+                              <span
+                                className={
+                                  item.status === 'approved'
+                                    ? 'font-semibold text-emerald-700'
+                                    : 'font-semibold text-red-600'
+                                }
+                              >
+                                {item.status === 'approved'
+                                  ? t.communityStatusApproved
+                                  : t.communityStatusRejected}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {item.status !== 'approved' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleReviewCommunityPhoto(item, 'approved')
+                              }
+                              className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                            >
+                              {t.adminApproveBtn}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteCommunityPhoto(item.id)}
+                            aria-label={t.deleteComment}
+                            className="rounded-full p-1.5 text-[#999999] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Businesses Membership CRUD Tab */}
+          {activeTab === 'businesses' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#231a0f]">
+                  {t.analyticsTabBusinesses} ({businesses.length})
+                </h3>
+                {!showBizForm && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetBizForm();
+                      setShowBizForm(true);
+                    }}
+                    className="flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#ef8606] px-4 text-xs font-bold text-white hover:bg-[#d97704] cursor-pointer"
+                  >
+                    <Plus size={15} />
+                    <span>{t.adminAddBusiness}</span>
+                  </button>
+                )}
+              </div>
+
+              <input
+                ref={bizFileRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleBizFilePicked(e)}
+                className="hidden"
+              />
+
+              {showBizForm && (
+                <form
+                  onSubmit={(e) => void handleSaveBusiness(e)}
+                  className="space-y-3 rounded-xl border border-[#ece8e1] bg-white p-4 shadow-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-bold text-[#231a0f]">
+                      {editingBizId ? t.adminEditBusiness : t.adminAddBusiness}
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={resetBizForm}
+                      className="text-xs font-semibold text-[#777777] hover:text-[#231a0f] cursor-pointer"
+                    >
+                      {t.adminCancelEdit}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={bizName}
+                      onChange={(e) => setBizName(e.target.value)}
+                      placeholder="Nombre del negocio"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <select
+                      value={bizCategory}
+                      onChange={(e) =>
+                        setBizCategory(e.target.value as BusinessCategory)
+                      }
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    >
+                      <option value="restaurant">{t.businessesCatRestaurant}</option>
+                      <option value="lodging">{t.businessesCatLodging}</option>
+                      <option value="crafts">{t.businessesCatCrafts}</option>
+                      <option value="tours">{t.businessesCatTours}</option>
+                      <option value="services">{t.businessesCatServices}</option>
+                    </select>
+                    <input
+                      type="text"
+                      required
+                      maxLength={160}
+                      value={bizAddress}
+                      onChange={(e) => setBizAddress(e.target.value)}
+                      placeholder="Dirección en Motupe"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={30}
+                      value={bizWhatsapp}
+                      onChange={(e) => setBizWhatsapp(e.target.value)}
+                      placeholder="WhatsApp (ej. 51987654321)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={bizSchedule}
+                      onChange={(e) => setBizSchedule(e.target.value)}
+                      placeholder="Horario (ej. Lun–Dom · 8am–9pm)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    />
+                    <div className="flex gap-2">
+                      <select
+                        value={bizPlanTier}
+                        onChange={(e) =>
+                          setBizPlanTier(e.target.value as 'featured' | 'standard')
+                        }
+                        className="flex-1 rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-2.5 py-2 text-xs text-[#1d1d1d]"
+                      >
+                        <option value="featured">Plan Destacado 360°</option>
+                        <option value="standard">Plan Estándar</option>
+                      </select>
+                      {!editingBizId && (
+                        <select
+                          value={bizMonths}
+                          onChange={(e) => setBizMonths(Number(e.target.value))}
+                          className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-2.5 py-2 text-xs text-[#1d1d1d]"
+                        >
+                          <option value={1}>1 mes (30d)</option>
+                          <option value={3}>3 meses</option>
+                          <option value={6}>6 meses</option>
+                          <option value={12}>12 meses</option>
+                        </select>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={bizLatitude}
+                      onChange={(e) => setBizLatitude(e.target.value)}
+                      placeholder="Latitud (ej. -6.1530)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                    <input
+                      type="text"
+                      value={bizLongitude}
+                      onChange={(e) => setBizLongitude(e.target.value)}
+                      placeholder="Longitud (ej. -79.7140)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
+                    />
+                  </div>
+
+                  <textarea
+                    required
+                    maxLength={500}
+                    rows={3}
+                    value={bizDescription}
+                    onChange={(e) => setBizDescription(e.target.value)}
+                    placeholder="Descripción del negocio, platos, servicios o promociones..."
+                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] p-2.5 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                  />
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => bizFileRef.current?.click()}
+                      className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#e2ddd5] bg-[#faf9f8] px-3.5 text-xs font-bold text-[#231a0f] hover:bg-neutral-100 cursor-pointer"
+                    >
+                      <ImagePlus size={14} className="text-[#ef8606]" />
+                      <span>
+                        {bizImageDataUrl ? 'Cambiar foto 360°' : 'Subir foto 360°'}
+                      </span>
+                    </button>
+                    {bizImageDataUrl && (
+                      <img
+                        src={bizImageDataUrl}
+                        alt="Preview"
+                        className="h-10 w-16 rounded-md object-cover"
+                      />
+                    )}
+                  </div>
+
+                  {bizFormError && (
+                    <p className="text-xs font-semibold text-red-600">{bizFormError}</p>
+                  )}
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="submit"
+                      disabled={savingBiz}
+                      className="min-h-[40px] rounded-full bg-[#ef8606] px-5 text-xs font-bold text-white hover:bg-[#d97704] disabled:opacity-60 cursor-pointer"
+                    >
+                      {t.adminSaveBusiness}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="rounded-xl bg-white p-4 shadow-xs">
+                {businesses.length === 0 ? (
+                  <p className="text-xs text-[#777777]">{t.adminNoBusinesses}</p>
+                ) : (
+                  <div className="divide-y divide-[#f2efe9]">
+                    {businesses.map((biz) => {
+                      const daysLeft = Math.ceil(
+                        (biz.membershipExpiresAtMs - Date.now()) / (24 * 60 * 60 * 1000)
+                      );
+                      const isExpired = daysLeft <= 0;
+                      return (
+                        <div key={biz.id} className="py-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <img
+                                src={biz.imageDataUrl}
+                                alt={biz.name}
+                                className="h-12 w-16 shrink-0 rounded-lg object-cover"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold text-[#231a0f]">
+                                  {biz.name}
+                                </p>
+                                <p className="truncate text-[11px] text-[#666666]">
+                                  {biz.address} ·{' '}
+                                  <span
+                                    className={
+                                      biz.status === 'paused'
+                                        ? 'font-bold text-amber-700'
+                                        : isExpired
+                                          ? 'font-bold text-red-600'
+                                          : 'font-bold text-emerald-700'
+                                    }
+                                  >
+                                    {biz.status === 'paused'
+                                      ? t.adminPausedLabel
+                                      : isExpired
+                                        ? t.adminExpiredLabel
+                                        : `${t.adminExpiresInPrefix} ${daysLeft} ${t.adminExpiresInSuffix}`}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleRenewBusiness30Days(biz)}
+                              className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                            >
+                              {t.adminRenew30Days}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEditBusiness(biz)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#dddddd] px-3 py-1 text-[11px] font-bold text-[#333333] hover:bg-neutral-100 cursor-pointer"
+                            >
+                              <Pencil size={11} />
+                              <span>Editar</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleBusinessStatus(biz)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#dddddd] px-3 py-1 text-[11px] font-bold text-[#555555] hover:bg-neutral-100 cursor-pointer"
+                            >
+                              {biz.status === 'active' ? (
+                                <>
+                                  <Pause size={11} />
+                                  <span>{t.adminPauseBusiness}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play size={11} />
+                                  <span>{t.adminActivateBusiness}</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteBusiness(biz.id)}
+                              aria-label={t.deleteComment}
+                              className="rounded-full p-1.5 text-[#999999] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
           )}
 
           {activeTab === 'users' && (
@@ -608,7 +1420,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         </span>
                       </div>
                       <p className="mt-1.5 text-xs font-bold text-[#231a0f]">
-                        {r.commentAuthorName} · <span className="font-normal text-[#666666]">{r.placeName}</span>
+                        {r.commentAuthorName} ·{' '}
+                        <span className="font-normal text-[#666666]">{r.placeName}</span>
                       </p>
                       <p className="mt-1 rounded-lg bg-[#faf9f8] p-2 text-xs text-[#333333]">
                         {r.commentText}
@@ -640,6 +1453,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           )}
         </div>
       </div>
+
+      <PanoramaModal
+        item={previewItem}
+        onClose={() => setPreviewItem(null)}
+        lang={lang}
+      />
     </div>
   );
 };

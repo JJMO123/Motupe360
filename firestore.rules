@@ -248,7 +248,7 @@ service cloud.firestore {
         && data.visitorName is string
         && data.visitorName.size() >= 1
         && data.visitorName.size() <= 100
-        && data.screen in ['welcome', 'explore', 'map', 'about', 'gallery', 'place360']
+        && data.screen in ['welcome', 'explore', 'map', 'about', 'gallery', 'community', 'businesses', 'place360']
         && data.placeId is string
         && data.placeId.size() <= 80
         && data.deviceType in ['mobile', 'desktop']
@@ -256,6 +256,133 @@ service cloud.firestore {
         && data.referrer is string
         && data.referrer.size() <= 200
         && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityPhoto(data) {
+      return data.keys().hasAll([
+          'title',
+          'description',
+          'locationName',
+          'category',
+          'imageDataUrl',
+          'is360',
+          'authorUid',
+          'authorName',
+          'authorPhoto',
+          'status',
+          'rejectionReason',
+          'createdAt',
+          'reviewedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'description',
+          'locationName',
+          'category',
+          'imageDataUrl',
+          'is360',
+          'authorUid',
+          'authorName',
+          'authorPhoto',
+          'status',
+          'rejectionReason',
+          'createdAt',
+          'reviewedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 90
+        && data.description is string
+        && data.description.size() >= 10
+        && data.description.size() <= 500
+        && data.locationName is string
+        && data.locationName.size() >= 2
+        && data.locationName.size() <= 120
+        && data.category in ['nature', 'culture', 'religious', 'viewpoint']
+        && data.imageDataUrl is string
+        && data.imageDataUrl.size() >= 30
+        && data.imageDataUrl.size() <= 450000
+        && data.imageDataUrl[0:11] == 'data:image/'
+        && data.is360 is bool
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 100
+        && data.authorPhoto is string
+        && data.authorPhoto.size() <= 500
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.rejectionReason is string
+        && data.rejectionReason.size() <= 200
+        && data.createdAt is timestamp
+        && data.reviewedAt is timestamp;
+    }
+
+    function isValidBusiness(data) {
+      return data.keys().hasAll([
+          'name',
+          'category',
+          'description',
+          'address',
+          'whatsapp',
+          'schedule',
+          'latitude',
+          'longitude',
+          'imageDataUrl',
+          'planTier',
+          'status',
+          'membershipExpiresAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'category',
+          'description',
+          'address',
+          'whatsapp',
+          'schedule',
+          'latitude',
+          'longitude',
+          'imageDataUrl',
+          'planTier',
+          'status',
+          'membershipExpiresAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 100
+        && data.category in ['restaurant', 'lodging', 'crafts', 'tours', 'services']
+        && data.description is string
+        && data.description.size() >= 10
+        && data.description.size() <= 500
+        && data.address is string
+        && data.address.size() >= 3
+        && data.address.size() <= 160
+        && data.whatsapp is string
+        && data.whatsapp.size() <= 30
+        && data.schedule is string
+        && data.schedule.size() <= 100
+        && data.latitude is number
+        && data.latitude >= -90
+        && data.latitude <= 90
+        && data.longitude is number
+        && data.longitude >= -180
+        && data.longitude <= 180
+        && data.imageDataUrl is string
+        && data.imageDataUrl.size() >= 10
+        && data.imageDataUrl.size() <= 450000
+        && (data.imageDataUrl[0:11] == 'data:image/' || data.imageDataUrl[0:8] == '/assets/')
+        && data.planTier in ['featured', 'standard']
+        && data.status in ['active', 'paused']
+        && data.membershipExpiresAtMs is int
+        && data.membershipExpiresAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     match /test/connection {
@@ -371,6 +498,74 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(visitId) && isAdmin();
+    }
+
+    match /community_photos/{photoId} {
+      allow get: if isValidId(photoId)
+        && (existing().status == 'approved'
+          || isAdmin()
+          || (isSignedIn() && existing().authorUid == request.auth.uid));
+      allow list: if isAdmin()
+        || resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+      allow create: if isValidId(photoId)
+        && isVerifiedEmail()
+        && isValidCommunityPhoto(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().rejectionReason == ''
+        && incoming().createdAt == request.time
+        && incoming().reviewedAt == request.time;
+      allow update: if isValidId(photoId)
+        && isAdmin()
+        && isValidCommunityPhoto(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().reviewedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'rejectionReason',
+          'reviewedAt',
+          'title',
+          'description',
+          'locationName',
+          'category',
+          'is360'
+        ]);
+      allow delete: if isValidId(photoId)
+        && isVerifiedEmail()
+        && (isAdmin() || existing().authorUid == request.auth.uid);
+    }
+
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || resource.data.status == 'active';
+      allow create: if isValidId(businessId)
+        && isAdmin()
+        && isValidBusiness(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(businessId)
+        && isAdmin()
+        && isValidBusiness(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'category',
+          'description',
+          'address',
+          'whatsapp',
+          'schedule',
+          'latitude',
+          'longitude',
+          'imageDataUrl',
+          'planTier',
+          'status',
+          'membershipExpiresAtMs',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(businessId) && isAdmin();
     }
   }
 }

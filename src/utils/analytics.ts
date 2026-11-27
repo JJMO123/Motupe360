@@ -9,7 +9,15 @@ import { User } from 'firebase/auth';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language } from '../i18n/translations';
 
-export type VisitScreen = 'welcome' | 'explore' | 'map' | 'about' | 'gallery' | 'place360';
+export type VisitScreen =
+  | 'welcome'
+  | 'explore'
+  | 'map'
+  | 'about'
+  | 'gallery'
+  | 'community'
+  | 'businesses'
+  | 'place360';
 
 const VISITOR_ID_KEY = 'motupe360_visitor_id';
 const PROFILE_SYNC_SESSION_KEY = 'motupe360_profile_synced';

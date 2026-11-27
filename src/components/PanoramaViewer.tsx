@@ -33,6 +33,7 @@ type PanoramaViewerProps = {
   hotspots?: PlaceHotspot[];
   lang: Language;
   externalAutoRotate?: boolean;
+  panoramaMode?: 'auto' | 'spherical' | 'wide';
 };
 
 export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
@@ -42,6 +43,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   hotspots = [],
   lang,
   externalAutoRotate = false,
+  panoramaMode = 'auto',
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PannellumViewerInstance | null>(null);
@@ -84,13 +86,50 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
     setIsLoading(true);
     setUseFallback(false);
 
-    const initViewer = () => {
+    const resolvePanoramaAngles = async (): Promise<{
+      haov: number;
+      vaov: number;
+      minPitch: number;
+      maxPitch: number;
+    }> => {
+      if (panoramaMode === 'spherical') {
+        return { haov: 360, vaov: 180, minPitch: -90, maxPitch: 90 };
+      }
+      if (panoramaMode === 'wide') {
+        return { haov: 360, vaov: 85, minPitch: -35, maxPitch: 35 };
+      }
+      try {
+        const dims = await new Promise<{ w: number; h: number }>((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+          img.onerror = () => reject(new Error('Image probe failed'));
+          img.src = imageUrl;
+        });
+        const ratio = dims.w / Math.max(1, dims.h);
+        if (ratio > 2.25) {
+          const computedVaov = Math.max(55, Math.min(115, Math.round(360 / ratio)));
+          const halfPitch = Math.max(20, Math.round(computedVaov / 2) - 4);
+          return { haov: 360, vaov: computedVaov, minPitch: -halfPitch, maxPitch: halfPitch };
+        }
+        if (ratio < 1.65) {
+          return { haov: 150, vaov: 95, minPitch: -35, maxPitch: 35 };
+        }
+      } catch {
+        // default to standard equirectangular
+      }
+      return { haov: 360, vaov: 180, minPitch: -90, maxPitch: 90 };
+    };
+
+    const initViewer = async () => {
       if (cancelled || !containerRef.current) return;
       if (!window.pannellum) {
         setUseFallback(true);
         setIsLoading(false);
         return;
       }
+
+      const angles = await resolvePanoramaAngles();
+      if (cancelled || !containerRef.current) return;
 
       try {
         if (viewerRef.current) {
@@ -125,6 +164,10 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           showFullscreenCtrl: false,
           showZoomCtrl: false,
           compass: false,
+          haov: angles.haov,
+          vaov: angles.vaov,
+          minPitch: angles.minPitch,
+          maxPitch: angles.maxPitch,
           hotSpots: pannellumHotSpots,
           ...(externalAutoRotate ? { autoRotate: -3 } : {}),
         });
@@ -142,10 +185,10 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
     };
 
     if (window.pannellum) {
-      initViewer();
+      void initViewer();
     } else {
       const timer = window.setTimeout(() => {
-        initViewer();
+        void initViewer();
       }, 600);
       return () => {
         cancelled = true;
@@ -164,7 +207,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         viewerRef.current = null;
       }
     };
-  }, [imageUrl, hotspots, lang, externalAutoRotate]);
+  }, [imageUrl, hotspots, lang, externalAutoRotate, panoramaMode]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
