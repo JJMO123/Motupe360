@@ -35,8 +35,8 @@ export const places: Place[] = [
     description_long:
       'La Plaza Principal de Motupe es el corazón de la vida social y cultural de la ciudad. Rodeada de edificios históricos y una vibrante actividad comercial, es el punto de encuentro para locales y visitantes.',
     thumbnail: '/assets/thumbnails/plaza_principal.png',
-    panoramaImage: '/assets/thumbnails/plaza_principal.png',
-    previewImage: '/assets/thumbnails/plaza_principal.png',
+    panoramaImage: '/assets/images/plazaprincipal.jpg',
+    previewImage: '/assets/images/plazaprincipal.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760148984232!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ2UwZE9iclFF!2m2!1d-6.15463512873284!2d-79.7169200326327!3f350!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
   },
   {
@@ -123,8 +123,8 @@ export const places: Place[] = [
     description_long:
       'Apurlec es uno de los complejos arqueológicos más importantes del norte de Perú, un extenso centro administrativo y religioso de la cultura Lambayeque.',
     thumbnail: '/assets/thumbnails/ruinas_apurlec.png',
-    panoramaImage: '/assets/thumbnails/ruinas_apurlec.png',
-    previewImage: '/assets/thumbnails/ruinas_apurlec.png',
+    panoramaImage: '/assets/images/ruinasdeapurlec.jpg',
+    previewImage: '/assets/images/ruinasdeapurlec.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149301389!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWldKUGc.!2m2!1d-6.26199398322467!2d-79.72566404124473!3f284!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
   },
   {
@@ -134,8 +134,8 @@ export const places: Place[] = [
     description_long:
       'Caminar por el interior de las ruinas de Apurlec permite apreciar de cerca los detalles de su construcción y sentir la historia que emana de sus muros de adobe.',
     thumbnail: '/assets/thumbnails/ruinas_apurlec_dentro.png',
-    panoramaImage: '/assets/thumbnails/ruinas_apurlec_dentro.png',
-    previewImage: '/assets/thumbnails/ruinas_apurlec_dentro.png',
+    panoramaImage: '/assets/images/ruinasdeapurlecdesdedentro.jpg',
+    previewImage: '/assets/images/ruinasdeapurlecdesdedentro.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760199642993!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWld1ZlE.!2m2!1d-6.261982524273964!2d-79.72582914189545!3f279!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
   },
   {
@@ -145,8 +145,8 @@ export const places: Place[] = [
     description_long:
       'Los petroglifos de Cerro Rajado son un enigmático testimonio de las antiguas culturas que habitaron la región, con grabados que representan figuras y símbolos ancestrales.',
     thumbnail: '/assets/thumbnails/petroglifos_cerro_rajado.png',
-    panoramaImage: '/assets/thumbnails/petroglifos_cerro_rajado.png',
-    previewImage: '/assets/thumbnails/petroglifos_cerro_rajado.png',
+    panoramaImage: '/assets/images/petroglifoscerrorajado.jpg',
+    previewImage: '/assets/images/petroglifoscerrorajado.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760199605503!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRE8zNUMxZXc.!2m2!1d-6.155397612638253!2d-79.81551615726147!3f9!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
   },
 ];

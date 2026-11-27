@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { ExploreScreen } from './screens/ExploreScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { Photo360Screen } from './screens/Photo360Screen';
@@ -50,28 +52,44 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  if (route.screen === 'welcome') {
-    return <WelcomeScreen onEnterGallery={() => navigateToTab('explore')} />;
-  }
-
-  if (route.screen === 'photo360') {
-    return (
-      <Photo360Screen
-        placeId={route.placeId}
-        onBack={() => navigateToTab(route.returnTab)}
-      />
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-[#faf9f8]">
-      {route.tab === 'explore' ? (
-        <ExploreScreen onSelectPlace={(place) => navigateToPlace(place.id, 'explore')} />
-      ) : (
-        <GalleryScreen onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')} />
+    <>
+      {route.screen === 'welcome' && (
+        <WelcomeScreen onEnterGallery={() => navigateToTab('explore')} />
       )}
-      <BottomTabBar activeTab={route.tab} onSelectTab={navigateToTab} />
-    </div>
+
+      {route.screen === 'photo360' && (
+        <Photo360Screen
+          placeId={route.placeId}
+          onBack={() => navigateToTab(route.returnTab)}
+        />
+      )}
+
+      {route.screen === 'tabs' && (
+        <div className="min-h-screen bg-[#faf9f8]">
+          <div className="sticky top-0 z-20 flex items-center justify-between bg-[#faf9f8]/95 px-4 pt-3 pb-2 backdrop-blur-xs mx-auto max-w-2xl">
+            <div className="flex items-center gap-2">
+              <img
+                src="/assets/logo.png"
+                alt="Motupe360"
+                className="h-7 w-7 rounded-md object-contain"
+              />
+              <span className="text-base font-bold text-[#231a0f]">Motupe360</span>
+            </div>
+            <PWAInstallButton variant="compact" />
+          </div>
+
+          {route.tab === 'explore' ? (
+            <ExploreScreen onSelectPlace={(place) => navigateToPlace(place.id, 'explore')} />
+          ) : (
+            <GalleryScreen onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')} />
+          )}
+          <BottomTabBar activeTab={route.tab} onSelectTab={navigateToTab} />
+        </div>
+      )}
+
+      <OfflineIndicator />
+    </>
   );
 }
 

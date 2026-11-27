@@ -1,5 +1,6 @@
 import { Images } from 'lucide-react';
 import React from 'react';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 
 type WelcomeScreenProps = {
   onEnterGallery: () => void;
@@ -24,14 +25,18 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGallery }) 
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onEnterGallery}
-          className="flex w-full items-center justify-center gap-3 rounded-full bg-[#ef8606] py-4 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#d97704] active:scale-[0.99] cursor-pointer"
-        >
-          <Images size={24} />
-          <span>Galería 360</span>
-        </button>
+        <div className="flex w-full flex-col gap-3">
+          <button
+            type="button"
+            onClick={onEnterGallery}
+            className="flex w-full items-center justify-center gap-3 rounded-full bg-[#ef8606] py-4 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#d97704] active:scale-[0.99] cursor-pointer"
+          >
+            <Images size={24} />
+            <span>Galería 360</span>
+          </button>
+
+          <PWAInstallButton variant="full" />
+        </div>
       </div>
     </main>
   );
