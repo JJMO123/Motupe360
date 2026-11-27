@@ -2,13 +2,21 @@ import {
   Bus,
   Calendar,
   CalendarDays,
+  CheckCircle2,
   Compass,
+  Download,
   QrCode,
   Sun,
   Utensils,
+  WifiOff,
 } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Language, uiText } from '../i18n/translations';
+import {
+  downloadAllOfflineAssets,
+  getOfflineAssetUrls,
+  getOfflinePackStatus,
+} from '../utils/offlineCache';
 
 type AboutMotupeScreenProps = {
   onExplore: () => void;
@@ -101,6 +109,34 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   lang,
 }) => {
   const t = uiText[lang];
+  const [offlineStatus, setOfflineStatus] = useState({
+    cachedCount: 0,
+    totalPanoramas: 11,
+    isComplete: false,
+  });
+  const [isDownloadingPack, setIsDownloadingPack] = useState(false);
+  const [packProgress, setPackProgress] = useState<{ done: number; total: number } | null>(
+    null
+  );
+
+  useEffect(() => {
+    void getOfflinePackStatus().then(setOfflineStatus);
+  }, []);
+
+  const handleDownloadOfflinePack = async () => {
+    if (isDownloadingPack) return;
+    setIsDownloadingPack(true);
+    setPackProgress({ done: 0, total: getOfflineAssetUrls().length });
+    try {
+      await downloadAllOfflineAssets((done, total) => {
+        setPackProgress({ done, total });
+      });
+      setOfflineStatus(await getOfflinePackStatus());
+    } finally {
+      setIsDownloadingPack(false);
+      setPackProgress(null);
+    }
+  };
 
   const sortedFestivities = useMemo(() => {
     return MOTUPE_FESTIVITIES.map((ev) => ({
@@ -264,6 +300,77 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
               <p className="mt-1 text-xs leading-relaxed text-[#555555] sm:text-sm">
                 {t.aboutFoodText}
               </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Offline Mode Card */}
+        <div className="rounded-2xl border border-[#ef8606]/25 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
+              {offlineStatus.isComplete ? (
+                <CheckCircle2 size={20} className="text-emerald-600" />
+              ) : (
+                <WifiOff size={20} />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#231a0f]">
+                  {t.offlinePackTitle}
+                </h2>
+                <span className="rounded-full bg-[#faf9f8] px-2.5 py-0.5 text-[11px] font-bold text-[#ef8606]">
+                  {offlineStatus.cachedCount}/{offlineStatus.totalPanoramas} 360°
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[#555555]">
+                {t.offlinePackDesc}
+              </p>
+
+              {packProgress && (
+                <div className="mt-3">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#f0ece6]">
+                    <div
+                      className="h-full bg-[#ef8606] transition-all"
+                      style={{
+                        width: `${Math.round(
+                          (packProgress.done / Math.max(1, packProgress.total)) * 100
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-[#666666]">
+                    {packProgress.done} / {packProgress.total} {t.offlinePackProgress}
+                  </p>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={isDownloadingPack}
+                onClick={() => void handleDownloadOfflinePack()}
+                className={`mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-xs font-bold transition-colors cursor-pointer ${
+                  offlineStatus.isComplete
+                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                    : 'bg-[#ef8606] text-white hover:bg-[#d97704]'
+                } disabled:opacity-60`}
+              >
+                {offlineStatus.isComplete ? (
+                  <>
+                    <CheckCircle2 size={16} />
+                    <span>{t.offlinePackReady}</span>
+                  </>
+                ) : (
+                  <>
+                    <Download size={16} />
+                    <span>
+                      {isDownloadingPack
+                        ? t.offlinePackDownloading
+                        : t.offlinePackButton}
+                    </span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

@@ -17,6 +17,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import { loadBusinessesCache, saveBusinessesCache } from '../utils/offlineCache';
 
 export type BusinessCategory = 'restaurant' | 'lodging' | 'crafts' | 'tours' | 'services';
 
@@ -80,7 +81,18 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
+
+    void loadBusinessesCache().then((cached) => {
+      if (active && cached.length > 0) {
+        const now = Date.now();
+        const validCached = cached.filter((item) => item.membershipExpiresAtMs > now);
+        setBusinesses((prev) => (prev.length > 0 ? prev : validCached));
+        setLoading(false);
+      }
+    });
+
     const q = query(collection(db, 'businesses'), where('status', '==', 'active'));
     const unsub = onSnapshot(
       q,
@@ -97,13 +109,19 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
           });
         setBusinesses(items);
         setLoading(false);
+        void saveBusinessesCache(items);
       },
       (error) => {
         setLoading(false);
-        handleFirestoreError(error, OperationType.LIST, 'businesses?status=active');
+        if (navigator.onLine) {
+          handleFirestoreError(error, OperationType.LIST, 'businesses?status=active');
+        }
       }
     );
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   const categoryLabels: Record<BusinessCategory, string> = useMemo(

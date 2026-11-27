@@ -12,10 +12,13 @@ export default defineConfig({
       includeAssets: [
         'assets/favicon.png',
         'assets/logo-icon.png',
+        'assets/logo_junior_mattos.png',
         'apple-touch-icon.png',
         'pwa-192x192.png',
         'pwa-512x512.png',
         'pwa-maskable-512x512.png',
+        'vendor/pannellum.css',
+        'vendor/pannellum.js',
       ],
       manifest: {
         id: '/',
@@ -52,8 +55,15 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globPatterns: [
+          '**/*.{js,css,html,ico,png,svg,woff,woff2}',
+          'assets/images-opt/*.jpg',
+          'vendor/*.{js,css}',
+        ],
+        globIgnores: ['assets/images/**'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        cleanupOutdatedCaches: true,
+        navigateFallback: '/index.html',
         runtimeCaching: [
           {
             urlPattern: /\/assets\/images(?:-opt)?\/.*\.jpg$/i,
@@ -61,8 +71,8 @@ export default defineConfig({
             options: {
               cacheName: 'motupe360-panoramas-cache',
               expiration: {
-                maxEntries: 20,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
               },
               cacheableResponse: {
                 statuses: [0, 200],
@@ -70,13 +80,27 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/pannellum.*/i,
+            urlPattern: /\/assets\/thumbnails\/.*\.png$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'pannellum-cdn-cache',
+              cacheName: 'motupe360-thumbnails-cache',
               expiration: {
-                maxEntries: 10,
+                maxEntries: 30,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/[abc]\.tile\.openstreetmap\.org\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'motupe360-osm-tiles-cache',
+              expiration: {
+                maxEntries: 400,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: {
                 statuses: [0, 200],

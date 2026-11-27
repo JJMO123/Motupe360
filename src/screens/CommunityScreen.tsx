@@ -14,6 +14,7 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  CloudOff,
   Compass,
   ImagePlus,
   MapPin,
@@ -27,12 +28,21 @@ import { PanoramicCameraModal } from '../components/PanoramicCameraModal';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { useAuth } from '../context/AuthContext';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { Language, uiText } from '../i18n/translations';
 import {
   compressImageFileToDataUrl,
   ProcessedPanorama,
 } from '../utils/imageStitcher';
 import { moderateComment } from '../utils/moderation';
+import {
+  enqueueCommunitySubmission,
+  listQueuedCommunitySubmissions,
+  loadCommunityPhotosCache,
+  QueuedCommunitySubmission,
+  removeQueuedCommunitySubmission,
+  saveCommunityPhotosCache,
+} from '../utils/offlineCache';
 
 export type CommunityCategory = 'nature' | 'culture' | 'religious' | 'viewpoint';
 
@@ -105,10 +115,14 @@ function formatDate(ms: number, lang: Language): string {
 
 export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
   const { user, authReady, isSigningIn, authError, signInWithGoogle } = useAuth();
+  const isOnline = useOnlineStatus();
   const t = uiText[lang];
 
   const [approvedPhotos, setApprovedPhotos] = useState<CommunityPhotoRecord[]>([]);
   const [mySubmissions, setMySubmissions] = useState<CommunityPhotoRecord[]>([]);
+  const [queuedSubmissions, setQueuedSubmissions] = useState<QueuedCommunitySubmission[]>(
+    []
+  );
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<'all' | CommunityCategory>('all');
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
@@ -127,7 +141,16 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    let active = true;
     setLoadingFeed(true);
+
+    void loadCommunityPhotosCache().then((cached) => {
+      if (active && cached.length > 0) {
+        setApprovedPhotos((prev) => (prev.length > 0 ? prev : cached));
+        setLoadingFeed(false);
+      }
+    });
+
     const q = query(
       collection(db, 'community_photos'),
       where('status', '==', 'approved')
@@ -140,20 +163,30 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
           .sort((a, b) => b.createdAtMs - a.createdAtMs);
         setApprovedPhotos(items);
         setLoadingFeed(false);
+        void saveCommunityPhotosCache(items);
       },
       (error) => {
         setLoadingFeed(false);
-        handleFirestoreError(error, OperationType.LIST, 'community_photos?status=approved');
+        if (navigator.onLine) {
+          handleFirestoreError(error, OperationType.LIST, 'community_photos?status=approved');
+        }
       }
     );
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
     if (!authReady || !user) {
       setMySubmissions([]);
+      setQueuedSubmissions([]);
       return;
     }
+
+    void listQueuedCommunitySubmissions(user.uid).then(setQueuedSubmissions);
+
     const q = query(
       collection(db, 'community_photos'),
       where('authorUid', '==', user.uid)
@@ -167,15 +200,62 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
         setMySubmissions(items);
       },
       (error) => {
-        handleFirestoreError(
-          error,
-          OperationType.LIST,
-          `community_photos?authorUid=${user.uid}`
-        );
+        if (navigator.onLine) {
+          handleFirestoreError(
+            error,
+            OperationType.LIST,
+            `community_photos?authorUid=${user.uid}`
+          );
+        }
       }
     );
     return () => unsub();
   }, [authReady, user]);
+
+  // Auto-flush queued offline submissions when connection returns
+  useEffect(() => {
+    if (!isOnline || !authReady || !user || !user.emailVerified) return;
+    if (queuedSubmissions.length === 0) return;
+
+    let cancelled = false;
+    const syncQueue = async () => {
+      let uploadedAny = false;
+      for (const item of queuedSubmissions) {
+        if (cancelled) break;
+        try {
+          await setDoc(doc(db, 'community_photos', item.id), {
+            title: item.title,
+            description: item.description,
+            locationName: item.locationName,
+            category: item.category,
+            imageDataUrl: item.imageDataUrl,
+            is360: item.is360,
+            authorUid: user.uid,
+            authorName: item.authorName,
+            authorPhoto: item.authorPhoto,
+            status: 'pending',
+            rejectionReason: '',
+            createdAt: serverTimestamp(),
+            reviewedAt: serverTimestamp(),
+          });
+          await removeQueuedCommunitySubmission(item.id);
+          uploadedAny = true;
+        } catch {
+          // keep in queue if network drops again
+        }
+      }
+      if (!cancelled && uploadedAny) {
+        const remaining = await listQueuedCommunitySubmissions(user.uid);
+        setQueuedSubmissions(remaining);
+        setToastMsg(t.communityToastQueueSynced);
+      }
+    };
+
+    void syncQueue();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline, authReady, user, queuedSubmissions, t.communityToastQueueSynced]);
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -281,35 +361,74 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
     setIsSubmitting(true);
     const photoId = `cp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-    try {
-      await setDoc(doc(db, 'community_photos', photoId), {
-        title: cleanTitle.slice(0, 90),
-        description: modDesc.cleanText.slice(0, 500),
-        locationName: cleanLocation.slice(0, 120),
-        category,
-        imageDataUrl: capturedMedia.dataUrl,
-        is360: capturedMedia.is360,
-        authorUid: user.uid,
-        authorName: (user.displayName || user.email?.split('@')[0] || 'Visitante').slice(
-          0,
-          100
-        ),
-        authorPhoto: (user.photoURL || '').slice(0, 500),
-        status: 'pending',
-        rejectionReason: '',
-        createdAt: serverTimestamp(),
-        reviewedAt: serverTimestamp(),
-      });
+    const payload: QueuedCommunitySubmission = {
+      id: photoId,
+      title: cleanTitle.slice(0, 90),
+      description: modDesc.cleanText.slice(0, 500),
+      locationName: cleanLocation.slice(0, 120),
+      category,
+      imageDataUrl: capturedMedia.dataUrl,
+      is360: capturedMedia.is360,
+      authorUid: user.uid,
+      authorName: (user.displayName || user.email?.split('@')[0] || 'Visitante').slice(
+        0,
+        100
+      ),
+      authorPhoto: (user.photoURL || '').slice(0, 500),
+      createdAtMs: Date.now(),
+    };
 
+    const resetComposer = () => {
       setCapturedMedia(null);
       setTitle('');
       setLocationName('');
       setDescription('');
       setConfirmedTouristOnly(false);
       setShowComposer(false);
+    };
+
+    if (!navigator.onLine) {
+      try {
+        await enqueueCommunitySubmission(payload);
+        setQueuedSubmissions(await listQueuedCommunitySubmissions(user.uid));
+        resetComposer();
+        setToastMsg(t.communityToastQueued);
+      } catch {
+        setFormError(t.communityErrorPhoto);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    try {
+      await setDoc(doc(db, 'community_photos', photoId), {
+        title: payload.title,
+        description: payload.description,
+        locationName: payload.locationName,
+        category: payload.category,
+        imageDataUrl: payload.imageDataUrl,
+        is360: payload.is360,
+        authorUid: payload.authorUid,
+        authorName: payload.authorName,
+        authorPhoto: payload.authorPhoto,
+        status: 'pending',
+        rejectionReason: '',
+        createdAt: serverTimestamp(),
+        reviewedAt: serverTimestamp(),
+      });
+
+      resetComposer();
       setToastMsg(t.communityToastSubmitted);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `community_photos/${photoId}`);
+      if (!navigator.onLine) {
+        await enqueueCommunitySubmission(payload);
+        setQueuedSubmissions(await listQueuedCommunitySubmissions(user.uid));
+        resetComposer();
+        setToastMsg(t.communityToastQueued);
+      } else {
+        handleFirestoreError(error, OperationType.CREATE, `community_photos/${photoId}`);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -322,6 +441,14 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `community_photos/${id}`);
     }
+  };
+
+  const handleDeleteQueued = async (id: string) => {
+    await removeQueuedCommunitySubmission(id);
+    if (user) {
+      setQueuedSubmissions(await listQueuedCommunitySubmissions(user.uid));
+    }
+    setToastMsg(t.communityToastDeleted);
   };
 
   return (
@@ -551,13 +678,45 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({ lang }) => {
           </div>
         )}
 
-        {/* User's own pending/rejected submissions */}
-        {pendingOrRejectedMine.length > 0 && (
+        {/* User's own queued/pending/rejected submissions */}
+        {(queuedSubmissions.length > 0 || pendingOrRejectedMine.length > 0) && (
           <section className="mb-6">
             <h2 className="mb-2.5 text-sm font-bold text-[#231a0f]">
               {t.communityMySubmissions}
             </h2>
             <div className="space-y-2.5">
+              {queuedSubmissions.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <img
+                      src={item.imageDataUrl}
+                      alt={item.title}
+                      className="h-14 w-20 shrink-0 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#231a0f]">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+                        <CloudOff size={12} />
+                        <span>{t.communityQueuedOffline}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteQueued(item.id)}
+                    aria-label={t.deleteComment}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#888888] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+
               {pendingOrRejectedMine.map((item) => (
                 <div
                   key={item.id}

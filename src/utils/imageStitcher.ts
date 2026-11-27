@@ -7,6 +7,12 @@ export type ProcessedPanorama = {
   height: number;
 };
 
+export type SphericalFrame = {
+  canvas: HTMLCanvasElement;
+  yawDeg: number;
+  pitchDeg: number;
+};
+
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -21,10 +27,10 @@ function encodeCanvasUnderLimit(
   initialMaxWidth = 2048
 ): ProcessedPanorama {
   const attempts: { maxWidth: number; quality: number }[] = [
-    { maxWidth: initialMaxWidth, quality: 0.76 },
-    { maxWidth: Math.min(initialMaxWidth, 1600), quality: 0.66 },
-    { maxWidth: Math.min(initialMaxWidth, 1280), quality: 0.58 },
-    { maxWidth: Math.min(initialMaxWidth, 1024), quality: 0.5 },
+    { maxWidth: initialMaxWidth, quality: 0.78 },
+    { maxWidth: Math.min(initialMaxWidth, 1600), quality: 0.68 },
+    { maxWidth: Math.min(initialMaxWidth, 1280), quality: 0.6 },
+    { maxWidth: Math.min(initialMaxWidth, 1024), quality: 0.52 },
   ];
 
   let finalDataUrl = '';
@@ -113,10 +119,8 @@ export function stitchCanvasFramesToPanorama(
     throw new Error('Canvas 2D context unavailable.');
   }
 
-  // Draw first frame completely
   rawCtx.drawImage(frames[0], 0, 0, frameW, frameH);
 
-  // Feather-blend subsequent frames across the overlap zone
   const stripCanvas = document.createElement('canvas');
   stripCanvas.width = frameW;
   stripCanvas.height = frameH;
@@ -133,7 +137,6 @@ export function stitchCanvasFramesToPanorama(
     stripCtx.clearRect(0, 0, frameW, frameH);
     stripCtx.drawImage(frames[i], 0, 0, frameW, frameH);
 
-    // Apply horizontal alpha ramp on left overlap edge
     stripCtx.globalCompositeOperation = 'destination-in';
     const maskGrad = stripCtx.createLinearGradient(0, 0, overlapPx, 0);
     maskGrad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -150,5 +153,277 @@ export function stitchCanvasFramesToPanorama(
   return {
     ...result,
     is360: frames.length >= 3 || result.is360,
+  };
+}
+
+/**
+ * Stitches multi-angle spherical captures (Street View Photo Sphere style)
+ * into a true 2:1 equirectangular 360° projection with feather blending
+ * and smooth atmospheric/ground pole extrapolation for uncaptured areas.
+ */
+export function stitchSphericalFramesToEquirectangular(
+  frames: SphericalFrame[],
+  hFovDeg = 64
+): ProcessedPanorama {
+  if (frames.length === 0) {
+    throw new Error('No spherical frames to stitch.');
+  }
+
+  const outW = 1200;
+  const outH = 600;
+  const totalPixels = outW * outH;
+
+  const accumR = new Float32Array(totalPixels);
+  const accumG = new Float32Array(totalPixels);
+  const accumB = new Float32Array(totalPixels);
+  const accumW = new Float32Array(totalPixels);
+
+  const sinLon = new Float32Array(outW);
+  const cosLon = new Float32Array(outW);
+  for (let px = 0; px < outW; px++) {
+    const lon = ((px + 0.5) / outW - 0.5) * Math.PI * 2;
+    sinLon[px] = Math.sin(lon);
+    cosLon[px] = Math.cos(lon);
+  }
+
+  const sinLat = new Float32Array(outH);
+  const cosLat = new Float32Array(outH);
+  for (let py = 0; py < outH; py++) {
+    const lat = (0.5 - (py + 0.5) / outH) * Math.PI;
+    sinLat[py] = Math.sin(lat);
+    cosLat[py] = Math.cos(lat);
+  }
+
+  const halfTanX = Math.tan((hFovDeg * Math.PI) / 360);
+
+  for (const frame of frames) {
+    const fw = frame.canvas.width;
+    const fh = frame.canvas.height;
+    const ctx = frame.canvas.getContext('2d');
+    if (!ctx || fw === 0 || fh === 0) continue;
+
+    const srcData = ctx.getImageData(0, 0, fw, fh).data;
+    const halfTanY = halfTanX * (fh / fw);
+    const maxHalfAngle = Math.atan(Math.hypot(halfTanX, halfTanY)) + 0.1;
+
+    const yaw = (frame.yawDeg * Math.PI) / 180;
+    const pitch = (frame.pitchDeg * Math.PI) / 180;
+
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+
+    // Orthonormal camera basis in world space (+X East, +Y Up, +Z North)
+    const fx = cosP * sinY;
+    const fy = sinP;
+    const fz = cosP * cosY;
+
+    const rx = cosY;
+    const ry = 0;
+    const rz = -sinY;
+
+    const ux = -sinP * sinY;
+    const uy = cosP;
+    const uz = -sinP * cosY;
+
+    const latMin = Math.max(-Math.PI / 2, pitch - maxHalfAngle);
+    const latMax = Math.min(Math.PI / 2, pitch + maxHalfAngle);
+    const pyMin = Math.max(0, Math.floor((0.5 - latMax / Math.PI) * outH) - 1);
+    const pyMax = Math.min(outH - 1, Math.ceil((0.5 - latMin / Math.PI) * outH) + 1);
+
+    for (let py = pyMin; py <= pyMax; py++) {
+      const cLat = cosLat[py];
+      const sLat = sinLat[py];
+      const rowOffset = py * outW;
+
+      for (let px = 0; px < outW; px++) {
+        const vx = cLat * sinLon[px];
+        const vy = sLat;
+        const vz = cLat * cosLon[px];
+
+        const depth = vx * fx + vy * fy + vz * fz;
+        if (depth <= 0.25) continue;
+
+        const xCam = (vx * rx + vy * ry + vz * rz) / depth;
+        const uNorm = xCam / halfTanX;
+        if (uNorm < -1 || uNorm > 1) continue;
+
+        const yCam = (vx * ux + vy * uy + vz * uz) / depth;
+        const vNorm = -yCam / halfTanY;
+        if (vNorm < -1 || vNorm > 1) continue;
+
+        const sx = (uNorm + 1) * 0.5 * (fw - 1);
+        const sy = (vNorm + 1) * 0.5 * (fh - 1);
+
+        const x0 = Math.floor(sx);
+        const y0 = Math.floor(sy);
+        const x1 = Math.min(fw - 1, x0 + 1);
+        const y1 = Math.min(fh - 1, y0 + 1);
+        const tx = sx - x0;
+        const ty = sy - y0;
+
+        const i00 = (y0 * fw + x0) * 4;
+        const i10 = (y0 * fw + x1) * 4;
+        const i01 = (y1 * fw + x0) * 4;
+        const i11 = (y1 * fw + x1) * 4;
+
+        const w00 = (1 - tx) * (1 - ty);
+        const w10 = tx * (1 - ty);
+        const w01 = (1 - tx) * ty;
+        const w11 = tx * ty;
+
+        const r =
+          srcData[i00] * w00 +
+          srcData[i10] * w10 +
+          srcData[i01] * w01 +
+          srcData[i11] * w11;
+        const g =
+          srcData[i00 + 1] * w00 +
+          srcData[i10 + 1] * w10 +
+          srcData[i01 + 1] * w01 +
+          srcData[i11 + 1] * w11;
+        const b =
+          srcData[i00 + 2] * w00 +
+          srcData[i10 + 2] * w10 +
+          srcData[i01 + 2] * w01 +
+          srcData[i11 + 2] * w11;
+
+        const edgeX = Math.max(0, 1 - Math.abs(uNorm));
+        const edgeY = Math.max(0, 1 - Math.abs(vNorm));
+        const weight = Math.pow(edgeX * edgeY, 1.35) + 0.002;
+
+        const outIdx = rowOffset + px;
+        accumR[outIdx] += r * weight;
+        accumG[outIdx] += g * weight;
+        accumB[outIdx] += b * weight;
+        accumW[outIdx] += weight;
+      }
+    }
+  }
+
+  // Compute global sky / ground averages for smooth uncaptured pole infill
+  let skyR = 135;
+  let skyG = 175;
+  let skyB = 215;
+  let skySamples = 0;
+  let skySumR = 0;
+  let skySumG = 0;
+  let skySumB = 0;
+
+  let gndR = 82;
+  let gndG = 72;
+  let gndB = 60;
+  let gndSamples = 0;
+  let gndSumR = 0;
+  let gndSumG = 0;
+  let gndSumB = 0;
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outW;
+  outCanvas.height = outH;
+  const outCtx = outCanvas.getContext('2d');
+  if (!outCtx) {
+    throw new Error('Canvas 2D context unavailable.');
+  }
+  const outImg = outCtx.createImageData(outW, outH);
+  const outPixels = outImg.data;
+
+  for (let py = 0; py < outH; py++) {
+    for (let px = 0; px < outW; px++) {
+      const idx = py * outW + px;
+      const w = accumW[idx];
+      if (w > 0) {
+        const r = accumR[idx] / w;
+        const g = accumG[idx] / w;
+        const b = accumB[idx] / w;
+        if (py < outH * 0.35) {
+          skySumR += r;
+          skySumG += g;
+          skySumB += b;
+          skySamples++;
+        } else if (py > outH * 0.65) {
+          gndSumR += r;
+          gndSumG += g;
+          gndSumB += b;
+          gndSamples++;
+        }
+      }
+    }
+  }
+
+  if (skySamples > 0) {
+    skyR = skySumR / skySamples;
+    skyG = skySumG / skySamples;
+    skyB = skySumB / skySamples;
+  }
+  if (gndSamples > 0) {
+    gndR = gndSumR / gndSamples;
+    gndG = gndSumG / gndSamples;
+    gndB = gndSumB / gndSamples;
+  }
+
+  // Fill pixels, smoothly extrapolating uncaptured vertical bands
+  for (let px = 0; px < outW; px++) {
+    let firstValidY = -1;
+    let lastValidY = -1;
+    for (let py = 0; py < outH; py++) {
+      if (accumW[py * outW + px] > 0) {
+        if (firstValidY === -1) firstValidY = py;
+        lastValidY = py;
+      }
+    }
+
+    for (let py = 0; py < outH; py++) {
+      const idx = py * outW + px;
+      const p4 = idx * 4;
+      const w = accumW[idx];
+
+      if (w > 0) {
+        outPixels[p4] = Math.min(255, Math.max(0, Math.round(accumR[idx] / w)));
+        outPixels[p4 + 1] = Math.min(255, Math.max(0, Math.round(accumG[idx] / w)));
+        outPixels[p4 + 2] = Math.min(255, Math.max(0, Math.round(accumB[idx] / w)));
+        outPixels[p4 + 3] = 255;
+      } else if (firstValidY !== -1 && py < firstValidY) {
+        const edgeIdx = firstValidY * outW + px;
+        const ew = accumW[edgeIdx];
+        const er = accumR[edgeIdx] / ew;
+        const eg = accumG[edgeIdx] / ew;
+        const eb = accumB[edgeIdx] / ew;
+        const t = Math.min(1, (firstValidY - py) / Math.max(24, firstValidY));
+        const blend = t * t * (3 - 2 * t);
+        outPixels[p4] = Math.round(er * (1 - blend) + skyR * blend);
+        outPixels[p4 + 1] = Math.round(eg * (1 - blend) + skyG * blend);
+        outPixels[p4 + 2] = Math.round(eb * (1 - blend) + skyB * blend);
+        outPixels[p4 + 3] = 255;
+      } else if (lastValidY !== -1 && py > lastValidY) {
+        const edgeIdx = lastValidY * outW + px;
+        const ew = accumW[edgeIdx];
+        const er = accumR[edgeIdx] / ew;
+        const eg = accumG[edgeIdx] / ew;
+        const eb = accumB[edgeIdx] / ew;
+        const dist = outH - 1 - lastValidY;
+        const t = Math.min(1, (py - lastValidY) / Math.max(24, dist));
+        const blend = t * t * (3 - 2 * t);
+        outPixels[p4] = Math.round(er * (1 - blend) + gndR * blend);
+        outPixels[p4 + 1] = Math.round(eg * (1 - blend) + gndG * blend);
+        outPixels[p4 + 2] = Math.round(eb * (1 - blend) + gndB * blend);
+        outPixels[p4 + 3] = 255;
+      } else {
+        // Horizontal or internal gap fallback: blend between sky & ground vertically
+        const vt = py / (outH - 1);
+        outPixels[p4] = Math.round(skyR * (1 - vt) + gndR * vt);
+        outPixels[p4 + 1] = Math.round(skyG * (1 - vt) + gndG * vt);
+        outPixels[p4 + 2] = Math.round(skyB * (1 - vt) + gndB * vt);
+        outPixels[p4 + 3] = 255;
+      }
+    }
+  }
+
+  outCtx.putImageData(outImg, 0, 0);
+  const encoded = encodeCanvasUnderLimit(outCanvas, 1600);
+  return {
+    ...encoded,
+    is360: true,
   };
 }

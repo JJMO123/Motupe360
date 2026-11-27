@@ -62,7 +62,9 @@ export const PlaceRatingCard: React.FC<PlaceRatingCardProps> = ({
         setUserStars(mine);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, `ratings?placeId=${placeId}`);
+        if (navigator.onLine) {
+          handleFirestoreError(error, OperationType.LIST, `ratings?placeId=${placeId}`);
+        }
       }
     );
 

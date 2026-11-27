@@ -109,7 +109,9 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
       },
       (error) => {
         setLoadingComments(false);
-        handleFirestoreError(error, OperationType.LIST, `comments?placeId=${placeId}`);
+        if (navigator.onLine) {
+          handleFirestoreError(error, OperationType.LIST, `comments?placeId=${placeId}`);
+        }
       }
     );
 
