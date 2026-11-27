@@ -1,4 +1,4 @@
-import { Camera, Compass, Info, Map as MapIcon, Store } from 'lucide-react';
+import { Building2, Camera, Compass, Map as MapIcon, Store } from 'lucide-react';
 import React from 'react';
 import { Language, uiText } from '../i18n/translations';
 
@@ -24,7 +24,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   const t = uiText[lang];
 
   const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-    { key: 'about', label: t.tabAbout, icon: <Info size={20} strokeWidth={2} /> },
+    { key: 'about', label: t.tabAbout, icon: <Building2 size={20} strokeWidth={2} /> },
     { key: 'map', label: t.tabMap, icon: <MapIcon size={20} strokeWidth={2} /> },
     { key: 'explore', label: t.tabExplore, icon: <Compass size={22} strokeWidth={2.1} /> },
     { key: 'businesses', label: t.tabBusinesses, icon: <Store size={20} strokeWidth={2} /> },
