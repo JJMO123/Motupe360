@@ -41,36 +41,50 @@ type CapturedShot = {
 };
 
 const SPHERE_TARGETS: SphereTarget[] = [
-  // Horizon ring (8 shots, every 45 deg)
-  ...[0, 45, 90, 135, 180, 225, 270, 315].map((yaw) => ({
+  // Ring 1: Horizon (12 shots, every 30 deg)
+  ...[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((yaw) => ({
     id: `h_${yaw}`,
     yaw,
     pitch: 0,
     ring: 'horizon' as const,
   })),
-  // Upper sky ring (4 shots)
-  ...[0, 90, 180, 270].map((yaw) => ({
+  // Ring 2: Mid-upper sky (10 shots, staggered every 36 deg)
+  ...[18, 54, 90, 126, 162, 198, 234, 270, 306, 342].map((yaw) => ({
     id: `u_${yaw}`,
     yaw,
-    pitch: 36,
+    pitch: 32,
     ring: 'upper' as const,
   })),
-  // Lower ground ring (4 shots)
-  ...[45, 135, 225, 315].map((yaw) => ({
+  // Ring 3: Mid-lower ground (10 shots, every 36 deg)
+  ...[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((yaw) => ({
     id: `l_${yaw}`,
     yaw,
-    pitch: -36,
+    pitch: -32,
     ring: 'lower' as const,
   })),
-  // Zenith & Nadir
-  { id: 'p_top', yaw: 0, pitch: 74, ring: 'pole' as const },
-  { id: 'p_bot', yaw: 0, pitch: -74, ring: 'pole' as const },
+  // Ring 4: Upper crown (3 shots)
+  ...[0, 120, 240].map((yaw) => ({
+    id: `uc_${yaw}`,
+    yaw,
+    pitch: 62,
+    ring: 'upper' as const,
+  })),
+  // Ring 5: Lower crown (3 shots)
+  ...[60, 180, 300].map((yaw) => ({
+    id: `lc_${yaw}`,
+    yaw,
+    pitch: -62,
+    ring: 'lower' as const,
+  })),
+  // Zenith & Nadir poles
+  { id: 'p_top', yaw: 0, pitch: 86, ring: 'pole' as const },
+  { id: 'p_bot', yaw: 0, pitch: -86, ring: 'pole' as const },
 ];
 
-const MIN_SHOTS = 4;
-const HFOV_DEG = 64;
-const ALIGN_THRESHOLD_DEG = 9.5;
-const AUTO_HOLD_MS = 380;
+const MIN_SHOTS = 12;
+const MAJOR_FOV_DEG = 68;
+const ALIGN_THRESHOLD_DEG = 8.5;
+const AUTO_HOLD_MS = 300;
 
 function normalizeYawDeg(deg: number): number {
   return ((deg % 360) + 360) % 360;
@@ -203,6 +217,7 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
   const [shots, setShots] = useState<CapturedShot[]>([]);
   const [pose, setPose] = useState<{ yaw: number; pitch: number }>({ yaw: 0, pitch: 0 });
   const [viewSize, setViewSize] = useState<{ w: number; h: number }>({ w: 400, h: 520 });
+  const [videoSize, setVideoSize] = useState<{ w: number; h: number }>({ w: 1280, h: 720 });
   const [gyroActive, setGyroActive] = useState(false);
   const [needsGyroPermission, setNeedsGyroPermission] = useState(false);
   const [autoCapture, setAutoCapture] = useState(true);
@@ -248,13 +263,23 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
           video: {
             facingMode: { ideal: targetFacing },
             width: { ideal: 1280 },
-            height: { ideal: 720 },
+            height: { ideal: 960 },
           },
           audio: false,
         });
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          const syncVideoDims = () => {
+            if (videoRef.current && videoRef.current.videoWidth > 0) {
+              setVideoSize({
+                w: videoRef.current.videoWidth,
+                h: videoRef.current.videoHeight,
+              });
+            }
+          };
+          videoRef.current.onloadedmetadata = syncVideoDims;
+          videoRef.current.onresize = syncVideoDims;
           await videoRef.current.play().catch(() => undefined);
         }
       } catch {
@@ -539,7 +564,7 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
     window.setTimeout(() => {
       try {
         const frames = shotsRef.current.map((s) => s.frame);
-        const result = stitchSphericalFramesToEquirectangular(frames, HFOV_DEG);
+        const result = stitchSphericalFramesToEquirectangular(frames, MAJOR_FOV_DEG);
         stopStream();
         setPreviewResult(result);
       } catch {
@@ -583,12 +608,25 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
     setPose(next);
   };
 
-  // Project AR target circles into viewfinder pixel space
+  // Project AR target circles into viewfinder pixel space matching object-cover video scale
   const projectedTargets = useMemo(() => {
     const basis = computeCameraBasis(pose.yaw, pose.pitch);
-    const halfTanX = Math.tan((HFOV_DEG * Math.PI) / 360);
-    const aspect = viewSize.h / Math.max(1, viewSize.w);
-    const halfTanY = halfTanX * aspect;
+    const halfTanMajor = Math.tan((MAJOR_FOV_DEG * Math.PI) / 360);
+    const vidHalfTanX =
+      videoSize.w >= videoSize.h
+        ? halfTanMajor
+        : halfTanMajor * (videoSize.w / Math.max(1, videoSize.h));
+    const vidHalfTanY =
+      videoSize.h > videoSize.w
+        ? halfTanMajor
+        : halfTanMajor * (videoSize.h / Math.max(1, videoSize.w));
+
+    const viewAspect = viewSize.w / Math.max(1, viewSize.h);
+    const videoAspect = videoSize.w / Math.max(1, videoSize.h);
+    const halfTanX =
+      viewAspect >= videoAspect ? vidHalfTanX : vidHalfTanY * viewAspect;
+    const halfTanY =
+      viewAspect >= videoAspect ? vidHalfTanX / viewAspect : vidHalfTanY;
 
     return SPHERE_TARGETS.map((tgt) => {
       const v = yawPitchToVec(tgt.yaw, tgt.pitch);
@@ -605,7 +643,15 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
       const distDeg = angularDistanceDeg(pose.yaw, pose.pitch, tgt.yaw, tgt.pitch);
       return { tgt, visible, xPct, yPct, distDeg, captured };
     });
-  }, [pose.yaw, pose.pitch, viewSize.w, viewSize.h, capturedTargetIds]);
+  }, [
+    pose.yaw,
+    pose.pitch,
+    viewSize.w,
+    viewSize.h,
+    videoSize.w,
+    videoSize.h,
+    capturedTargetIds,
+  ]);
 
   // Direction indicator toward nearest uncaptured node when off-center
   const guideDirection = useMemo(() => {
@@ -695,7 +741,9 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
         <div className="min-w-0">
           <h2 className="truncate text-sm font-bold text-white">{t.cameraModalTitle}</h2>
           <p className="text-[11px] text-white/75">
-            {t.cameraShotProgress} {shots.length} / {SPHERE_TARGETS.length}
+            {t.cameraShotProgress} {shots.length}/{SPHERE_TARGETS.length} ·{' '}
+            {t.cameraCoverageLabel}{' '}
+            {Math.min(100, Math.round((capturedTargetIds.size / SPHERE_TARGETS.length) * 100))}%
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

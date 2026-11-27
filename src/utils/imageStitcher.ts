@@ -1,4 +1,4 @@
-const MAX_DATA_URL_LENGTH = 420_000;
+const MAX_DATA_URL_LENGTH = 520_000;
 
 export type ProcessedPanorama = {
   dataUrl: string;
@@ -27,10 +27,11 @@ function encodeCanvasUnderLimit(
   initialMaxWidth = 2048
 ): ProcessedPanorama {
   const attempts: { maxWidth: number; quality: number }[] = [
-    { maxWidth: initialMaxWidth, quality: 0.78 },
-    { maxWidth: Math.min(initialMaxWidth, 1600), quality: 0.68 },
-    { maxWidth: Math.min(initialMaxWidth, 1280), quality: 0.6 },
-    { maxWidth: Math.min(initialMaxWidth, 1024), quality: 0.52 },
+    { maxWidth: initialMaxWidth, quality: 0.8 },
+    { maxWidth: Math.min(initialMaxWidth, 1600), quality: 0.72 },
+    { maxWidth: Math.min(initialMaxWidth, 1400), quality: 0.64 },
+    { maxWidth: Math.min(initialMaxWidth, 1200), quality: 0.56 },
+    { maxWidth: Math.min(initialMaxWidth, 1024), quality: 0.5 },
   ];
 
   let finalDataUrl = '';
@@ -157,20 +158,20 @@ export function stitchCanvasFramesToPanorama(
 }
 
 /**
- * Stitches multi-angle spherical captures (Street View Photo Sphere style)
- * into a true 2:1 equirectangular 360° projection with feather blending
- * and smooth atmospheric/ground pole extrapolation for uncaptured areas.
+ * Stitches dense multi-angle spherical captures (Street View Photo Sphere style)
+ * into a distortion-free 2:1 equirectangular 360° projection, automatically adapting
+ * FOV to portrait or landscape frames and blending seams cleanly.
  */
 export function stitchSphericalFramesToEquirectangular(
   frames: SphericalFrame[],
-  hFovDeg = 64
+  majorFovDeg = 68
 ): ProcessedPanorama {
   if (frames.length === 0) {
     throw new Error('No spherical frames to stitch.');
   }
 
-  const outW = 1200;
-  const outH = 600;
+  const outW = 1600;
+  const outH = 800;
   const totalPixels = outW * outH;
 
   const accumR = new Float32Array(totalPixels);
@@ -194,7 +195,7 @@ export function stitchSphericalFramesToEquirectangular(
     cosLat[py] = Math.cos(lat);
   }
 
-  const halfTanX = Math.tan((hFovDeg * Math.PI) / 360);
+  const halfTanMajor = Math.tan((majorFovDeg * Math.PI) / 360);
 
   for (const frame of frames) {
     const fw = frame.canvas.width;
@@ -203,8 +204,11 @@ export function stitchSphericalFramesToEquirectangular(
     if (!ctx || fw === 0 || fh === 0) continue;
 
     const srcData = ctx.getImageData(0, 0, fw, fh).data;
-    const halfTanY = halfTanX * (fh / fw);
-    const maxHalfAngle = Math.atan(Math.hypot(halfTanX, halfTanY)) + 0.1;
+
+    // Match real smartphone sensor aspect ratio (portrait vs landscape) to avoid distortion
+    const halfTanX = fw >= fh ? halfTanMajor : halfTanMajor * (fw / fh);
+    const halfTanY = fh > fw ? halfTanMajor : halfTanMajor * (fh / fw);
+    const maxHalfAngle = Math.atan(Math.hypot(halfTanX, halfTanY)) + 0.08;
 
     const yaw = (frame.yawDeg * Math.PI) / 180;
     const pitch = (frame.pitchDeg * Math.PI) / 180;
@@ -214,7 +218,6 @@ export function stitchSphericalFramesToEquirectangular(
     const cosY = Math.cos(yaw);
     const sinY = Math.sin(yaw);
 
-    // Orthonormal camera basis in world space (+X East, +Y Up, +Z North)
     const fx = cosP * sinY;
     const fy = sinP;
     const fz = cosP * cosY;
@@ -232,12 +235,29 @@ export function stitchSphericalFramesToEquirectangular(
     const pyMin = Math.max(0, Math.floor((0.5 - latMax / Math.PI) * outH) - 1);
     const pyMax = Math.min(outH - 1, Math.ceil((0.5 - latMin / Math.PI) * outH) + 1);
 
+    // Fast longitude span culling when frame does not wrap over zenith/nadir
+    const nearPole = Math.abs(pitch) + maxHalfAngle >= Math.PI / 2 - 0.14;
+    const minCosLat = Math.max(0.18, Math.cos(Math.max(Math.abs(latMin), Math.abs(latMax))));
+    const halfLonSpan = nearPole
+      ? Math.PI
+      : Math.min(Math.PI, Math.atan(halfTanX / minCosLat) + 0.12);
+
+    const normalizedLonCenter =
+      ((((frame.yawDeg + 180) % 360) + 360) % 360 - 180) * (Math.PI / 180);
+    const pxSpan = nearPole
+      ? outW
+      : Math.min(outW, Math.ceil((halfLonSpan / Math.PI) * outW) + 4);
+    const pxCenter = Math.round((normalizedLonCenter / (Math.PI * 2) + 0.5) * outW);
+    const pxStart = nearPole ? 0 : pxCenter - Math.ceil(pxSpan / 2);
+    const pxEnd = nearPole ? outW - 1 : pxCenter + Math.ceil(pxSpan / 2);
+
     for (let py = pyMin; py <= pyMax; py++) {
       const cLat = cosLat[py];
       const sLat = sinLat[py];
       const rowOffset = py * outW;
 
-      for (let px = 0; px < outW; px++) {
+      for (let rawPx = pxStart; rawPx <= pxEnd; rawPx++) {
+        const px = ((rawPx % outW) + outW) % outW;
         const vx = cLat * sinLon[px];
         const vy = sLat;
         const vz = cLat * cosLon[px];
@@ -291,7 +311,7 @@ export function stitchSphericalFramesToEquirectangular(
 
         const edgeX = Math.max(0, 1 - Math.abs(uNorm));
         const edgeY = Math.max(0, 1 - Math.abs(vNorm));
-        const weight = Math.pow(edgeX * edgeY, 1.35) + 0.002;
+        const weight = Math.pow(edgeX * edgeY, 1.8) + 0.001;
 
         const outIdx = rowOffset + px;
         accumR[outIdx] += r * weight;
@@ -302,7 +322,6 @@ export function stitchSphericalFramesToEquirectangular(
     }
   }
 
-  // Compute global sky / ground averages for smooth uncaptured pole infill
   let skyR = 135;
   let skyG = 175;
   let skyB = 215;
@@ -363,7 +382,7 @@ export function stitchSphericalFramesToEquirectangular(
     gndB = gndSumB / gndSamples;
   }
 
-  // Fill pixels, smoothly extrapolating uncaptured vertical bands
+  // Fill pixels and softly interpolate any remaining uncaptured holes
   for (let px = 0; px < outW; px++) {
     let firstValidY = -1;
     let lastValidY = -1;
@@ -410,12 +429,32 @@ export function stitchSphericalFramesToEquirectangular(
         outPixels[p4 + 2] = Math.round(eb * (1 - blend) + gndB * blend);
         outPixels[p4 + 3] = 255;
       } else {
-        // Horizontal or internal gap fallback: blend between sky & ground vertically
-        const vt = py / (outH - 1);
-        outPixels[p4] = Math.round(skyR * (1 - vt) + gndR * vt);
-        outPixels[p4 + 1] = Math.round(skyG * (1 - vt) + gndG * vt);
-        outPixels[p4 + 2] = Math.round(skyB * (1 - vt) + gndB * vt);
-        outPixels[p4 + 3] = 255;
+        // Internal gap between neighboring columns: search nearest left/right captured pixel on this row
+        let leftX = -1;
+        let rightX = -1;
+        for (let step = 1; step <= 80; step++) {
+          const lx = (px - step + outW) % outW;
+          const rx = (px + step) % outW;
+          if (leftX === -1 && accumW[py * outW + lx] > 0) leftX = lx;
+          if (rightX === -1 && accumW[py * outW + rx] > 0) rightX = rx;
+          if (leftX !== -1 && rightX !== -1) break;
+        }
+        if (leftX !== -1 && rightX !== -1) {
+          const li = py * outW + leftX;
+          const ri = py * outW + rightX;
+          const lw = accumW[li];
+          const rw = accumW[ri];
+          outPixels[p4] = Math.round((accumR[li] / lw + accumR[ri] / rw) * 0.5);
+          outPixels[p4 + 1] = Math.round((accumG[li] / lw + accumG[ri] / rw) * 0.5);
+          outPixels[p4 + 2] = Math.round((accumB[li] / lw + accumB[ri] / rw) * 0.5);
+          outPixels[p4 + 3] = 255;
+        } else {
+          const vt = py / (outH - 1);
+          outPixels[p4] = Math.round(skyR * (1 - vt) + gndR * vt);
+          outPixels[p4 + 1] = Math.round(skyG * (1 - vt) + gndG * vt);
+          outPixels[p4 + 2] = Math.round(skyB * (1 - vt) + gndB * vt);
+          outPixels[p4 + 3] = 255;
+        }
       }
     }
   }
