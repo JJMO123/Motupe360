@@ -14,6 +14,7 @@ export type VisitScreen = 'welcome' | 'explore' | 'map' | 'about' | 'gallery' | 
 const VISITOR_ID_KEY = 'motupe360_visitor_id';
 const PROFILE_SYNC_SESSION_KEY = 'motupe360_profile_synced';
 const trackedSessionViews = new Set<string>();
+const inFlightProfileSync = new Map<string, Promise<void>>();
 
 export function getOrCreateVisitorId(): string {
   try {
@@ -58,49 +59,73 @@ export async function syncAuthenticatedUserProfile(
   lastPlaceId = ''
 ): Promise<void> {
   if (!user.emailVerified || !user.email) return;
-  const userPath = `users/${user.uid}`;
-  const userRef = doc(db, 'users', user.uid);
-  const deviceType = detectDeviceType();
 
-  try {
-    const snap = await getDoc(userRef);
+  const existingPromise = inFlightProfileSync.get(user.uid);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const runSync = async () => {
+    const userPath = `users/${user.uid}`;
+    const userRef = doc(db, 'users', user.uid);
+    const deviceType = detectDeviceType();
+
+    let snap;
+    try {
+      snap = await getDoc(userRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, userPath);
+    }
+
     const alreadySyncedThisSession =
       window.sessionStorage.getItem(PROFILE_SYNC_SESSION_KEY) === user.uid;
 
     if (!snap.exists()) {
-      await setDoc(userRef, {
-        uid: user.uid,
-        displayName: (user.displayName || user.email.split('@')[0] || 'Visitante').slice(0, 100),
-        email: user.email.slice(0, 150),
-        photoURL: (user.photoURL || '').slice(0, 500),
-        role: 'visitor',
-        visitCount: 1,
-        lastPlaceId: lastPlaceId.slice(0, 80),
-        deviceType,
-        lang,
-        createdAt: serverTimestamp(),
-        lastSeenAt: serverTimestamp(),
-      });
-      window.sessionStorage.setItem(PROFILE_SYNC_SESSION_KEY, user.uid);
+      try {
+        await setDoc(userRef, {
+          uid: user.uid,
+          displayName: (user.displayName || user.email!.split('@')[0] || 'Visitante').slice(0, 100),
+          email: user.email!.slice(0, 150),
+          photoURL: (user.photoURL || '').slice(0, 500),
+          role: 'visitor',
+          visitCount: 1,
+          lastPlaceId: lastPlaceId.slice(0, 80),
+          deviceType,
+          lang,
+          createdAt: serverTimestamp(),
+          lastSeenAt: serverTimestamp(),
+        });
+        window.sessionStorage.setItem(PROFILE_SYNC_SESSION_KEY, user.uid);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, userPath);
+      }
     } else {
       const currentCount =
         typeof snap.data()?.visitCount === 'number' ? snap.data().visitCount : 1;
       const nextCount = alreadySyncedThisSession ? currentCount : currentCount + 1;
-      await updateDoc(userRef, {
-        displayName: (user.displayName || user.email.split('@')[0] || 'Visitante').slice(0, 100),
-        email: user.email.slice(0, 150),
-        photoURL: (user.photoURL || '').slice(0, 500),
-        visitCount: nextCount,
-        lastPlaceId: (lastPlaceId || snap.data()?.lastPlaceId || '').slice(0, 80),
-        deviceType,
-        lang,
-        lastSeenAt: serverTimestamp(),
-      });
-      window.sessionStorage.setItem(PROFILE_SYNC_SESSION_KEY, user.uid);
+      try {
+        await updateDoc(userRef, {
+          displayName: (user.displayName || user.email!.split('@')[0] || 'Visitante').slice(0, 100),
+          email: user.email!.slice(0, 150),
+          photoURL: (user.photoURL || '').slice(0, 500),
+          visitCount: nextCount,
+          lastPlaceId: (lastPlaceId || snap.data()?.lastPlaceId || '').slice(0, 80),
+          deviceType,
+          lang,
+          lastSeenAt: serverTimestamp(),
+        });
+        window.sessionStorage.setItem(PROFILE_SYNC_SESSION_KEY, user.uid);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, userPath);
+      }
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, userPath);
-  }
+  };
+
+  const promise = runSync().finally(() => {
+    inFlightProfileSync.delete(user.uid);
+  });
+  inFlightProfileSync.set(user.uid, promise);
+  return promise;
 }
 
 export async function trackVisit(params: {
@@ -136,19 +161,9 @@ export async function trackVisit(params: {
     });
 
     if (user && user.emailVerified && placeId) {
-      const userRef = doc(db, 'users', user.uid);
-      const snap = await getDoc(userRef);
-      if (snap.exists()) {
-        await updateDoc(userRef, {
-          lastPlaceId: placeId.slice(0, 80),
-          deviceType,
-          lang,
-          lastSeenAt: serverTimestamp(),
-        });
-      }
+      await syncAuthenticatedUserProfile(user, lang, placeId);
     }
   } catch (error) {
-    // Non-blocking for browsing, but log structured context if permissions fail
     console.warn('Visit tracking skipped:', error);
   }
 }

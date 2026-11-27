@@ -4,7 +4,14 @@ import {
   signOut,
   User,
 } from 'firebase/auth';
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ADMIN_EMAIL, auth, googleProvider } from '../firebase';
 import { Language } from '../i18n/translations';
 import { syncAuthenticatedUserProfile } from '../utils/analytics';
@@ -70,19 +77,24 @@ export const AuthProvider: React.FC<{
   const [authReady, setAuthReady] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const langRef = useRef<Language>(lang);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
       if (nextUser && nextUser.emailVerified) {
-        void syncAuthenticatedUserProfile(nextUser, lang).catch((err) => {
+        void syncAuthenticatedUserProfile(nextUser, langRef.current).catch((err) => {
           console.warn('Could not sync user profile:', err);
         });
       }
     });
     return () => unsubscribe();
-  }, [lang]);
+  }, []);
 
   const clearAuthError = useCallback(() => {
     setAuthError(null);
@@ -92,17 +104,12 @@ export const AuthProvider: React.FC<{
     setIsSigningIn(true);
     setAuthError(null);
     try {
-      auth.languageCode = lang;
+      auth.languageCode = langRef.current;
       const result = await signInWithPopup(auth, googleProvider);
-      if (result.user && result.user.emailVerified) {
-        void syncAuthenticatedUserProfile(result.user, lang).catch((err) => {
-          console.warn('Could not sync user profile:', err);
-        });
-      }
       return result.user;
     } catch (error) {
       console.error('Firebase Google Sign-In error:', error);
-      const formatted = formatGoogleAuthError(error, lang);
+      const formatted = formatGoogleAuthError(error, langRef.current);
       if (formatted) {
         setAuthError(formatted);
       }
@@ -110,7 +117,7 @@ export const AuthProvider: React.FC<{
     } finally {
       setIsSigningIn(false);
     }
-  }, [lang]);
+  }, []);
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
