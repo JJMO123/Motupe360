@@ -32,6 +32,7 @@ type PanoramaViewerProps = {
   isFullscreen: boolean;
   hotspots?: PlaceHotspot[];
   lang: Language;
+  externalAutoRotate?: boolean;
 };
 
 export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
@@ -40,6 +41,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   isFullscreen,
   hotspots = [],
   lang,
+  externalAutoRotate = false,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PannellumViewerInstance | null>(null);
@@ -67,9 +69,9 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
   useEffect(() => {
     setActiveHotspot(null);
-    setIsAutoRotating(false);
+    setIsAutoRotating(externalAutoRotate);
     setIsGyroActive(false);
-  }, [imageUrl]);
+  }, [imageUrl, externalAutoRotate]);
 
   useEffect(() => {
     if (!controlNotice) return;
@@ -122,6 +124,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           showZoomCtrl: false,
           compass: false,
           hotSpots: pannellumHotSpots,
+          ...(externalAutoRotate ? { autoRotate: -3 } : {}),
         });
         viewerRef.current = instance;
         try {
@@ -159,7 +162,23 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         viewerRef.current = null;
       }
     };
-  }, [imageUrl, hotspots, lang]);
+  }, [imageUrl, hotspots, lang, externalAutoRotate]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || isLoading) return;
+    try {
+      if (externalAutoRotate) {
+        viewer.startAutoRotate(-3);
+        setIsAutoRotating(true);
+      } else {
+        viewer.stopAutoRotate();
+        setIsAutoRotating(false);
+      }
+    } catch {
+      // ignore autorotate error
+    }
+  }, [externalAutoRotate, isLoading]);
 
   useEffect(() => {
     const handleResize = () => {

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { getInitialLanguage, Language, saveLanguage } from './i18n/translations';
+import { QRCodeModal } from './components/QRCodeModal';
+import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
+import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
 import { ExploreScreen } from './screens/ExploreScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { MapScreen } from './screens/MapScreen';
@@ -25,6 +27,9 @@ function parseHashRoute(): AppRoute {
   if (hash === '/map') {
     return { screen: 'tabs', tab: 'map' };
   }
+  if (hash === '/about') {
+    return { screen: 'tabs', tab: 'about' };
+  }
   if (hash === '/gallery') {
     return { screen: 'tabs', tab: 'gallery' };
   }
@@ -37,6 +42,10 @@ function parseHashRoute(): AppRoute {
 export function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
+  const [showAppQRModal, setShowAppQRModal] = useState(false);
+  const [isTourActive, setIsTourActive] = useState(false);
+
+  const t = uiText[lang];
 
   useEffect(() => {
     const onHashChange = () => {
@@ -53,6 +62,7 @@ export function App() {
   }, []);
 
   const navigateToTab = useCallback((tab: TabKey) => {
+    setIsTourActive(false);
     window.location.hash = `/${tab}`;
     setRoute({ screen: 'tabs', tab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -69,6 +79,7 @@ export function App() {
       {route.screen === 'welcome' && (
         <WelcomeScreen
           onEnterGallery={() => navigateToTab('explore')}
+          onOpenAbout={() => navigateToTab('about')}
           lang={lang}
           onChangeLang={handleChangeLang}
         />
@@ -81,6 +92,8 @@ export function App() {
           onSelectPlace={(id) => navigateToPlace(id, route.returnTab)}
           lang={lang}
           onChangeLang={handleChangeLang}
+          isTourActive={isTourActive}
+          onSetTourActive={setIsTourActive}
         />
       )}
 
@@ -134,6 +147,13 @@ export function App() {
               lang={lang}
             />
           )}
+          {route.tab === 'about' && (
+            <AboutMotupeScreen
+              onExplore={() => navigateToTab('explore')}
+              onOpenAppQR={() => setShowAppQRModal(true)}
+              lang={lang}
+            />
+          )}
           {route.tab === 'gallery' && (
             <GalleryScreen
               onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')}
@@ -147,6 +167,14 @@ export function App() {
           />
         </div>
       )}
+
+      <QRCodeModal
+        isOpen={showAppQRModal}
+        onClose={() => setShowAppQRModal(false)}
+        url={`${window.location.origin}/`}
+        label={t.qrAppLabel}
+        lang={lang}
+      />
 
       <OfflineIndicator lang={lang} />
     </>

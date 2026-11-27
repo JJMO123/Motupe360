@@ -7,6 +7,7 @@ export type SavedPlaceItem = {
 };
 
 const SAVED_PLACES_KEY = 'saved_places';
+const VISITED_PLACES_KEY = 'visited_places';
 const NOTE_KEY_PREFIX = '@MyNote:place_';
 
 export function getSavedPlaces(): SavedPlaceItem[] {
@@ -45,6 +46,29 @@ export function removeSavedPlace(id: string): SavedPlaceItem[] {
   const next = getSavedPlaces().filter((item) => item.id !== id);
   window.localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(next));
   return next;
+}
+
+export function getVisitedPlaceIds(): string[] {
+  try {
+    const raw = window.localStorage.getItem(VISITED_PLACES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isPlaceVisited(id: string): boolean {
+  return getVisitedPlaceIds().includes(id);
+}
+
+export function toggleVisitedPlace(id: string): boolean {
+  const current = getVisitedPlaceIds();
+  const exists = current.includes(id);
+  const next = exists ? current.filter((item) => item !== id) : [...current, id];
+  window.localStorage.setItem(VISITED_PLACES_KEY, JSON.stringify(next));
+  return !exists;
 }
 
 export function getPlaceNote(placeId: string): string {

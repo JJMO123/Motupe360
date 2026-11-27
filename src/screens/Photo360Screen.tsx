@@ -1,4 +1,5 @@
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -9,22 +10,28 @@ import {
   Minimize2,
   MoreVertical,
   Navigation,
+  Pause,
+  Play,
+  QrCode,
   Share2,
   Square,
   Sun,
   Volume2,
   X,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LocationMap } from '../components/LocationMap';
 import { PanoramaViewer } from '../components/PanoramaViewer';
+import { QRCodeModal } from '../components/QRCodeModal';
 import { getCoordinates, getPlaceText, places } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
 import {
   getPlaceNote,
   isPlaceSaved,
+  isPlaceVisited,
   savePlaceNote,
   toggleSavedPlace,
+  toggleVisitedPlace,
 } from '../utils/storage';
 
 type Photo360ScreenProps = {
@@ -33,7 +40,11 @@ type Photo360ScreenProps = {
   onSelectPlace: (placeId: string) => void;
   lang: Language;
   onChangeLang: (lang: Language) => void;
+  isTourActive: boolean;
+  onSetTourActive: (active: boolean) => void;
 };
+
+const TOUR_SECONDS_PER_STOP = 18;
 
 export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   placeId,
@@ -41,6 +52,8 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   onSelectPlace,
   lang,
   onChangeLang,
+  isTourActive,
+  onSetTourActive,
 }) => {
   const placeIndex = useMemo(() => places.findIndex((p) => p.id === placeId), [placeId]);
   const place = placeIndex >= 0 ? places[placeIndex] : undefined;
@@ -56,27 +69,52 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   );
 
   const [isSaved, setIsSaved] = useState(false);
+  const [isVisited, setIsVisited] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [note, setNote] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showInfoMenu, setShowInfoMenu] = useState(false);
+  const [showQRModal, setShowQRModal] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [tourSecondsLeft, setTourSecondsLeft] = useState(TOUR_SECONDS_PER_STOP);
 
   const t = uiText[lang];
   const speechSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window;
 
+  const speakPlace = useCallback(
+    (targetName: string, targetDesc: string) => {
+      if (!speechSupported) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(`${targetName}. ${targetDesc}`);
+      utterance.lang = lang === 'en' ? 'en-US' : 'es-PE';
+      utterance.rate = 0.96;
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      setIsSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    },
+    [lang, speechSupported]
+  );
+
   useEffect(() => {
     if (!place) return;
     setIsSaved(isPlaceSaved(place.id));
+    setIsVisited(isPlaceVisited(place.id));
     setNote(getPlaceNote(place.id));
-    setIsFullscreen(false);
     setShowInfoMenu(false);
+    setTourSecondsLeft(TOUR_SECONDS_PER_STOP);
+
     if (speechSupported) {
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
     }
-  }, [place, speechSupported]);
+
+    if (isTourActive) {
+      const text = getPlaceText(place, lang);
+      speakPlace(text.name, text.descriptionLong);
+    }
+  }, [place, isTourActive, lang, speechSupported, speakPlace]);
 
   useEffect(() => {
     return () => {
@@ -85,6 +123,20 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       }
     };
   }, [speechSupported]);
+
+  useEffect(() => {
+    if (!isTourActive || !nextPlace) return;
+    const interval = window.setInterval(() => {
+      setTourSecondsLeft((prev) => {
+        if (prev <= 1) {
+          onSelectPlace(nextPlace.id);
+          return TOUR_SECONDS_PER_STOP;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [isTourActive, nextPlace, onSelectPlace]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -102,7 +154,10 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
         <p className="text-base">{t.placeNotFound}</p>
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            onSetTourActive(false);
+            onBack();
+          }}
           className="mt-4 rounded-full bg-[#ef8606] px-6 py-2.5 text-sm font-bold text-white cursor-pointer"
         >
           {t.back}
@@ -112,6 +167,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   }
 
   const localized = getPlaceText(place, lang);
+  const directUrl = `${window.location.origin}/#/place/${encodeURIComponent(place.id)}`;
 
   const handleSaveFavorite = () => {
     const savedNow = toggleSavedPlace({
@@ -123,8 +179,13 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     showToast(savedNow ? t.toastSaved : t.toastRemoved);
   };
 
+  const handleToggleVisited = () => {
+    const visitedNow = toggleVisitedPlace(place.id);
+    setIsVisited(visitedNow);
+    showToast(visitedNow ? t.toastVisitedAdded : t.toastVisitedRemoved);
+  };
+
   const handleShare = async () => {
-    const directUrl = `${window.location.origin}/#/place/${encodeURIComponent(place.id)}`;
     const shareText = `${t.shareMessagePrefix}: ${localized.name}!`;
     if (navigator.share) {
       try {
@@ -153,17 +214,20 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       setIsSpeaking(false);
       return;
     }
+    speakPlace(localized.name, localized.descriptionLong);
+  };
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(
-      `${localized.name}. ${localized.descriptionLong}`
-    );
-    utterance.lang = lang === 'en' ? 'en-US' : 'es-PE';
-    utterance.rate = 0.96;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+  const handleToggleTour = () => {
+    if (isTourActive) {
+      onSetTourActive(false);
+      if (speechSupported) {
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
+      }
+    } else {
+      setTourSecondsLeft(TOUR_SECONDS_PER_STOP);
+      onSetTourActive(true);
+    }
   };
 
   const handleSaveNote = () => {
@@ -189,22 +253,38 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           isFullscreen={isFullscreen}
           hotspots={place.hotspots}
           lang={lang}
+          externalAutoRotate={isTourActive}
         />
 
         {/* Floating Top Overlay Header */}
-        <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between">
+        <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
           <div className="pointer-events-auto flex items-center rounded-full bg-black/50 py-1 pl-1 pr-3 backdrop-blur-xs">
             <img
               src="/assets/logo_junior_mattos.png"
               alt={place.author || 'JUNIOR MATTOS'}
               className="mr-2 h-8 w-8 rounded-full object-cover"
             />
-            <span className="text-sm font-bold text-white">
+            <span className="text-xs font-bold text-white sm:text-sm">
               {place.author || 'JUNIOR MATTOS'}
             </span>
           </div>
 
-          <div className="pointer-events-auto relative flex items-center gap-2">
+          <div className="pointer-events-auto relative flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleToggleTour}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs transition-colors cursor-pointer ${
+                isTourActive
+                  ? 'bg-[#ef8606] hover:bg-[#d97704]'
+                  : 'bg-black/50 hover:bg-black/70'
+              }`}
+            >
+              {isTourActive ? <Pause size={14} /> : <Play size={14} />}
+              <span className="hidden sm:inline">
+                {isTourActive ? t.tourStop : t.tourStart}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => onChangeLang(lang === 'es' ? 'en' : 'es')}
@@ -217,22 +297,25 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               type="button"
               onClick={() => setShowInfoMenu((prev) => !prev)}
               aria-label="Más opciones"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-xs transition-colors hover:bg-black/70 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-xs transition-colors hover:bg-black/70 cursor-pointer"
             >
-              <MoreVertical size={22} />
+              <MoreVertical size={20} />
             </button>
 
             <button
               type="button"
-              onClick={onBack}
+              onClick={() => {
+                onSetTourActive(false);
+                onBack();
+              }}
               aria-label={t.back}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-xs transition-colors hover:bg-black/70 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-xs transition-colors hover:bg-black/70 cursor-pointer"
             >
-              <X size={22} />
+              <X size={20} />
             </button>
 
             {showInfoMenu && (
-              <div className="absolute top-12 right-0 w-52 rounded-xl bg-white p-2 text-sm text-[#1d1d1d] shadow-lg">
+              <div className="absolute top-11 right-0 w-52 rounded-xl bg-white p-2 text-sm text-[#1d1d1d] shadow-lg">
                 <button
                   type="button"
                   onClick={() => {
@@ -255,10 +338,38 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                   <Share2 size={16} className="text-[#ef8606]" />
                   <span>{t.menuShare}</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowInfoMenu(false);
+                    setShowQRModal(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-neutral-100 cursor-pointer"
+                >
+                  <QrCode size={16} className="text-[#ef8606]" />
+                  <span>{t.menuQR}</span>
+                </button>
               </div>
             )}
           </div>
         </div>
+
+        {/* Active Guided Tour Banner */}
+        {isTourActive && nextPlace && (
+          <div className="absolute top-16 left-4 z-20 flex items-center gap-2 rounded-full bg-[#231a0f]/85 px-3.5 py-1.5 text-xs text-white shadow-md backdrop-blur-xs">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#ef8606]" />
+            <span>
+              {t.tourActiveBanner} <strong>{tourSecondsLeft}s</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectPlace(nextPlace.id)}
+              className="ml-1 rounded-full bg-[#ef8606] px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-[#d97704] cursor-pointer"
+            >
+              {t.tourNextNow}
+            </button>
+          </div>
+        )}
 
         {/* Fullscreen Bottom Overlay vs Normal Fullscreen Toggle */}
         {isFullscreen ? (
@@ -323,19 +434,38 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               {localized.name}
             </h1>
 
-            <div className="flex items-center justify-around">
+            <div className="grid grid-cols-4 gap-1 sm:flex sm:items-center sm:justify-around">
               <button
                 type="button"
                 onClick={handleSaveFavorite}
-                className="flex flex-col items-center gap-2 rounded-lg px-3 py-1 transition-colors hover:bg-neutral-50 cursor-pointer"
+                className="flex flex-col items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-neutral-50 cursor-pointer"
               >
                 <Heart
-                  size={26}
+                  size={24}
                   color="#ef8606"
                   fill={isSaved ? '#ef8606' : 'none'}
                 />
-                <span className="text-xs font-semibold text-black sm:text-sm">
+                <span className="text-xs font-semibold text-black">
                   {isSaved ? t.saved : t.save}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleVisited}
+                className="flex flex-col items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-neutral-50 cursor-pointer"
+              >
+                <CheckCircle2
+                  size={24}
+                  color={isVisited ? '#059669' : '#ef8606'}
+                  fill={isVisited ? '#d1fae5' : 'none'}
+                />
+                <span
+                  className={`text-xs font-semibold ${
+                    isVisited ? 'text-emerald-700' : 'text-black'
+                  }`}
+                >
+                  {isVisited ? t.markedVisited : t.markVisited}
                 </span>
               </button>
 
@@ -343,14 +473,14 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                 <button
                   type="button"
                   onClick={handleToggleAudioGuide}
-                  className="flex flex-col items-center gap-2 rounded-lg px-3 py-1 transition-colors hover:bg-neutral-50 cursor-pointer"
+                  className="flex flex-col items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-neutral-50 cursor-pointer"
                 >
                   {isSpeaking ? (
-                    <Square size={26} color="#ef8606" fill="#ef8606" />
+                    <Square size={24} color="#ef8606" fill="#ef8606" />
                   ) : (
-                    <Volume2 size={26} color="#ef8606" />
+                    <Volume2 size={24} color="#ef8606" />
                   )}
-                  <span className="text-xs font-semibold text-black sm:text-sm">
+                  <span className="text-xs font-semibold text-black">
                     {isSpeaking ? t.stopGuide : t.listenGuide}
                   </span>
                 </button>
@@ -358,13 +488,20 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
               <button
                 type="button"
-                onClick={() => void handleShare()}
-                className="flex flex-col items-center gap-2 rounded-lg px-3 py-1 transition-colors hover:bg-neutral-50 cursor-pointer"
+                onClick={() => setShowQRModal(true)}
+                className="flex flex-col items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-neutral-50 cursor-pointer"
               >
-                <Share2 size={26} color="#ef8606" />
-                <span className="text-xs font-semibold text-black sm:text-sm">
-                  {t.share}
-                </span>
+                <QrCode size={24} color="#ef8606" />
+                <span className="text-xs font-semibold text-black">QR</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleShare()}
+                className="col-span-4 mt-2 flex items-center justify-center gap-2 rounded-full border border-[#eeeeee] py-2 text-xs font-semibold text-black transition-colors hover:bg-neutral-50 sm:col-span-1 sm:mt-0 sm:flex-col sm:gap-1.5 sm:border-0 sm:px-2 sm:py-1 cursor-pointer"
+              >
+                <Share2 size={20} color="#ef8606" />
+                <span>{t.share}</span>
               </button>
             </div>
           </div>
@@ -451,6 +588,14 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           </div>
         </div>
       )}
+
+      <QRCodeModal
+        isOpen={showQRModal}
+        onClose={() => setShowQRModal(false)}
+        url={directUrl}
+        label={localized.name}
+        lang={lang}
+      />
 
       {/* Non-intrusive toast feedback */}
       {toastMessage && (

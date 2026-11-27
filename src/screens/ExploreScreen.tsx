@@ -1,4 +1,4 @@
-import { Clock, Route, Search, X } from 'lucide-react';
+import { CheckCircle2, Clock, Route, Search, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import {
   getPlaceText,
@@ -8,6 +8,7 @@ import {
   suggestedRoutes,
 } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
+import { getVisitedPlaceIds } from '../utils/storage';
 
 type ExploreScreenProps = {
   onSelectPlace: (place: Place) => void;
@@ -20,6 +21,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const visitedIds = useMemo(() => getVisitedPlaceIds(), []);
   const t = uiText[lang];
 
   const categories: { key: CategoryFilter; label: string }[] = [
@@ -65,9 +67,29 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
     });
   }, [selectedCategory, activeRoute, searchQuery, lang]);
 
+  const visitedCount = visitedIds.length;
+  const progressPercent = Math.round((visitedCount / places.length) * 100);
+
   return (
     <div className="min-h-screen bg-[#faf9f8] px-4 pt-2 pb-24">
       <div className="mx-auto max-w-2xl">
+        {/* Travel Progress Bar */}
+        <div className="mb-3 rounded-xl border border-[#ece8e1] bg-white px-3.5 py-2.5 shadow-2xs">
+          <div className="flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1.5 font-bold text-[#231a0f]">
+              <CheckCircle2 size={15} className="text-emerald-600" />
+              {visitedCount} / {places.length} {t.visitedProgress}
+            </span>
+            <span className="font-bold text-[#ef8606]">{progressPercent}%</span>
+          </div>
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#f0ece6]">
+            <div
+              className="h-full rounded-full bg-[#ef8606] transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+
         {/* Search Input */}
         <div className="relative mb-3">
           <Search
@@ -117,9 +139,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                 <button
                   key={route.id}
                   type="button"
-                  onClick={() =>
-                    setSelectedRouteId(isSelected ? null : route.id)
-                  }
+                  onClick={() => setSelectedRouteId(isSelected ? null : route.id)}
                   className={`flex shrink-0 flex-col items-start rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#231a0f] text-white'
@@ -173,6 +193,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           <div className="grid grid-cols-1 gap-4">
             {filteredPlaces.map((item, idx) => {
               const localized = getPlaceText(item, lang);
+              const isVisited = visitedIds.includes(item.id);
               return (
                 <button
                   key={item.id}
@@ -185,6 +206,14 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                       {t.routeStep} {idx + 1}
                     </span>
                   )}
+
+                  {isVisited && (
+                    <span className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs">
+                      <CheckCircle2 size={13} />
+                      {t.visitedBadge}
+                    </span>
+                  )}
+
                   <img
                     src={item.thumbnail}
                     alt={localized.name}

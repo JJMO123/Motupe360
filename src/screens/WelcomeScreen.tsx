@@ -1,16 +1,18 @@
-import { Images } from 'lucide-react';
+import { Images, Info } from 'lucide-react';
 import React from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { Language, uiText } from '../i18n/translations';
 
 type WelcomeScreenProps = {
   onEnterGallery: () => void;
+  onOpenAbout: () => void;
   lang: Language;
   onChangeLang: (lang: Language) => void;
 };
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onEnterGallery,
+  onOpenAbout,
   lang,
   onChangeLang,
 }) => {
@@ -18,25 +20,37 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center bg-white px-4 py-8">
-      <div className="absolute top-4 right-4 flex items-center rounded-full border border-[#e5e5e5] bg-[#faf9f8] p-0.5 text-xs font-bold">
+      <div className="absolute top-4 right-4 flex items-center gap-2">
         <button
           type="button"
-          onClick={() => onChangeLang('es')}
-          className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
-            lang === 'es' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
-          }`}
+          onClick={onOpenAbout}
+          aria-label={t.aboutButton}
+          className="flex items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-[#faf9f8] px-3 py-1 text-xs font-bold text-[#555555] hover:bg-neutral-100 cursor-pointer"
         >
-          ES
+          <Info size={14} className="text-[#ef8606]" />
+          <span>{t.aboutButton}</span>
         </button>
-        <button
-          type="button"
-          onClick={() => onChangeLang('en')}
-          className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
-            lang === 'en' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
-          }`}
-        >
-          EN
-        </button>
+
+        <div className="flex items-center rounded-full border border-[#e5e5e5] bg-[#faf9f8] p-0.5 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => onChangeLang('es')}
+            className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
+              lang === 'es' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
+            }`}
+          >
+            ES
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeLang('en')}
+            className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
+              lang === 'en' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
+            }`}
+          >
+            EN
+          </button>
+        </div>
       </div>
 
       <div className="flex w-full max-w-md flex-col items-center">

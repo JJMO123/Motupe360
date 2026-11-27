@@ -1,8 +1,8 @@
-import { Bookmark, Compass, Map as MapIcon } from 'lucide-react';
+import { Bookmark, Compass, Info, Map as MapIcon } from 'lucide-react';
 import React from 'react';
 import { Language, uiText } from '../i18n/translations';
 
-export type TabKey = 'explore' | 'map' | 'gallery';
+export type TabKey = 'explore' | 'map' | 'about' | 'gallery';
 
 type BottomTabBarProps = {
   activeTab: TabKey;
@@ -30,12 +30,12 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         }`}
       >
         <Compass
-          size={24}
+          size={23}
           className={`transition-transform duration-150 ${
             activeTab === 'explore' ? 'scale-115' : 'scale-100'
           }`}
         />
-        <span className="text-xs font-semibold">{t.tabExplore}</span>
+        <span className="text-[11px] font-semibold">{t.tabExplore}</span>
       </button>
 
       <button
@@ -46,12 +46,28 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         }`}
       >
         <MapIcon
-          size={24}
+          size={23}
           className={`transition-transform duration-150 ${
             activeTab === 'map' ? 'scale-115' : 'scale-100'
           }`}
         />
-        <span className="text-xs font-semibold">{t.tabMap}</span>
+        <span className="text-[11px] font-semibold">{t.tabMap}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onSelectTab('about')}
+        className={`flex flex-1 flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+          activeTab === 'about' ? 'text-[#ef8606]' : 'text-[#9e9e9e]'
+        }`}
+      >
+        <Info
+          size={23}
+          className={`transition-transform duration-150 ${
+            activeTab === 'about' ? 'scale-115' : 'scale-100'
+          }`}
+        />
+        <span className="text-[11px] font-semibold">{t.tabAbout}</span>
       </button>
 
       <button
@@ -62,12 +78,12 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         }`}
       >
         <Bookmark
-          size={24}
+          size={23}
           className={`transition-transform duration-150 ${
             activeTab === 'gallery' ? 'scale-115' : 'scale-100'
           }`}
         />
-        <span className="text-xs font-semibold">{t.tabSaved}</span>
+        <span className="text-[11px] font-semibold">{t.tabSaved}</span>
       </button>
     </nav>
   );
