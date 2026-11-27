@@ -1,14 +1,22 @@
 import { Bookmark, Compass } from 'lucide-react';
 import React from 'react';
+import { Language, uiText } from '../i18n/translations';
 
 export type TabKey = 'explore' | 'gallery';
 
 type BottomTabBarProps = {
   activeTab: TabKey;
   onSelectTab: (tab: TabKey) => void;
+  lang: Language;
 };
 
-export const BottomTabBar: React.FC<BottomTabBarProps> = ({ activeTab, onSelectTab }) => {
+export const BottomTabBar: React.FC<BottomTabBarProps> = ({
+  activeTab,
+  onSelectTab,
+  lang,
+}) => {
+  const t = uiText[lang];
+
   return (
     <nav
       aria-label="Navegación principal"
@@ -27,7 +35,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ activeTab, onSelectT
             activeTab === 'explore' ? 'scale-115' : 'scale-100'
           }`}
         />
-        <span className="text-xs font-semibold">Explorar</span>
+        <span className="text-xs font-semibold">{t.tabExplore}</span>
       </button>
 
       <button
@@ -43,7 +51,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ activeTab, onSelectT
             activeTab === 'gallery' ? 'scale-115' : 'scale-100'
           }`}
         />
-        <span className="text-xs font-semibold">Guardados</span>
+        <span className="text-xs font-semibold">{t.tabSaved}</span>
       </button>
     </nav>
   );

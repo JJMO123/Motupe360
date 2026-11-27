@@ -1,14 +1,20 @@
 import { Download, Share, Smartphone, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { Language, uiText } from '../i18n/translations';
 
 type PWAInstallButtonProps = {
   variant?: 'full' | 'compact';
+  lang?: Language;
 };
 
-export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'compact' }) => {
+export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
+  variant = 'compact',
+  lang = 'es',
+}) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const t = uiText[lang];
 
   if (isInstalled) {
     return null;
@@ -26,7 +32,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
         }
       >
         <Download size={variant === 'full' ? 20 : 15} />
-        <span>Instalar App</span>
+        <span>{t.installApp}</span>
       </button>
     );
   }
@@ -44,16 +50,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
           }
         >
           <Smartphone size={variant === 'full' ? 20 : 15} />
-          <span>Instalar en iPhone</span>
+          <span>{t.installIOS}</span>
         </button>
 
         {showGuideModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-[#231a0f]">
-                  Instalar Motupe360 en iPhone / iPad
-                </h3>
+                <h3 className="text-lg font-bold text-[#231a0f]">{t.iosModalTitle}</h3>
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(false)}
@@ -68,17 +72,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-xs font-bold text-[#ef8606]">
                     1
                   </span>
-                  <span>
-                    Toca el botón <strong className="inline-flex items-center gap-1">Compartir <Share size={14} /></strong> en la barra inferior de Safari.
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {t.iosStep1} <Share size={14} />
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-xs font-bold text-[#ef8606]">
                     2
                   </span>
-                  <span>
-                    Desliza hacia abajo y elige <strong>Agregar a inicio</strong>.
-                  </span>
+                  <span>{t.iosStep2}</span>
                 </li>
               </ol>
               <button
@@ -86,7 +88,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
                 onClick={() => setShowGuideModal(false)}
                 className="mt-5 w-full rounded-full bg-[#ef8606] py-2.5 text-sm font-bold text-white hover:bg-[#d97704] cursor-pointer"
               >
-                Entendido
+                {t.gotIt}
               </button>
             </div>
           </div>

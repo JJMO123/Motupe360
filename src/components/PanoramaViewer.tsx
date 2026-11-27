@@ -1,4 +1,7 @@
+import { Info, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
+import { PlaceHotspot } from '../data/places';
+import { Language, uiText } from '../i18n/translations';
 
 type PannellumViewerInstance = {
   destroy: () => void;
@@ -20,25 +23,40 @@ type PanoramaViewerProps = {
   imageUrl: string;
   alt: string;
   isFullscreen: boolean;
+  hotspots?: PlaceHotspot[];
+  lang: Language;
 };
 
 export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   imageUrl,
   alt,
   isFullscreen,
+  hotspots = [],
+  lang,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PannellumViewerInstance | null>(null);
   const [useFallback, setUseFallback] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [activeHotspot, setActiveHotspot] = useState<PlaceHotspot | null>(null);
   const [panOffset, setPanOffset] = useState({ x: 50, y: 50 });
-  const dragState = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
+  const dragState = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  }>({
     active: false,
     startX: 0,
     startY: 0,
     origX: 50,
     origY: 50,
   });
+
+  useEffect(() => {
+    setActiveHotspot(null);
+  }, [imageUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,12 +76,33 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           viewerRef.current.destroy();
           viewerRef.current = null;
         }
+
+        const pannellumHotSpots = hotspots.map((spot) => ({
+          pitch: spot.pitch,
+          yaw: spot.yaw,
+          cssClass: 'motupe-hotspot',
+          createTooltipFunc: (hotSpotDiv: HTMLElement) => {
+            hotSpotDiv.setAttribute(
+              'aria-label',
+              lang === 'en' ? spot.titleEn : spot.title
+            );
+            hotSpotDiv.setAttribute(
+              'title',
+              lang === 'en' ? spot.titleEn : spot.title
+            );
+          },
+          clickHandlerFunc: () => {
+            setActiveHotspot(spot);
+          },
+        }));
+
         viewerRef.current = window.pannellum.viewer(containerRef.current, {
           type: 'equirectangular',
           panorama: imageUrl,
           autoLoad: true,
           showZoomCtrl: false,
           compass: false,
+          hotSpots: pannellumHotSpots,
         });
         setIsLoading(false);
       } catch {
@@ -95,7 +134,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         viewerRef.current = null;
       }
     };
-  }, [imageUrl]);
+  }, [imageUrl, hotspots, lang]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -112,6 +151,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       window.removeEventListener('resize', handleResize);
     };
   }, [isFullscreen]);
+
+  const t = uiText[lang];
 
   if (useFallback) {
     return (
@@ -157,10 +198,41 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   return (
     <div className="relative h-full w-full bg-black">
       <div ref={containerRef} className="h-full w-full" aria-label={alt} />
+
       {isLoading && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white">
           <div className="h-9 w-9 animate-spin rounded-full border-3 border-[#ef8606] border-t-transparent" />
-          <span className="mt-3 text-sm font-medium">Cargando vista 360°...</span>
+          <span className="mt-3 text-sm font-medium">{t.loading360}</span>
+        </div>
+      )}
+
+      {!isLoading && hotspots.length > 0 && !activeHotspot && !isFullscreen && (
+        <div className="pointer-events-none absolute bottom-4 left-4 z-20 max-w-[260px] rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-xs">
+          {t.hotspotHint}
+        </div>
+      )}
+
+      {activeHotspot && (
+        <div className="absolute bottom-16 left-4 right-16 z-30 max-w-sm rounded-2xl bg-white/95 p-3.5 text-[#1d1d1d] shadow-xl backdrop-blur-xs sm:bottom-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[#ef8606]">
+              <Info size={16} className="shrink-0" />
+              <h3 className="text-sm font-bold text-[#231a0f]">
+                {lang === 'en' ? activeHotspot.titleEn : activeHotspot.title}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveHotspot(null)}
+              aria-label="Cerrar detalle"
+              className="rounded-full p-0.5 text-[#666666] hover:bg-neutral-200 cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#444444]">
+            {lang === 'en' ? activeHotspot.detailEn : activeHotspot.detail}
+          </p>
         </div>
       )}
     </div>

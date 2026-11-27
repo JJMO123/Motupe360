@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { getInitialLanguage, Language, saveLanguage } from './i18n/translations';
 import { ExploreScreen } from './screens/ExploreScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { Photo360Screen } from './screens/Photo360Screen';
@@ -31,6 +32,7 @@ function parseHashRoute(): AppRoute {
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
+  const [lang, setLang] = useState<Language>(() => getInitialLanguage());
 
   useEffect(() => {
     const onHashChange = () => {
@@ -38,6 +40,12 @@ export function App() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleChangeLang = useCallback((nextLang: Language) => {
+    setLang(nextLang);
+    saveLanguage(nextLang);
+    document.documentElement.lang = nextLang;
   }, []);
 
   const navigateToTab = useCallback((tab: TabKey) => {
@@ -55,19 +63,26 @@ export function App() {
   return (
     <>
       {route.screen === 'welcome' && (
-        <WelcomeScreen onEnterGallery={() => navigateToTab('explore')} />
+        <WelcomeScreen
+          onEnterGallery={() => navigateToTab('explore')}
+          lang={lang}
+          onChangeLang={handleChangeLang}
+        />
       )}
 
       {route.screen === 'photo360' && (
         <Photo360Screen
           placeId={route.placeId}
           onBack={() => navigateToTab(route.returnTab)}
+          onSelectPlace={(id) => navigateToPlace(id, route.returnTab)}
+          lang={lang}
+          onChangeLang={handleChangeLang}
         />
       )}
 
       {route.screen === 'tabs' && (
         <div className="min-h-screen bg-[#faf9f8]">
-          <div className="sticky top-0 z-20 flex items-center justify-between bg-[#faf9f8]/95 px-4 pt-3 pb-2 backdrop-blur-xs mx-auto max-w-2xl">
+          <div className="sticky top-0 z-20 mx-auto flex max-w-2xl items-center justify-between bg-[#faf9f8]/95 px-4 pt-3 pb-2 backdrop-blur-xs">
             <div className="flex items-center gap-2">
               <img
                 src="/assets/logo.png"
@@ -76,19 +91,53 @@ export function App() {
               />
               <span className="text-base font-bold text-[#231a0f]">Motupe360</span>
             </div>
-            <PWAInstallButton variant="compact" />
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center rounded-full border border-[#e5e5e5] bg-white p-0.5 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => handleChangeLang('es')}
+                  className={`rounded-full px-2 py-0.5 transition-colors cursor-pointer ${
+                    lang === 'es' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
+                  }`}
+                >
+                  ES
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleChangeLang('en')}
+                  className={`rounded-full px-2 py-0.5 transition-colors cursor-pointer ${
+                    lang === 'en' ? 'bg-[#ef8606] text-white' : 'text-[#666666]'
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
+
+              <PWAInstallButton variant="compact" lang={lang} />
+            </div>
           </div>
 
           {route.tab === 'explore' ? (
-            <ExploreScreen onSelectPlace={(place) => navigateToPlace(place.id, 'explore')} />
+            <ExploreScreen
+              onSelectPlace={(place) => navigateToPlace(place.id, 'explore')}
+              lang={lang}
+            />
           ) : (
-            <GalleryScreen onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')} />
+            <GalleryScreen
+              onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')}
+              lang={lang}
+            />
           )}
-          <BottomTabBar activeTab={route.tab} onSelectTab={navigateToTab} />
+          <BottomTabBar
+            activeTab={route.tab}
+            onSelectTab={navigateToTab}
+            lang={lang}
+          />
         </div>
       )}
 
-      <OfflineIndicator />
+      <OfflineIndicator lang={lang} />
     </>
   );
 }

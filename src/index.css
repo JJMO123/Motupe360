@@ -15,3 +15,29 @@ body,
 .pnlm-container {
   background-color: #000000 !important;
 }
+
+.motupe-hotspot {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background-color: #ef8606;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.motupe-hotspot:hover {
+  transform: scale(1.15);
+}
+
+.motupe-hotspot::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+}
