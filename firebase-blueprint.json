@@ -460,6 +460,80 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "CommunityLike": {
+      "title": "CommunityLike",
+      "description": "Single like per verified user per community photo using deterministic ID {photoId}_{uid}.",
+      "type": "object",
+      "properties": {
+        "photoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["photoId", "uid", "authorName", "createdAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Public moderated comment on a community photo post.",
+      "type": "object",
+      "properties": {
+        "photoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "text": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "photoId",
+        "authorUid",
+        "authorName",
+        "authorPhoto",
+        "text",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -489,7 +563,15 @@
     },
     "/community_photos/{photoId}": {
       "schema": { "$ref": "#/entities/CommunityPhoto" },
-      "description": "Community tourist-only 360/panoramic photo submissions moderated by the admin."
+      "description": "Community social photo posts published directly and removable by author or admin."
+    },
+    "/community_likes/{likeId}": {
+      "schema": { "$ref": "#/entities/CommunityLike" },
+      "description": "Per-user likes on community photo posts."
+    },
+    "/community_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Public moderated comments on community photo posts."
     },
     "/businesses/{businessId}": {
       "schema": { "$ref": "#/entities/BusinessListing" },

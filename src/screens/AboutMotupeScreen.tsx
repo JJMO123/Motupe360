@@ -38,7 +38,7 @@ const MOTUPE_FESTIVITIES: MotupeEvent[] = [
     id: 'feb-cruz',
     month: 2,
     day: 5,
-    dateLabel: { es: '2 – 14 de febrero (Central: 5 feb)', en: 'Feb 2 – 14 (Main: Feb 5)' },
+    dateLabel: { es: '2 – 14 de febrero · Central: 5 feb', en: 'Feb 2 – 14 · Main: Feb 5' },
     title: {
       es: 'Festividad de Medio Año – Cruz de Motupe',
       en: 'Mid-Year Feast – Cross of Motupe',
@@ -52,7 +52,7 @@ const MOTUPE_FESTIVITIES: MotupeEvent[] = [
     id: 'semana-santa',
     month: 4,
     day: 5,
-    dateLabel: { es: 'Marzo / Abril (Semana Santa)', en: 'March / April (Holy Week)' },
+    dateLabel: { es: 'Marzo / Abril · Semana Santa', en: 'March / April · Holy Week' },
     title: {
       es: 'Semana Santa y Vía Crucis en Chalpón',
       en: 'Holy Week & Chalpón Pilgrimage',
@@ -66,7 +66,7 @@ const MOTUPE_FESTIVITIES: MotupeEvent[] = [
     id: 'aug-cruz',
     month: 8,
     day: 5,
-    dateLabel: { es: '2 – 14 de agosto (Central: 5 ago)', en: 'Aug 2 – 14 (Main: Aug 5)' },
+    dateLabel: { es: '2 – 14 de agosto · Central: 5 ago', en: 'Aug 2 – 14 · Main: Aug 5' },
     title: {
       es: 'Festividad Central de la Santísima Cruz de Motupe',
       en: 'Main Feast of the Holy Cross of Motupe',
@@ -151,268 +151,283 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
     return `${t.calendarDaysLeftPrefix} ${days} ${t.calendarDaysLeftSuffix}`;
   };
 
+  const guideCards = [
+    {
+      num: '01',
+      title: t.aboutTransitTitle,
+      text: t.aboutTransitText,
+      icon: <Bus size={19} />,
+    },
+    {
+      num: '02',
+      title: t.aboutFestivitiesTitle,
+      text: t.aboutFestivitiesText,
+      icon: <Calendar size={19} />,
+    },
+    {
+      num: '03',
+      title: t.aboutClimateTitle,
+      text: t.aboutClimateText,
+      icon: <Sun size={19} />,
+    },
+    {
+      num: '04',
+      title: t.aboutFoodTitle,
+      text: t.aboutFoodText,
+      icon: <Utensils size={19} />,
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#faf9f8] px-4 pt-2 pb-24">
-      <div className="mx-auto max-w-2xl space-y-4">
-        {/* Hero Card */}
-        <div className="overflow-hidden rounded-2xl bg-white shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
-          <div className="relative h-52 w-full sm:h-60">
-            <img
-              src="/assets/thumbnails/plaza_frontis_iglesia.png"
-              alt={t.aboutTitle}
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-            <div className="absolute right-4 bottom-4 left-4 text-white">
-              <h1 className="text-2xl font-extrabold">{t.aboutTitle}</h1>
-              <p className="mt-1 text-xs text-white/90 sm:text-sm">
-                {t.aboutHeroSubtitle}
-              </p>
+    <div className="min-h-screen bg-[#f8f7f4] px-4 pt-5 pb-24 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-6">
+        {/* Editorial Hero Card */}
+        <section className="overflow-hidden rounded-2xl border border-[#eae6df] bg-white">
+          <div className="grid grid-cols-1 md:grid-cols-12">
+            <div className="relative h-56 w-full md:col-span-6 md:h-auto md:min-h-[280px]">
+              <img
+                src="/assets/thumbnails/plaza_frontis_iglesia.png"
+                alt={t.aboutTitle}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent md:hidden" />
+              <div className="absolute right-4 bottom-4 left-4 text-white md:hidden">
+                <p className="text-[11px] font-semibold tracking-wider text-[#f8ba5c] uppercase">
+                  Guía Turística Cultural
+                </p>
+                <h1 className="font-display mt-0.5 text-2xl font-semibold">
+                  {t.aboutTitle}
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between p-5 sm:p-6 md:col-span-6">
+              <div>
+                <div className="hidden md:block">
+                  <p className="text-xs font-semibold tracking-wider text-[#ef8606] uppercase">
+                    Guía Turística Cultural
+                  </p>
+                  <h1 className="font-display mt-1 text-3xl font-semibold tracking-tight text-[#1c1611]">
+                    {t.aboutTitle}
+                  </h1>
+                </div>
+                <p className="text-xs font-semibold text-[#ef8606] md:mt-1 md:text-sm">
+                  {t.aboutHeroSubtitle}
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#4a4138]">
+                  {t.aboutIntro}
+                </p>
+              </div>
+
+              <div className="mt-5 grid grid-cols-3 divide-x divide-[#eae6df] border-t border-[#eae6df] pt-4 text-center">
+                <div className="px-2">
+                  <div className="text-base font-bold tabular-nums text-[#ef8606]">360°</div>
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#1c1611]">
+                    {t.aboutStatPlaces}
+                  </div>
+                </div>
+                <div className="px-2">
+                  <div className="text-base font-bold tabular-nums text-[#ef8606]">1 Día</div>
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#1c1611]">
+                    {t.aboutStatRoutes}
+                  </div>
+                </div>
+                <div className="px-2">
+                  <div className="text-base font-bold tabular-nums text-[#ef8606]">79 km</div>
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#1c1611]">
+                    {t.aboutStatDrive}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Festivities Calendar */}
+        <section className="rounded-2xl border border-[#eae6df] bg-white p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#f0ece6] pb-3">
+            <div className="flex items-center gap-2">
+              <CalendarDays size={19} className="text-[#ef8606]" />
+              <h2 className="font-display text-lg font-semibold text-[#1c1611]">
+                {t.calendarTitle}
+              </h2>
             </div>
           </div>
 
-          <div className="p-4">
-            <p className="text-sm leading-relaxed text-[#444444]">
-              {t.aboutIntro}
-            </p>
-
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#eeeeee] pt-3 text-center">
-              <div className="rounded-xl bg-[#faf9f8] px-2 py-2">
-                <div className="text-xs font-bold text-[#ef8606]">360°</div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#231a0f]">
-                  {t.aboutStatPlaces}
-                </div>
-              </div>
-              <div className="rounded-xl bg-[#faf9f8] px-2 py-2">
-                <div className="text-xs font-bold text-[#ef8606]">1 Día</div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#231a0f]">
-                  {t.aboutStatRoutes}
-                </div>
-              </div>
-              <div className="rounded-xl bg-[#faf9f8] px-2 py-2">
-                <div className="text-xs font-bold text-[#ef8606]">79 km</div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#231a0f]">
-                  {t.aboutStatDrive}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Festivities Calendar with Countdown */}
-        <div className="rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-          <div className="mb-3 flex items-center gap-2">
-            <CalendarDays size={18} className="text-[#ef8606]" />
-            <h2 className="text-sm font-bold text-[#231a0f]">{t.calendarTitle}</h2>
-          </div>
-
-          <div className="space-y-2.5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {sortedFestivities.map((ev, idx) => {
               const isNext = idx === 0;
               return (
                 <div
                   key={ev.id}
-                  className={`rounded-xl border p-3 ${
+                  className={`rounded-xl border p-4 ${
                     isNext
-                      ? 'border-[#ef8606]/40 bg-[#fff7ed]'
-                      : 'border-[#ece8e1] bg-[#faf9f8]'
+                      ? 'border-[#ef8606]/45 bg-[#fffaf3]'
+                      : 'border-[#eae6df] bg-[#faf9f6]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#ef8606]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#ef8606]">
                       {ev.dateLabel[lang]}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        isNext
-                          ? 'bg-[#ef8606] text-white'
-                          : 'bg-white text-[#555555]'
+                      className={`font-bold tabular-nums ${
+                        isNext ? 'text-[#c26300]' : 'text-[#6e655b]'
                       }`}
                     >
                       {isNext ? `${t.calendarNextPrefix} · ` : ''}
                       {formatCountdown(ev.daysUntil)}
                     </span>
                   </div>
-                  <h3 className="mt-1 text-xs font-bold text-[#231a0f] sm:text-sm">
+                  <h3 className="mt-1.5 text-sm font-bold text-[#1c1611]">
                     {ev.title[lang]}
                   </h3>
-                  <p className="mt-0.5 text-xs leading-relaxed text-[#555555]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#5c5349]">
                     {ev.detail[lang]}
                   </p>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        {/* Guide Sections */}
-        <div className="space-y-3">
-          <div className="flex items-start gap-3.5 rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
-              <Bus size={20} />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#231a0f]">
-                {t.aboutTransitTitle}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#555555] sm:text-sm">
-                {t.aboutTransitText}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
-              <Calendar size={20} />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#231a0f]">
-                {t.aboutFestivitiesTitle}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#555555] sm:text-sm">
-                {t.aboutFestivitiesText}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
-              <Sun size={20} />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#231a0f]">
-                {t.aboutClimateTitle}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#555555] sm:text-sm">
-                {t.aboutClimateText}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
-              <Utensils size={20} />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#231a0f]">
-                {t.aboutFoodTitle}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#555555] sm:text-sm">
-                {t.aboutFoodText}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Offline Mode Card */}
-        <div className="rounded-2xl border border-[#ef8606]/25 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
-              {offlineStatus.isComplete ? (
-                <CheckCircle2 size={20} className="text-emerald-600" />
-              ) : (
-                <WifiOff size={20} />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#231a0f]">
-                  {t.offlinePackTitle}
-                </h2>
-                <span className="rounded-full bg-[#faf9f8] px-2.5 py-0.5 text-[11px] font-bold text-[#ef8606]">
-                  {offlineStatus.cachedCount}/{offlineStatus.totalPanoramas} 360°
-                </span>
+        {/* Informative Guide Grid (01 - 04) */}
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {guideCards.map((card) => (
+            <div
+              key={card.num}
+              className="flex items-start gap-4 rounded-2xl border border-[#eae6df] bg-white p-5"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
+                {card.icon}
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#555555]">
-                {t.offlinePackDesc}
-              </p>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold tracking-wider text-[#8c8277]">
+                  {card.num}.
+                </p>
+                <h2 className="font-display text-base font-semibold text-[#1c1611]">
+                  {card.title}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#5c5349] sm:text-sm">
+                  {card.text}
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
 
-              {packProgress && (
-                <div className="mt-3">
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#f0ece6]">
-                    <div
-                      className="h-full bg-[#ef8606] transition-all"
-                      style={{
-                        width: `${Math.round(
-                          (packProgress.done / Math.max(1, packProgress.total)) * 100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] font-medium text-[#666666]">
-                    {packProgress.done} / {packProgress.total} {t.offlinePackProgress}
-                  </p>
+        {/* Bottom Utility Split: Offline Mode + Credits / Share QR */}
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {/* Offline Mode Card */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#eae6df] bg-white p-5">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/12 text-[#ef8606]">
+                {offlineStatus.isComplete ? (
+                  <CheckCircle2 size={20} className="text-emerald-600" />
+                ) : (
+                  <WifiOff size={20} />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display text-base font-semibold text-[#1c1611]">
+                    {t.offlinePackTitle}
+                  </h2>
+                  <span className="text-xs font-bold tabular-nums text-[#ef8606]">
+                    {offlineStatus.cachedCount}/{offlineStatus.totalPanoramas} 360°
+                  </span>
                 </div>
+                <p className="mt-1 text-xs leading-relaxed text-[#5c5349]">
+                  {t.offlinePackDesc}
+                </p>
+
+                {packProgress && (
+                  <div className="mt-3">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#f0ece6]">
+                      <div
+                        className="h-full bg-[#ef8606] transition-all"
+                        style={{
+                          width: `${Math.round(
+                            (packProgress.done / Math.max(1, packProgress.total)) * 100
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[11px] font-medium tabular-nums text-[#6e655b]">
+                      {packProgress.done} / {packProgress.total} {t.offlinePackProgress}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={isDownloadingPack}
+              onClick={() => void handleDownloadOfflinePack()}
+              className={`mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors cursor-pointer ${
+                offlineStatus.isComplete
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-[#ef8606] text-white hover:bg-[#d97704]'
+              } disabled:opacity-60`}
+            >
+              {offlineStatus.isComplete ? (
+                <>
+                  <CheckCircle2 size={16} />
+                  <span>{t.offlinePackReady}</span>
+                </>
+              ) : (
+                <>
+                  <Download size={16} />
+                  <span>
+                    {isDownloadingPack
+                      ? t.offlinePackDownloading
+                      : t.offlinePackButton}
+                  </span>
+                </>
               )}
+            </button>
+          </div>
+
+          {/* Credits & QR Diffusion Card */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#eae6df] bg-white p-5">
+            <div className="flex items-center gap-3.5">
+              <img
+                src="/assets/logo_junior_mattos.png"
+                alt="Junior Mattos"
+                className="h-12 w-12 shrink-0 rounded-full border border-[#eae6df] object-cover"
+              />
+              <div>
+                <h2 className="font-display text-base font-semibold text-[#1c1611]">
+                  {t.aboutCreditsTitle}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#5c5349]">
+                  {t.aboutCreditsText}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                onClick={onExplore}
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#1c1611] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#332920] cursor-pointer"
+              >
+                <Compass size={16} className="text-[#ef8606]" />
+                <span>{t.aboutExploreCTA}</span>
+              </button>
 
               <button
                 type="button"
-                disabled={isDownloadingPack}
-                onClick={() => void handleDownloadOfflinePack()}
-                className={`mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-xs font-bold transition-colors cursor-pointer ${
-                  offlineStatus.isComplete
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                    : 'bg-[#ef8606] text-white hover:bg-[#d97704]'
-                } disabled:opacity-60`}
+                onClick={onOpenAppQR}
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#dcd6cc] bg-[#f8f7f4] px-4 text-xs font-semibold text-[#1c1611] transition-colors hover:bg-[#efebe4] cursor-pointer"
               >
-                {offlineStatus.isComplete ? (
-                  <>
-                    <CheckCircle2 size={16} />
-                    <span>{t.offlinePackReady}</span>
-                  </>
-                ) : (
-                  <>
-                    <Download size={16} />
-                    <span>
-                      {isDownloadingPack
-                        ? t.offlinePackDownloading
-                        : t.offlinePackButton}
-                    </span>
-                  </>
-                )}
+                <QrCode size={16} className="text-[#ef8606]" />
+                <span>{t.aboutAppQR}</span>
               </button>
             </div>
           </div>
-        </div>
-
-        {/* Credits & Diffusion Card */}
-        <div className="rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-          <div className="flex items-center gap-3">
-            <img
-              src="/assets/logo_junior_mattos.png"
-              alt="Junior Mattos"
-              className="h-12 w-12 shrink-0 rounded-full border border-[#eeeeee] object-cover"
-            />
-            <div>
-              <h2 className="text-sm font-bold text-[#231a0f]">
-                {t.aboutCreditsTitle}
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#555555]">
-                {t.aboutCreditsText}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-            <button
-              type="button"
-              onClick={onExplore}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#ef8606] py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
-            >
-              <Compass size={16} />
-              <span>{t.aboutExploreCTA}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenAppQR}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-[#ef8606] bg-white py-2.5 text-xs font-bold text-[#ef8606] transition-colors hover:bg-[#fff7ed] cursor-pointer"
-            >
-              <QrCode size={16} />
-              <span>{t.aboutAppQR}</span>
-            </button>
-          </div>
-        </div>
+        </section>
       </div>
     </div>
   );

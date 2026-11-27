@@ -144,15 +144,22 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
   const mailtoHref = `mailto:jjunior.mattos23@gmail.com?subject=${mailtoSubject}`;
 
   return (
-    <div className="min-h-screen bg-[#faf9f8] px-4 pt-3 pb-24">
-      <div className="mx-auto max-w-4xl">
-        <header className="mb-4">
-          <h1 className="text-2xl font-extrabold text-[#231a0f]">{t.businessesTitle}</h1>
-          <p className="mt-1 text-sm text-[#666666]">{t.businessesSubtitle}</p>
+    <div className="min-h-screen bg-[#f8f7f4] px-4 pt-5 pb-24 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-5">
+          <p className="text-xs font-semibold tracking-wider text-[#ef8606] uppercase">
+            Motupe360 · Directorio Local
+          </p>
+          <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight text-[#1c1611] sm:text-3xl">
+            {t.businessesTitle}
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#5c5349]">
+            {t.businessesSubtitle}
+          </p>
         </header>
 
-        {/* Category Tabs */}
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        {/* Category Filter Strip */}
+        <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
           {(
             ['all', 'restaurant', 'lodging', 'crafts', 'tours', 'services'] as const
           ).map((cat) => (
@@ -160,10 +167,10 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 categoryFilter === cat
-                  ? 'bg-[#ef8606] text-white'
-                  : 'border border-[#e6e2dc] bg-white text-[#555555] hover:bg-neutral-50'
+                  ? 'bg-[#1c1611] text-white'
+                  : 'border border-[#eae6df] bg-white text-[#5c5349] hover:bg-[#f1eee8]'
               }`}
             >
               {cat === 'all' ? t.businessesCatAll : categoryLabels[cat]}
@@ -173,16 +180,16 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
 
         {/* Listings */}
         {loading ? (
-          <div className="rounded-2xl bg-white p-8 text-center text-sm text-[#777777] shadow-xs">
+          <div className="rounded-2xl border border-[#eae6df] bg-white p-10 text-center text-sm text-[#7c7267]">
             {t.loading360}
           </div>
         ) : filteredBusinesses.length === 0 ? (
-          <div className="mb-6 rounded-2xl bg-white p-8 text-center shadow-xs">
-            <Store size={32} className="mx-auto mb-2 text-[#ef8606]" />
-            <p className="text-sm text-[#666666]">{t.businessesEmpty}</p>
+          <div className="mb-6 rounded-2xl border border-[#eae6df] bg-white p-10 text-center">
+            <Store size={32} className="mx-auto mb-2.5 text-[#ef8606]" />
+            <p className="text-sm text-[#5c5349]">{t.businessesEmpty}</p>
           </div>
         ) : (
-          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="mb-6 grid grid-cols-1 gap-5 md:grid-cols-2">
             {filteredBusinesses.map((biz) => {
               const cleanWa = biz.whatsapp.replace(/[^0-9]/g, '');
               const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.latitude},${biz.longitude}`;
@@ -190,7 +197,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
               return (
                 <article
                   key={biz.id}
-                  className="overflow-hidden rounded-2xl bg-white shadow-[0_4px_12px_rgba(0,0,0,0.07)]"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[#eae6df] bg-white"
                 >
                   <button
                     type="button"
@@ -207,20 +214,20 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                         longitude: biz.longitude,
                       })
                     }
-                    className="group relative block w-full text-left cursor-pointer"
+                    className="group relative block w-full overflow-hidden bg-[#1c1611] text-left cursor-pointer"
                   >
                     <img
                       src={biz.imageDataUrl}
                       alt={biz.name}
-                      className="h-52 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      className="h-56 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                     />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 py-2.5 text-white">
-                      <span className="flex items-center gap-1.5 text-xs font-bold">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 py-2.5 text-white">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold">
                         <Compass size={14} className="text-[#ef8606]" />
                         {t.view360}
                       </span>
                       {biz.planTier === 'featured' && (
-                        <span className="flex items-center gap-1 text-[11px] font-bold text-[#f8ba5c]">
+                        <span className="flex items-center gap-1 text-[11px] font-semibold text-[#f8ba5c]">
                           <Sparkles size={12} />
                           {t.businessesFeaturedBadge}
                         </span>
@@ -228,35 +235,39 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                     </div>
                   </button>
 
-                  <div className="p-4">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#ef8606]">
-                        {categoryLabels[biz.category]}
-                      </span>
-                      {biz.schedule && (
-                        <span className="flex items-center gap-1 truncate text-[#777777]">
-                          <Clock size={12} className="shrink-0" />
-                          {biz.schedule}
+                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[#ef8606]">
+                          {categoryLabels[biz.category]}
                         </span>
-                      )}
+                        {biz.schedule && (
+                          <span className="flex items-center gap-1 truncate text-[#7c7267]">
+                            <Clock size={12} className="shrink-0" />
+                            {biz.schedule}
+                          </span>
+                        )}
+                      </div>
+
+                      <h2 className="font-display mt-1 text-lg font-semibold text-[#1c1611]">
+                        {biz.name}
+                      </h2>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-[#5c5349]">
+                        <MapPin size={13} className="shrink-0 text-[#ef8606]" />
+                        <span className="truncate">{biz.address}</span>
+                      </p>
+                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#4a4138]">
+                        {biz.description}
+                      </p>
                     </div>
 
-                    <h2 className="mt-1 text-base font-bold text-[#231a0f]">{biz.name}</h2>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-[#666666]">
-                      <MapPin size={13} className="shrink-0 text-[#ef8606]" />
-                      <span className="truncate">{biz.address}</span>
-                    </p>
-                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#555555]">
-                      {biz.description}
-                    </p>
-
-                    <div className="mt-4 flex gap-2 border-t border-[#f2efe9] pt-3">
+                    <div className="mt-4 flex gap-2 border-t border-[#f0ece6] pt-3.5">
                       {cleanWa && (
                         <a
                           href={`https://wa.me/${cleanWa}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
+                          className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
                         >
                           <MessageCircle size={15} />
                           <span>WhatsApp</span>
@@ -266,7 +277,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[#e2ddd5] bg-[#faf9f8] px-3 text-xs font-bold text-[#231a0f] hover:bg-neutral-100"
+                        className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#e2ddd5] bg-[#f8f7f4] px-3 text-xs font-semibold text-[#1c1611] transition-colors hover:bg-[#efebe4]"
                       >
                         <Navigation size={15} className="text-[#ef8606]" />
                         <span>{t.location}</span>
@@ -280,16 +291,18 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
         )}
 
         {/* Membership CTA Banner for Local Businesses */}
-        <section className="rounded-2xl bg-[#231a0f] p-5 text-white shadow-sm">
-          <h2 className="text-base font-bold text-white">
-            {t.businessesAdvertiseTitle}
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-white/80">
-            {t.businessesAdvertiseDesc}
-          </p>
+        <section className="flex flex-col justify-between gap-4 rounded-2xl bg-[#1c1611] p-6 text-white sm:flex-row sm:items-center">
+          <div className="max-w-xl">
+            <h2 className="font-display text-lg font-semibold text-white">
+              {t.businessesAdvertiseTitle}
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-white/80 sm:text-sm">
+              {t.businessesAdvertiseDesc}
+            </p>
+          </div>
           <a
             href={mailtoHref}
-            className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#ef8606] px-5 text-xs font-bold text-white transition-colors hover:bg-[#d97704]"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#ef8606] px-5 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#d97704]"
           >
             <Store size={16} />
             <span>{t.businessesAdvertiseCTA}</span>

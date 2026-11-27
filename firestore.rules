@@ -385,6 +385,61 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidCommunityLike(data) {
+      return data.keys().hasAll(['photoId', 'uid', 'authorName', 'createdAt'])
+        && data.keys().hasOnly(['photoId', 'uid', 'authorName', 'createdAt'])
+        && data.photoId is string
+        && data.photoId.size() >= 1
+        && data.photoId.size() <= 128
+        && data.photoId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityComment(data) {
+      return data.keys().hasAll([
+          'photoId',
+          'authorUid',
+          'authorName',
+          'authorPhoto',
+          'text',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'photoId',
+          'authorUid',
+          'authorName',
+          'authorPhoto',
+          'text',
+          'createdAt'
+        ])
+        && data.photoId is string
+        && data.photoId.size() >= 1
+        && data.photoId.size() <= 128
+        && data.photoId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 100
+        && data.authorPhoto is string
+        && data.authorPhoto.size() <= 500
+        && data.text is string
+        && data.text.size() >= 2
+        && data.text.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
     match /test/connection {
       allow get: if true;
     }
@@ -566,6 +621,35 @@ service cloud.firestore {
           'updatedAt'
         ]);
       allow delete: if isValidId(businessId) && isAdmin();
+    }
+
+    match /community_likes/{likeId} {
+      allow get: if isValidId(likeId);
+      allow list: if isAdmin() || (resource.data.photoId is string && resource.data.photoId.size() <= 128);
+      allow create: if isValidId(likeId)
+        && isVerifiedEmail()
+        && isValidCommunityLike(incoming())
+        && likeId == (incoming().photoId + '_' + request.auth.uid)
+        && exists(/databases/$(database)/documents/community_photos/$(incoming().photoId))
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(likeId)
+        && isVerifiedEmail()
+        && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    match /community_comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if isAdmin() || (resource.data.photoId is string && resource.data.photoId.size() <= 128);
+      allow create: if isValidId(commentId)
+        && isVerifiedEmail()
+        && isValidCommunityComment(incoming())
+        && exists(/databases/$(database)/documents/community_photos/$(incoming().photoId))
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(commentId)
+        && isVerifiedEmail()
+        && (existing().authorUid == request.auth.uid || isAdmin());
     }
   }
 }
