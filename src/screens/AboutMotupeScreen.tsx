@@ -6,6 +6,7 @@ import {
   Compass,
   Download,
   QrCode,
+  RefreshCw,
   Sun,
   Utensils,
   WifiOff,
@@ -17,6 +18,7 @@ import {
   getOfflineAssetUrls,
   getOfflinePackStatus,
 } from '../utils/offlineCache';
+import { usePWAUpdate } from '../utils/pwaUpdates';
 
 type AboutMotupeScreenProps = {
   onExplore: () => void;
@@ -109,6 +111,14 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   lang,
 }) => {
   const t = uiText[lang];
+  const {
+    needRefresh,
+    checking,
+    checkStatus,
+    appVersion,
+    checkForUpdates,
+    applyUpdate,
+  } = usePWAUpdate();
   const [offlineStatus, setOfflineStatus] = useState({
     cachedCount: 0,
     totalPanoramas: 11,
@@ -387,6 +397,54 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                 </>
               )}
             </button>
+
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#f0ece6] pt-3">
+              <div className="min-w-0">
+                <span className="text-[11px] font-semibold text-[#7c7267]">
+                  {t.pwaVersionLabel} v{appVersion}
+                </span>
+                {checkStatus === 'up-to-date' && !needRefresh && (
+                  <p className="text-[11px] font-medium text-emerald-700">
+                    {t.pwaUpToDate}
+                  </p>
+                )}
+                {checkStatus === 'offline' && (
+                  <p className="text-[11px] font-medium text-amber-700">
+                    {t.pwaUpdateOffline}
+                  </p>
+                )}
+              </div>
+
+              {needRefresh ? (
+                <button
+                  type="button"
+                  disabled={checkStatus === 'updating'}
+                  onClick={() => void applyUpdate()}
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#1c1611] px-3 text-xs font-semibold text-white hover:bg-[#332920] cursor-pointer"
+                >
+                  <RefreshCw
+                    size={13}
+                    className={checkStatus === 'updating' ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'}
+                  />
+                  <span>
+                    {checkStatus === 'updating' ? t.pwaUpdateUpdating : t.pwaUpdateNow}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={checking}
+                  onClick={() => void checkForUpdates()}
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#e2ddd5] bg-[#f8f7f4] px-3 text-xs font-semibold text-[#1c1611] transition-colors hover:bg-[#efebe4] disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw
+                    size={13}
+                    className={checking ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'}
+                  />
+                  <span>{checking ? t.pwaCheckingUpdates : t.pwaCheckUpdates}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Credits & QR Diffusion Card */}

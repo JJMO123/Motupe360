@@ -1,10 +1,11 @@
 import { Analytics } from '@vercel/analytics/react';
-import { BarChart3, Bookmark, LogIn, LogOut, X } from 'lucide-react';
+import { BarChart3, Bookmark, LogIn, LogOut, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { QRCodeModal } from './components/QRCodeModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
@@ -17,6 +18,7 @@ import { MapScreen } from './screens/MapScreen';
 import { Photo360Screen } from './screens/Photo360Screen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { trackVisit, VisitScreen } from './utils/analytics';
+import { usePWAUpdate } from './utils/pwaUpdates';
 
 type AppRoute =
   | { screen: 'welcome' }
@@ -71,6 +73,14 @@ function AppContent({
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
+  const {
+    needRefresh,
+    checking: checkingUpdate,
+    checkStatus: updateCheckStatus,
+    appVersion,
+    checkForUpdates,
+    applyUpdate,
+  } = usePWAUpdate();
 
   const {
     user,
@@ -276,6 +286,38 @@ function AppContent({
                       )}
                       <button
                         type="button"
+                        disabled={checkingUpdate}
+                        onClick={() => {
+                          if (needRefresh) {
+                            setShowAccountMenu(false);
+                            void applyUpdate();
+                          } else {
+                            void checkForUpdates();
+                          }
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#1c1611] hover:bg-[#f8f7f4] cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <RefreshCw
+                            size={14}
+                            className={checkingUpdate ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'}
+                          />
+                          <span>
+                            {needRefresh
+                              ? t.pwaUpdateNow
+                              : checkingUpdate
+                                ? t.pwaCheckingUpdates
+                                : updateCheckStatus === 'up-to-date'
+                                  ? t.pwaUpToDate
+                                  : t.pwaCheckUpdates}
+                          </span>
+                        </span>
+                        <span className="text-[10px] font-medium text-[#7c7267]">
+                          v{appVersion}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
                           setShowAccountMenu(false);
                           void signOutUser();
@@ -363,6 +405,7 @@ function AppContent({
         </div>
       )}
 
+      <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
       <OfflineIndicator lang={lang} />
       <Analytics />
     </>
