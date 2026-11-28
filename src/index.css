@@ -77,3 +77,46 @@ body,
   border-radius: 9999px;
   background-color: #ffffff;
 }
+
+@keyframes motupeLogoEntrance {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motupeLogoFloat {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-7px) scale(1.02);
+  }
+}
+
+@keyframes motupeHaloPulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+.motupe-logo-animated {
+  animation:
+    motupeLogoEntrance 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    motupeLogoFloat 4.6s ease-in-out 0.65s infinite;
+}
+
+.motupe-logo-halo {
+  animation: motupeHaloPulse 4.6s ease-in-out infinite;
+}

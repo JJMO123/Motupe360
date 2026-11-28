@@ -97,20 +97,53 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         </div>
 
         <div className="flex flex-col items-center md:col-span-6">
-          <div className="relative flex w-full max-w-sm items-center justify-center rounded-3xl border border-[#eae6df] bg-white p-8 shadow-xs sm:p-10">
-            <img
-              src="/assets/logo-grande.png"
-              alt="Motupe360"
-              className="h-52 w-52 object-contain sm:h-64 sm:w-64"
-            />
+          <div className="relative flex w-full max-w-sm flex-col items-center overflow-hidden rounded-3xl border border-[#eae6df] bg-white px-7 pt-8 pb-6 shadow-xs sm:px-9 sm:pt-10 sm:pb-7">
+            <div className="relative flex items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="motupe-logo-halo pointer-events-none absolute h-44 w-44 rounded-full bg-[#ef8606]/12 blur-2xl sm:h-52 sm:w-52"
+              />
+              <img
+                src="/assets/logo-grande.png"
+                alt="Motupe360"
+                className="motupe-logo-animated relative h-48 w-48 object-contain sm:h-60 sm:w-60"
+              />
+            </div>
+
+            <div className="mt-5 flex w-full items-center gap-3 border-t border-[#f0ece6] pt-4">
+              <img
+                src="/assets/logo_junior_mattos.png"
+                alt="Junior Mattos"
+                className="h-10 w-10 shrink-0 rounded-full border border-[#eae6df] object-cover"
+              />
+              <div className="min-w-0 text-left">
+                <p className="text-[11px] font-semibold tracking-wider text-[#ef8606] uppercase">
+                  {lang === 'en' ? 'Created by' : 'Creada por'}
+                </p>
+                <p className="font-display truncate text-sm font-semibold text-[#1c1611]">
+                  Junior Mattos
+                </p>
+                <p className="truncate text-[11px] text-[#7c7267]">
+                  {lang === 'en'
+                    ? 'Development & 360° photography of Motupe'
+                    : 'Desarrollo, diseño y fotografía 360°'}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Subtle Editorial Footer */}
-      <footer className="mx-auto flex w-full max-w-5xl items-center justify-between border-t border-[#eae6df] pt-4 text-xs text-[#7c7267]">
-        <span>Motupe360°</span>
-        <span>{lang === 'en' ? 'Cultural & 360° Visual Guide' : 'Guía Cultural e Inmersiva 360°'}</span>
+      <footer className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-1 border-t border-[#eae6df] pt-4 text-center text-xs text-[#7c7267] sm:flex-row sm:text-left">
+        <span>
+          Motupe360° · {lang === 'en' ? 'Cultural & 360° Guide' : 'Guía Cultural e Inmersiva 360°'}
+        </span>
+        <span>
+          {lang === 'en'
+            ? `© ${new Date().getFullYear()} Junior Mattos · All rights reserved.`
+            : `© ${new Date().getFullYear()} Junior Mattos · Todos los derechos reservados.`}
+        </span>
       </footer>
     </main>
   );
