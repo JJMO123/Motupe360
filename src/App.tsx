@@ -5,6 +5,7 @@ import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { PWAInstallPromptModal } from './components/PWAInstallPromptModal';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { QRCodeModal } from './components/QRCodeModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -405,6 +406,7 @@ function AppContent({
         </div>
       )}
 
+      <PWAInstallPromptModal lang={lang} />
       <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
       <OfflineIndicator lang={lang} />
       <Analytics />
