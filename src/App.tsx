@@ -8,6 +8,7 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { PWAInstallPromptModal } from './components/PWAInstallPromptModal';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { QRCodeModal } from './components/QRCodeModal';
+import { StartupSplash } from './components/StartupSplash';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
 import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
@@ -78,6 +79,17 @@ function AppContent({
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
+  const [splashDone, setSplashDone] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return true;
+      }
+      return window.sessionStorage.getItem('motupe360_intro_played') === '1';
+    } catch {
+      return false;
+    }
+  });
   const {
     needRefresh,
     checking: checkingUpdate,
@@ -428,7 +440,10 @@ function AppContent({
         </div>
       )}
 
-      <PWAInstallPromptModal lang={lang} />
+      {!splashDone && (
+        <StartupSplash lang={lang} onFinish={() => setSplashDone(true)} />
+      )}
+      <PWAInstallPromptModal lang={lang} canShow={splashDone} />
       <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
       <OfflineIndicator lang={lang} />
       <Analytics />

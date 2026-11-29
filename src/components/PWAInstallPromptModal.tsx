@@ -7,10 +7,12 @@ const INSTALL_DISMISSED_KEY = 'motupe360_install_modal_dismissed';
 
 type PWAInstallPromptModalProps = {
   lang: Language;
+  canShow?: boolean;
 };
 
 export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
   lang,
+  canShow = true,
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [isOpen, setIsOpen] = useState(false);
@@ -18,6 +20,7 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
   const t = uiText[lang];
 
   useEffect(() => {
+    if (!canShow) return;
     if (isInstalled) {
       setIsOpen(false);
       return;
@@ -35,7 +38,7 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
     }, 450);
 
     return () => window.clearTimeout(timer);
-  }, [isInstalled]);
+  }, [canShow, isInstalled]);
 
   const handleClose = () => {
     setIsOpen(false);

@@ -6,10 +6,13 @@ import {
   Store,
   Type,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { Language, uiText } from '../i18n/translations';
+
+const LOGO_VIDEO_SRC = '/assets/aistudio/log_animado_a1354e1a.mp4';
 
 type WelcomeScreenProps = {
   onEnterGallery: () => void;
@@ -32,6 +35,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 }) => {
   const t = uiText[lang];
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -204,20 +210,54 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </div>
 
           <div className="flex flex-col items-center md:col-span-6">
-            <div className="relative flex w-full max-w-sm flex-col items-center overflow-hidden rounded-3xl border border-[#e5e0d8] bg-white px-7 pt-7 pb-6 shadow-xs sm:px-9 sm:pt-9 sm:pb-7">
-              <div className="relative flex items-center justify-center">
-                <div
-                  aria-hidden="true"
-                  className="motupe-logo-halo pointer-events-none absolute h-44 w-44 rounded-full bg-[#ef8606]/12 blur-2xl sm:h-52 sm:w-52"
-                />
-                <img
-                  src="/assets/logo-grande.png"
-                  alt="Motupe360"
-                  className="motupe-logo-animated relative h-44 w-44 object-contain sm:h-56 sm:w-56"
-                />
+            <div className="relative flex w-full max-w-md flex-col items-center overflow-hidden rounded-3xl border border-[#e5e0d8] bg-white px-5 pt-5 pb-5 shadow-xs sm:px-6 sm:pt-6 sm:pb-6">
+              <div className="relative w-full overflow-hidden rounded-2xl border border-[#efeae1] bg-[#f5f4f2]">
+                {!videoFailed ? (
+                  <>
+                    <video
+                      ref={heroVideoRef}
+                      src={LOGO_VIDEO_SRC}
+                      poster="/assets/logo-grande.png"
+                      autoPlay
+                      loop
+                      muted={videoMuted}
+                      playsInline
+                      preload="auto"
+                      onError={() => setVideoFailed(true)}
+                      className="aspect-video w-full object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextMuted = !videoMuted;
+                        setVideoMuted(nextMuted);
+                        if (heroVideoRef.current) {
+                          heroVideoRef.current.muted = nextMuted;
+                        }
+                      }}
+                      aria-label={videoMuted ? t.splashUnmute : t.splashMute}
+                      title={videoMuted ? t.splashUnmute : t.splashMute}
+                      className="absolute right-2.5 bottom-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-[#dcd6cc] bg-white/90 text-[#1c1611] shadow-xs backdrop-blur-xs transition-colors hover:bg-white cursor-pointer"
+                    >
+                      {videoMuted ? (
+                        <Volume2 size={17} className="text-[#d97704]" />
+                      ) : (
+                        <VolumeX size={17} className="text-[#1c1611]" />
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-center py-6">
+                    <img
+                      src="/assets/logo-grande.png"
+                      alt="Motupe360"
+                      className="motupe-logo-animated h-44 w-44 object-contain sm:h-52 sm:w-52"
+                    />
+                  </div>
+                )}
               </div>
 
-              <div className="mt-5 flex w-full items-center gap-3 border-t border-[#efeae1] pt-4">
+              <div className="mt-4 flex w-full items-center gap-3 border-t border-[#efeae1] pt-4">
                 <img
                   src="/assets/logo_junior_mattos.png"
                   alt="Junior Mattos"
