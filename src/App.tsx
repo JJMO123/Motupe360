@@ -82,10 +82,7 @@ function AppContent({
   const [splashDone, setSplashDone] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     try {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return true;
-      }
-      return window.sessionStorage.getItem('motupe360_intro_played') === '1';
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch {
       return false;
     }
@@ -441,7 +438,7 @@ function AppContent({
       )}
 
       {!splashDone && (
-        <StartupSplash lang={lang} onFinish={() => setSplashDone(true)} />
+        <StartupSplash onFinish={() => setSplashDone(true)} />
       )}
       <PWAInstallPromptModal lang={lang} canShow={splashDone} />
       <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
