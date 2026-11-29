@@ -8,7 +8,7 @@ import React, { useRef, useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { Language, uiText } from '../i18n/translations';
 
-const LOGO_VIDEO_SRC = '/assets/aistudio/log_animado_fast.mp4';
+const LOGO_VIDEO_SRC = '/assets/aistudio/log_animado_2_560acad4.mp4';
 
 type WelcomeScreenProps = {
   onEnterGallery: () => void;
@@ -136,9 +136,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 </>
               ) : (
                 <img
-                  src="/assets/logo-icon.png"
-                  alt="Motupe360"
-                  className="aspect-video w-44 object-contain"
+                  src="/assets/aistudio/motupe360_logo_c2386012.png"
+                  alt="Motupe en 360°"
+                  className="aspect-video w-56 object-contain"
                 />
               )}
             </div>

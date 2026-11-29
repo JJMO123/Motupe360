@@ -229,6 +229,8 @@ export function getOfflineAssetUrls(): string[] {
     '/assets/logo-icon.png',
     '/assets/logo_junior_mattos.png',
     '/assets/favicon.png',
+    '/assets/aistudio/motupe360_logo_c2386012.png',
+    '/assets/aistudio/log_animado_2_560acad4.mp4',
   ]);
   for (const place of places) {
     urls.add(place.panoramaImage);
