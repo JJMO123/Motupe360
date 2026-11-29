@@ -3,37 +3,43 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 const LOGO_VIDEO_SRC = '/assets/aistudio/log_animado_fast.mp4';
 
 type StartupSplashProps = {
+  onStartExit?: () => void;
   onFinish: () => void;
 };
 
-export const StartupSplash: React.FC<StartupSplashProps> = ({ onFinish }) => {
+export const StartupSplash: React.FC<StartupSplashProps> = ({
+  onStartExit,
+  onFinish,
+}) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isExiting, setIsExiting] = useState(false);
+  const [videoVisible, setVideoVisible] = useState(false);
   const finishedRef = useRef(false);
 
   const dismissSplash = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
+    onStartExit?.();
     setIsExiting(true);
     window.setTimeout(() => {
       onFinish();
-    }, 280);
-  }, [onFinish]);
+    }, 260);
+  }, [onFinish, onStartExit]);
 
   useEffect(() => {
     let fallbackTimer: number | undefined;
 
     const safetyTimer = window.setTimeout(() => {
       dismissSplash();
-    }, 7600);
+    }, 6800);
 
-    // If slow cellular connection cannot buffer within 2.8s, proceed smoothly to home
+    // If connection is too slow to start decoding within 2.4s, enter home smoothly
     const loadTimeout = window.setTimeout(() => {
       const el = videoRef.current;
       if (el && el.readyState < 2) {
         dismissSplash();
       }
-    }, 2800);
+    }, 2400);
 
     const videoEl = videoRef.current;
     if (videoEl) {
@@ -41,7 +47,7 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ onFinish }) => {
       videoEl.play().catch(() => {
         fallbackTimer = window.setTimeout(() => {
           dismissSplash();
-        }, 1200);
+        }, 400);
       });
     }
 
@@ -54,20 +60,15 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ onFinish }) => {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-white px-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-opacity duration-300 dark:bg-[#0b0d11] ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-white px-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-opacity duration-250 ${
         isExiting ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
       aria-label="Motupe360"
     >
       <div className="relative flex w-full max-w-2xl items-center justify-center">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden dark:block absolute inset-x-4 inset-y-2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.98)_40%,rgba(244,245,247,0.85)_62%,transparent_80%)] blur-xs"
-        />
         <video
           ref={videoRef}
           src={LOGO_VIDEO_SRC}
-          poster="/assets/logo-grande.png"
           autoPlay
           muted
           playsInline
@@ -75,9 +76,12 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ onFinish }) => {
           onLoadedMetadata={(e) => {
             e.currentTarget.playbackRate = 1.25;
           }}
+          onPlaying={() => setVideoVisible(true)}
           onEnded={dismissSplash}
           onError={dismissSplash}
-          className="motupe-logo-mask relative aspect-video w-full object-contain mix-blend-multiply dark:mix-blend-normal"
+          className={`motupe-logo-mask relative aspect-video w-full object-contain mix-blend-multiply transition-opacity duration-150 ${
+            videoVisible ? 'opacity-100' : 'opacity-0'
+          }`}
         />
       </div>
     </div>

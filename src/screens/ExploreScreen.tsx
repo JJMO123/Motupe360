@@ -150,7 +150,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
   }, [allPlaces, selectedCategory, activeRoute, searchQuery, lang, userLocation]);
 
   return (
-    <div className="min-h-screen bg-[#f6f7f9] px-4 pt-5 pb-24 text-[#111318] transition-colors sm:px-6 dark:bg-[#0b0d11] dark:text-[#f3f4f6]">
+    <div className="min-h-screen bg-[#f7f7f8] px-4 pt-5 pb-24 text-[#111318] sm:px-6">
       <div className="mx-auto max-w-5xl">
         {/* Top Row: Visitor Passport Progress + Search */}
         <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-12 md:items-start">
@@ -167,21 +167,21 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           <div className="relative md:col-span-6">
             <Search
               size={18}
-              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[#6b7280] dark:text-[#9ca3af]"
+              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[#6b7280]"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="w-full rounded-2xl border border-[#e4e7ec] bg-white py-3.5 pr-10 pl-11 text-sm text-[#111318] placeholder:text-[#6b7280] focus:border-[#ef8606] focus:outline-none dark:border-[#242a36] dark:bg-[#141820] dark:text-white dark:placeholder:text-[#9ca3af]"
+              className="w-full rounded-2xl border border-[#e6e7eb] bg-white py-3.5 pr-10 pl-11 text-sm text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.03)] placeholder:text-[#6b7280] focus:border-[#ef8606] focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6b7280] hover:bg-[#f3f4f6] dark:text-[#9ca3af] dark:hover:bg-[#1e2430] cursor-pointer"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6b7280] hover:bg-[#f7f7f8] cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -192,15 +192,15 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
         {/* Suggested 1-Day Routes */}
         <div className="mb-4">
           <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#374151] dark:text-[#cbd5e1]">
-              <Route size={14} className="text-[#0d9488] dark:text-[#2dd4bf]" />
+            <span className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#111318] uppercase">
+              <Route size={14} className="text-[#ef8606]" />
               {t.suggestedRoutes}
             </span>
             {activeRoute && (
               <button
                 type="button"
                 onClick={() => setSelectedRouteId(null)}
-                className="text-xs font-semibold text-[#ef8606] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#ef8606] hover:underline cursor-pointer"
               >
                 {t.clearRoute}
               </button>
@@ -214,10 +214,10 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   key={route.id}
                   type="button"
                   onClick={() => setSelectedRouteId(isSelected ? null : route.id)}
-                  className={`flex shrink-0 flex-col items-start rounded-xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                  className={`flex shrink-0 flex-col items-start rounded-xl px-3.5 py-2.5 text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#111318] text-white dark:bg-[#ef8606]'
-                      : 'border border-[#e4e7ec] bg-white text-[#111318] hover:bg-[#eef0f4] dark:border-[#242a36] dark:bg-[#141820] dark:text-[#f3f4f6] dark:hover:bg-[#1b202b]'
+                      ? 'bg-[#111318] text-white shadow-sm'
+                      : 'border border-[#e6e7eb] bg-white text-[#111318] hover:border-[#111318]/30 hover:bg-[#fcfcfd]'
                   }`}
                 >
                   <span className="text-xs font-semibold whitespace-nowrap">
@@ -225,7 +225,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   </span>
                   <span
                     className={`mt-0.5 flex items-center gap-1 text-[11px] tabular-nums ${
-                      isSelected ? 'text-[#f8ba5c] dark:text-white/90' : 'text-[#4b5563] dark:text-[#9ca3af]'
+                      isSelected ? 'text-[#f8ba5c]' : 'text-[#525866]'
                     }`}
                   >
                     <Clock size={11} />
@@ -244,13 +244,13 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
               type="button"
               onClick={handleToggleNearMe}
               disabled={locating}
-              className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 userLocation
-                  ? 'bg-[#0d9488] text-white'
-                  : 'border border-[#0d9488] bg-white text-[#0d9488] hover:bg-[#f0fdfa] dark:border-[#2dd4bf] dark:bg-[#141820] dark:text-[#2dd4bf] dark:hover:bg-[#0d9488]/15'
+                  ? 'bg-[#111318] text-white'
+                  : 'border border-[#111318]/25 bg-white text-[#111318] hover:border-[#111318] hover:bg-[#f7f7f8]'
               }`}
             >
-              <LocateFixed size={14} className={locating ? 'animate-spin' : ''} />
+              <LocateFixed size={14} className={locating ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'} />
               <span>
                 {locating
                   ? t.nearMeLocating
@@ -267,10 +267,10 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   key={cat.key}
                   type="button"
                   onClick={() => setSelectedCategory(cat.key)}
-                  className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#ef8606] text-white'
-                      : 'border border-[#e4e7ec] bg-white text-[#374151] hover:bg-[#eef0f4] dark:border-[#242a36] dark:bg-[#141820] dark:text-[#cbd5e1] dark:hover:bg-[#1b202b]'
+                      ? 'bg-[#ef8606] text-white shadow-2xs'
+                      : 'border border-[#e6e7eb] bg-white text-[#374151] hover:border-[#111318]/25 hover:text-[#111318]'
                   }`}
                 >
                   {cat.label}
@@ -281,7 +281,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
         )}
 
         {geoError && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-[#5c3d15] dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200">
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-[#5c3d15]">
             <span>{geoError}</span>
             <button
               type="button"
@@ -294,15 +294,15 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
         )}
 
         {userLocation && !activeRoute && (
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#0d9488] dark:text-[#2dd4bf]">
-            <MapPin size={13} />
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#111318]">
+            <MapPin size={13} className="text-[#ef8606]" />
             <span>{t.nearMeSortedHint}</span>
           </p>
         )}
 
         {/* Place Cards Grid */}
         {filteredPlaces.length === 0 ? (
-          <div className="rounded-2xl border border-[#e4e7ec] bg-white p-10 text-center text-sm text-[#4b5563] dark:border-[#242a36] dark:bg-[#141820] dark:text-[#9ca3af]">
+          <div className="rounded-2xl border border-[#e6e7eb] bg-white p-10 text-center text-sm text-[#525866]">
             {t.noSearchResults}
           </div>
         ) : (
@@ -320,17 +320,17 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   key={item.id}
                   type="button"
                   onClick={() => onSelectPlace(item)}
-                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-[#ef8606]/50 active:scale-[0.99] dark:border-[#242a36] dark:bg-[#141820] cursor-pointer"
+                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#e6e7eb] bg-white text-left shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#ef8606]/70 hover:shadow-[0_14px_28px_-14px_rgba(17,19,24,0.16)] active:scale-[0.99] cursor-pointer"
                 >
                   {activeRoute && (
-                    <span className="absolute top-3 left-3 z-10 rounded-lg bg-[#111318]/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                    <span className="absolute top-3 left-3 z-10 rounded-lg bg-[#111318]/88 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
                       {t.routeStep} {idx + 1}
                     </span>
                   )}
 
                   {isVisited && (
-                    <span className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-lg bg-[#0d9488]/95 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-                      <CheckCircle2 size={12} />
+                    <span className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-lg bg-[#111318]/90 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                      <CheckCircle2 size={12} className="text-[#ef8606]" />
                       {t.visitedBadge}
                     </span>
                   )}
@@ -347,28 +347,28 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#ef8606]">
+                        <span className="font-bold tracking-wide text-[#ef8606]">
                           {categoryLabelMap[item.category]}
                         </span>
-                        <span className="text-[11px] font-semibold text-[#0d9488] dark:text-[#2dd4bf]">
+                        <span className="text-[11px] font-bold text-[#111318]">
                           360°
                         </span>
                       </div>
 
-                      <h2 className="font-display mt-1 text-lg font-semibold leading-snug text-[#111318] dark:text-white">
+                      <h2 className="font-display mt-1 text-lg font-semibold leading-snug text-[#111318]">
                         {localized.name}
                       </h2>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#4b5563] sm:text-sm dark:text-[#cbd5e1]">
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#525866] sm:text-sm">
                         {localized.description}
                       </p>
                     </div>
 
                     {(distanceKm !== null ||
                       (summary && (summary.ratingCount > 0 || summary.commentCount > 0))) && (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eef0f4] pt-2.5 text-xs font-semibold tabular-nums text-[#4b5563] dark:border-[#242a36] dark:text-[#9ca3af]">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eceef2] pt-2.5 text-xs font-semibold tabular-nums text-[#525866]">
                         <div className="flex items-center gap-3">
                           {summary && summary.ratingCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[#111318] dark:text-white">
+                            <span className="inline-flex items-center gap-1 text-[#111318]">
                               <Star size={12} color="#ef8606" fill="#ef8606" />
                               {summary.averageRating.toFixed(1)} ({summary.ratingCount})
                             </span>
@@ -381,8 +381,8 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                           )}
                         </div>
                         {distanceKm !== null && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[#0d9488] dark:text-[#2dd4bf]">
-                            <MapPin size={11} />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#111318]">
+                            <MapPin size={11} className="text-[#ef8606]" />
                             {formatDistanceCompact(distanceKm, lang)}
                           </span>
                         )}
@@ -403,12 +403,12 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           role="dialog"
           aria-modal="true"
         >
-          <div className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#f6f7f9] p-4 shadow-2xl dark:bg-[#0b0d11]">
+          <div className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#f7f7f8] p-4 shadow-2xl">
             <button
               type="button"
               onClick={() => setShowPassportModal(false)}
               aria-label={t.closeLabel}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111318] shadow-xs hover:bg-[#ebedf2] dark:bg-[#1e2430] dark:text-white dark:hover:bg-[#2a3140] cursor-pointer"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111318] shadow-xs hover:bg-[#ebedf2] cursor-pointer"
             >
               <X size={18} />
             </button>

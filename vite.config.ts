@@ -58,6 +58,7 @@ export default defineConfig({
         globPatterns: [
           '**/*.{js,css,html,ico,png,svg,woff,woff2}',
           'assets/images-opt/*.jpg',
+          'assets/aistudio/log_animado_fast.mp4',
           'vendor/*.{js,css}',
         ],
         globIgnores: ['assets/images/**'],

@@ -34,7 +34,8 @@ type MapScreenProps = {
 type CategoryFilter = 'all' | PlaceCategory | 'businesses';
 
 function createPinIcon(indexLabel: string, selected: boolean, isBusiness = false) {
-  const fill = selected ? '#1c1611' : isBusiness ? '#0f766e' : '#ef8606';
+  const fill = selected ? '#111318' : isBusiness ? '#111318' : '#ef8606';
+  const ring = selected ? '0 0 0 4px rgba(239,134,6,0.45), 0 4px 14px rgba(0,0,0,0.35)' : '0 3px 10px rgba(0,0,0,0.35)';
   const size = selected ? 38 : 32;
   return L.divIcon({
     className: 'motupe-overview-pin',
@@ -45,7 +46,7 @@ function createPinIcon(indexLabel: string, selected: boolean, isBusiness = false
       background:${fill};
       color:#ffffff;
       border:2.5px solid #ffffff;
-      box-shadow:0 3px 10px rgba(0,0,0,0.35);
+      box-shadow:${ring};
       display:flex;
       align-items:center;
       justify-content:center;
@@ -321,20 +322,20 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
       : null;
 
   return (
-    <div className="relative flex h-[calc(100vh-124px)] min-h-[480px] flex-col bg-[#f6f7f9] text-[#111318] transition-colors dark:bg-[#0b0d11] dark:text-[#f3f4f6]">
+    <div className="relative flex h-[calc(100vh-124px)] min-h-[480px] flex-col bg-[#f7f7f8] text-[#111318]">
       {/* Category Filters + Near Me Controls */}
       <div className="no-scrollbar z-10 mx-auto flex w-full max-w-5xl items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6">
         <button
           type="button"
           onClick={handleLocateMe}
           disabled={locating}
-          className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+          className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
             userLocation
-              ? 'bg-[#0d9488] text-white'
-              : 'border border-[#0d9488] bg-white text-[#0d9488] hover:bg-[#f0fdfa] dark:border-[#2dd4bf] dark:bg-[#141820] dark:text-[#2dd4bf] dark:hover:bg-[#0d9488]/15'
+              ? 'bg-[#111318] text-white'
+              : 'border border-[#111318]/25 bg-white text-[#111318] hover:border-[#111318] hover:bg-[#f7f7f8]'
           }`}
         >
-          <LocateFixed size={14} className={locating ? 'animate-spin' : ''} />
+          <LocateFixed size={14} className={locating ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'} />
           <span>{locating ? t.nearMeLocating : t.nearMeButton}</span>
         </button>
 
@@ -349,12 +350,12 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 setSelectedPlace(null);
                 setSelectedBusiness(null);
               }}
-              className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 active
                   ? cat.key === 'businesses'
-                    ? 'bg-[#0d9488] text-white'
-                    : 'bg-[#ef8606] text-white'
-                  : 'border border-[#e4e7ec] bg-white text-[#374151] hover:bg-[#eef0f4] dark:border-[#242a36] dark:bg-[#141820] dark:text-[#cbd5e1] dark:hover:bg-[#1b202b]'
+                    ? 'bg-[#111318] text-white'
+                    : 'bg-[#ef8606] text-white shadow-2xs'
+                  : 'border border-[#e6e7eb] bg-white text-[#374151] hover:border-[#111318]/25 hover:text-[#111318]'
               }`}
             >
               {cat.label}
@@ -365,12 +366,12 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
 
       {geoError && (
         <div className="mx-auto mb-2 w-full max-w-5xl px-4 sm:px-6">
-          <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-[#5c3d15] dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200">
+          <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-[#5c3d15]">
             <span>{geoError}</span>
             <button
               type="button"
               onClick={() => setGeoError(null)}
-              className="ml-2 rounded-full p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer"
+              className="ml-2 rounded-full p-0.5 hover:bg-amber-100 cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -397,14 +398,14 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 }}
                 className={`shrink-0 rounded-xl border px-3 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-[#ef8606] bg-[#fff7ed] dark:bg-[#ef8606]/15'
-                    : 'border-[#e4e7ec] bg-white hover:bg-[#eef0f4] dark:border-[#242a36] dark:bg-[#141820] dark:hover:bg-[#1b202b]'
+                    ? 'border-[#ef8606] bg-[#fff7ed]'
+                    : 'border-[#e6e7eb] bg-white hover:border-[#111318]/25'
                 }`}
               >
-                <div className="max-w-[150px] truncate font-bold text-[#111318] dark:text-white">
+                <div className="max-w-[150px] truncate font-bold text-[#111318]">
                   {getPlaceText(place, lang).name}
                 </div>
-                <div className="text-[11px] font-semibold tabular-nums text-[#0d9488] dark:text-[#2dd4bf]">
+                <div className="text-[11px] font-semibold tabular-nums text-[#ef8606]">
                   {formatDistanceCompact(km, lang)}
                 </div>
               </button>
@@ -417,17 +418,17 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
       <div className="relative mx-auto w-full max-w-5xl flex-1 px-4 pb-3 sm:px-6">
         <div
           ref={mapContainerRef}
-          className="h-full w-full overflow-hidden rounded-2xl border border-[#e4e7ec] z-0 dark:border-[#242a36]"
+          className="h-full w-full overflow-hidden rounded-2xl border border-[#e6e7eb] z-0 shadow-[0_4px_20px_rgba(17,19,24,0.06)]"
         />
 
         {/* Selected Place Floating Preview Card */}
         {selectedPlace && selectedText && selectedCoords ? (
-          <div className="absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-2xl border border-[#e4e7ec] bg-white/95 p-4 shadow-xl backdrop-blur-md sm:left-10 sm:right-auto sm:w-full dark:border-[#242a36] dark:bg-[#141820]/95">
+          <div className="absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-2xl border border-[#e6e7eb] bg-white/95 p-4 shadow-[0_18px_40px_-12px_rgba(17,19,24,0.22)] backdrop-blur-xl sm:left-10 sm:right-auto sm:w-full">
             <button
               type="button"
               onClick={() => setSelectedPlace(null)}
               aria-label="Cerrar tarjeta"
-              className="absolute top-3 right-3 rounded-lg p-1.5 text-[#6b7280] hover:bg-[#f3f4f6] dark:text-[#9ca3af] dark:hover:bg-[#1e2430] cursor-pointer"
+              className="absolute top-3 right-3 rounded-lg p-1.5 text-[#6b7280] hover:bg-[#f7f7f8] cursor-pointer"
             >
               <X size={16} />
             </button>
@@ -439,13 +440,13 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 className="h-16 w-16 shrink-0 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
-                <h3 className="font-display truncate text-base font-semibold text-[#111318] dark:text-white">
+                <h3 className="font-display truncate text-base font-semibold text-[#111318]">
                   {selectedText.name}
                 </h3>
-                <p className="line-clamp-1 text-xs text-[#4b5563] dark:text-[#cbd5e1]">
+                <p className="line-clamp-1 text-xs text-[#525866]">
                   {selectedText.description}
                 </p>
-                <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[#0d9488] dark:text-[#2dd4bf]">
+                <p className="mt-0.5 text-[11px] font-bold tabular-nums text-[#ef8606]">
                   {selectedDistanceKm !== null
                     ? formatDistanceCompact(selectedDistanceKm, lang)
                     : selectedText.distance}
@@ -457,7 +458,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
               <button
                 type="button"
                 onClick={() => onSelectPlace(selectedPlace)}
-                className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ef8606] text-xs font-semibold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
+                className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ef8606] text-xs font-bold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
               >
                 <View size={15} />
                 <span>{t.view360}</span>
@@ -467,20 +468,20 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 href={`https://www.google.com/maps/dir/?api=1&destination=${selectedCoords.latitude},${selectedCoords.longitude}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f6f7f9] px-4 text-xs font-semibold text-[#111318] transition-colors hover:bg-[#ebedf2] dark:border-[#242a36] dark:bg-[#1b202b] dark:text-white dark:hover:bg-[#242a38]"
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] px-4 text-xs font-bold text-[#111318] transition-colors hover:border-[#111318]/25 hover:bg-[#efeff2]"
               >
-                <Navigation size={14} className="text-[#0d9488] dark:text-[#2dd4bf]" />
+                <Navigation size={14} className="text-[#ef8606]" />
                 <span>GPS</span>
               </a>
             </div>
           </div>
         ) : selectedBusiness ? (
-          <div className="absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-2xl border border-[#e4e7ec] bg-white/95 p-4 shadow-xl backdrop-blur-md sm:left-10 sm:right-auto sm:w-full dark:border-[#242a36] dark:bg-[#141820]/95">
+          <div className="absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-2xl border border-[#e6e7eb] bg-white/95 p-4 shadow-[0_18px_40px_-12px_rgba(17,19,24,0.22)] backdrop-blur-xl sm:left-10 sm:right-auto sm:w-full">
             <button
               type="button"
               onClick={() => setSelectedBusiness(null)}
               aria-label="Cerrar tarjeta"
-              className="absolute top-3 right-3 rounded-lg p-1.5 text-[#6b7280] hover:bg-[#f3f4f6] dark:text-[#9ca3af] dark:hover:bg-[#1e2430] cursor-pointer"
+              className="absolute top-3 right-3 rounded-lg p-1.5 text-[#6b7280] hover:bg-[#f7f7f8] cursor-pointer"
             >
               <X size={16} />
             </button>
@@ -492,14 +493,14 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 className="h-16 w-16 shrink-0 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-[#0d9488] dark:text-[#2dd4bf]">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#ef8606]">
                   <Store size={11} />
                   {t.tabBusinesses}
                 </span>
-                <h3 className="font-display truncate text-base font-semibold text-[#111318] dark:text-white">
+                <h3 className="font-display truncate text-base font-semibold text-[#111318]">
                   {selectedBusiness.name}
                 </h3>
-                <p className="line-clamp-1 text-xs text-[#4b5563] dark:text-[#cbd5e1]">
+                <p className="line-clamp-1 text-xs text-[#525866]">
                   {selectedBusiness.address}
                 </p>
                 {selectedBusiness.promoText && (
@@ -508,7 +509,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                   </p>
                 )}
                 {selectedBizDistanceKm !== null && (
-                  <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[#0d9488] dark:text-[#2dd4bf]">
+                  <p className="mt-0.5 text-[11px] font-bold tabular-nums text-[#111318]">
                     {formatDistanceCompact(selectedBizDistanceKm, lang)}
                   </p>
                 )}
@@ -538,7 +539,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                     longitude: selectedBusiness.longitude,
                   });
                 }}
-                className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] text-xs font-semibold text-white transition-colors hover:bg-[#0f766e] cursor-pointer"
+                className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ef8606] text-xs font-bold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
               >
                 <View size={15} />
                 <span>
@@ -559,9 +560,9 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                       user,
                     });
                   }}
-                  className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                  className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#111318] px-3.5 text-xs font-bold text-white transition-colors hover:bg-[#222733]"
                 >
-                  <MessageCircle size={14} />
+                  <MessageCircle size={14} className="text-[#ef8606]" />
                   <span>WhatsApp</span>
                 </a>
               )}
@@ -570,15 +571,15 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 href={`https://www.google.com/maps/dir/?api=1&destination=${selectedBusiness.latitude},${selectedBusiness.longitude}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f6f7f9] px-3.5 text-xs font-semibold text-[#111318] hover:bg-[#ebedf2] dark:border-[#242a36] dark:bg-[#1b202b] dark:text-white dark:hover:bg-[#242a38]"
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] px-3.5 text-xs font-bold text-[#111318] hover:border-[#111318]/25 hover:bg-[#efeff2]"
               >
-                <Navigation size={14} className="text-[#0d9488] dark:text-[#2dd4bf]" />
+                <Navigation size={14} className="text-[#ef8606]" />
                 <span>GPS</span>
               </a>
             </div>
           </div>
         ) : (
-          <div className="pointer-events-none absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-xl bg-[#111318]/90 px-4 py-2.5 text-center text-xs font-medium text-white backdrop-blur-xs dark:border dark:border-[#242a36] dark:bg-[#141820]/95">
+          <div className="pointer-events-none absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-xl bg-[#111318]/92 px-4 py-2.5 text-center text-xs font-medium text-white backdrop-blur-xs">
             {t.mapSelectPrompt}
           </div>
         )}

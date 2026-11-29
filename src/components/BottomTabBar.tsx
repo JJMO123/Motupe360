@@ -34,18 +34,12 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#e4e7ec] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg shadow-[0_-4px_20px_rgba(17,19,24,0.06)] dark:border-[#242a36] dark:bg-[#11141c]/95 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.45)]"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#e6e7eb] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-8px_28px_rgba(17,19,24,0.06)]"
     >
       <div className="mx-auto flex h-[70px] max-w-3xl items-center justify-around px-2">
         {tabs.map((item) => {
           const isActive = activeTab === item.key;
           const isCenterExplore = item.key === 'explore';
-          const isTealAccent = item.key === 'map' || item.key === 'businesses';
-
-          const activeColorClass = isTealAccent
-            ? 'text-[#0d9488] dark:text-[#2dd4bf]'
-            : 'text-[#ef8606] dark:text-[#fb923c]';
-          const indicatorBgClass = isTealAccent ? 'bg-[#0d9488]' : 'bg-[#ef8606]';
 
           return (
             <button
@@ -54,30 +48,34 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               onClick={() => onSelectTab(item.key)}
               className={`relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors duration-150 cursor-pointer ${
                 isActive
-                  ? activeColorClass
-                  : 'text-[#4b5563] hover:text-[#111318] dark:text-[#9ca3af] dark:hover:text-white'
+                  ? 'text-[#111318]'
+                  : 'text-[#6b7280] hover:text-[#111318]'
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className={`absolute top-0 h-[3px] w-8 rounded-full ${indicatorBgClass}`}
+                  className="absolute top-0 h-[3px] w-7 rounded-full bg-[#ef8606]"
                 />
               )}
               <span
                 className={`flex items-center justify-center transition-transform duration-150 ${
                   isCenterExplore && !isActive
-                    ? 'rounded-full bg-[#f3f4f6] p-1 text-[#111318] dark:bg-[#1c222e] dark:text-white'
+                    ? 'rounded-full bg-[#111318] p-1.5 text-white shadow-xs'
                     : isCenterExplore && isActive
-                      ? 'rounded-full bg-[#ef8606]/15 p-1 text-[#ef8606] dark:bg-[#ef8606]/25 dark:text-[#fb923c]'
+                      ? 'rounded-full bg-[#ef8606] p-1.5 text-white shadow-[0_6px_16px_-4px_rgba(239,134,6,0.55)]'
                       : isActive
-                        ? 'scale-105'
+                        ? 'scale-105 text-[#ef8606]'
                         : 'scale-100'
                 }`}
               >
                 {item.icon}
               </span>
-              <span className="truncate text-[11.5px] font-semibold tracking-tight whitespace-nowrap">
+              <span
+                className={`truncate text-[11.5px] tracking-tight whitespace-nowrap ${
+                  isActive ? 'font-bold text-[#111318]' : 'font-semibold'
+                }`}
+              >
                 {item.label}
               </span>
             </button>

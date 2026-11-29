@@ -4,10 +4,7 @@ import {
   Bookmark,
   LogIn,
   LogOut,
-  Monitor,
-  Moon,
   RefreshCw,
-  Sun,
   Type,
   X,
 } from 'lucide-react';
@@ -29,7 +26,7 @@ import { ExploreScreen } from './screens/ExploreScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { MapScreen } from './screens/MapScreen';
 import { Photo360Screen } from './screens/Photo360Screen';
-import { ThemeMode, WelcomeScreen } from './screens/WelcomeScreen';
+import { WelcomeScreen } from './screens/WelcomeScreen';
 import { trackVisit, VisitScreen } from './utils/analytics';
 import { usePWAUpdate } from './utils/pwaUpdates';
 
@@ -79,31 +76,25 @@ function AppContent({
   onChangeLang,
   largeText,
   onToggleLargeText,
-  themeMode,
-  onSetThemeMode,
-  onCycleTheme,
+  splashDone,
+  heroVideoReady,
+  onStartExitSplash,
+  onFinishSplash,
 }: {
   lang: Language;
   onChangeLang: (nextLang: Language) => void;
   largeText: boolean;
   onToggleLargeText: () => void;
-  themeMode: ThemeMode;
-  onSetThemeMode: (mode: ThemeMode) => void;
-  onCycleTheme: () => void;
+  splashDone: boolean;
+  heroVideoReady: boolean;
+  onStartExitSplash: () => void;
+  onFinishSplash: () => void;
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
   const [showAppQRModal, setShowAppQRModal] = useState(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
-  const [splashDone, setSplashDone] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    try {
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch {
-      return false;
-    }
-  });
   const {
     needRefresh,
     checking: checkingUpdate,
@@ -161,13 +152,6 @@ function AppContent({
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  const themeLabel =
-    themeMode === 'dark'
-      ? t.themeDark
-      : themeMode === 'light'
-        ? t.themeLight
-        : t.themeAuto;
-
   return (
     <>
       {route.screen === 'welcome' && (
@@ -177,8 +161,7 @@ function AppContent({
           onOpenBusinesses={() => navigateToTab('businesses')}
           largeText={largeText}
           onToggleLargeText={onToggleLargeText}
-          themeMode={themeMode}
-          onCycleTheme={onCycleTheme}
+          canPlayVideo={heroVideoReady}
           lang={lang}
           onChangeLang={onChangeLang}
         />
@@ -197,15 +180,15 @@ function AppContent({
       )}
 
       {route.screen === 'tabs' && (
-        <div className="min-h-screen bg-[#f6f7f9] text-[#111318] transition-colors dark:bg-[#0b0d11] dark:text-[#f3f4f6]">
-          <header className="sticky top-0 z-20 border-b border-[#e4e7ec] bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-[#242a36] dark:bg-[#11141c]/95">
+        <div className="min-h-screen bg-[#f7f7f8] text-[#111318]">
+          <header className="sticky top-0 z-20 border-b border-[#e6e7eb] bg-white/92 pt-[env(safe-area-inset-top)] backdrop-blur-xl shadow-[0_1px_12px_rgba(17,19,24,0.04)]">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => navigateToTab('explore')}
                 className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e4e7ec] bg-white p-0.5 shadow-2xs sm:h-11 sm:w-11 dark:border-[#2a3140]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e6e7eb] bg-white p-0.5 shadow-2xs sm:h-11 sm:w-11">
                   <img
                     src="/assets/logo-icon.png"
                     alt="Motupe360"
@@ -213,24 +196,24 @@ function AppContent({
                   />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-display truncate text-lg leading-none font-semibold tracking-tight text-[#111318] sm:text-xl dark:text-white">
+                  <div className="font-display truncate text-lg leading-none font-semibold tracking-tight text-[#111318] sm:text-xl">
                     Motupe<span className="text-[#ef8606]">360°</span>
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] font-semibold text-[#0d9488] dark:text-[#2dd4bf]">
+                  <div className="mt-0.5 truncate text-[11px] font-semibold tracking-wide text-[#525866]">
                     Lambayeque · Perú
                   </div>
                 </div>
               </button>
 
               <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <div className="flex items-center rounded-lg border border-[#e4e7ec] bg-[#f6f7f9] p-0.5 text-[11px] font-semibold dark:border-[#242a36] dark:bg-[#181d27]">
+                <div className="flex items-center rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] p-0.5 text-[11px] font-bold">
                   <button
                     type="button"
                     onClick={() => onChangeLang('es')}
-                    className={`rounded-md px-2 py-1 whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                       lang === 'es'
-                        ? 'bg-[#111318] text-white dark:bg-[#ef8606]'
-                        : 'text-[#4b5563] hover:text-[#111318] dark:text-[#9ca3af] dark:hover:text-white'
+                        ? 'bg-[#111318] text-white shadow-2xs'
+                        : 'text-[#525866] hover:text-[#111318]'
                     }`}
                   >
                     ES
@@ -238,10 +221,10 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => onChangeLang('en')}
-                    className={`rounded-md px-2 py-1 whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                       lang === 'en'
-                        ? 'bg-[#111318] text-white dark:bg-[#ef8606]'
-                        : 'text-[#4b5563] hover:text-[#111318] dark:text-[#9ca3af] dark:hover:text-white'
+                        ? 'bg-[#111318] text-white shadow-2xs'
+                        : 'text-[#525866] hover:text-[#111318]'
                     }`}
                   >
                     EN
@@ -252,33 +235,17 @@ function AppContent({
 
                 <button
                   type="button"
-                  onClick={onCycleTheme}
-                  aria-label={`${t.themeLabel}: ${themeLabel}`}
-                  title={`${t.themeLabel}: ${themeLabel}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#e4e7ec] bg-white text-[#111318] transition-colors hover:bg-[#f1f3f6] dark:border-[#242a36] dark:bg-[#181d27] dark:text-[#f3f4f6] dark:hover:bg-[#222836] cursor-pointer"
-                >
-                  {themeMode === 'dark' ? (
-                    <Moon size={15} className="text-[#ef8606]" />
-                  ) : themeMode === 'light' ? (
-                    <Sun size={15} className="text-[#ef8606]" />
-                  ) : (
-                    <Monitor size={15} className="text-[#0d9488] dark:text-[#2dd4bf]" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
                   onClick={onToggleLargeText}
                   aria-pressed={largeText}
                   aria-label={largeText ? t.textSizeNormal : t.textSizeLarge}
                   title={largeText ? t.textSizeNormal : t.textSizeLarge}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     largeText
-                      ? 'border-[#111318] bg-[#111318] text-white dark:border-[#ef8606] dark:bg-[#ef8606]'
-                      : 'border-[#e4e7ec] bg-white text-[#111318] hover:bg-[#f1f3f6] dark:border-[#242a36] dark:bg-[#181d27] dark:text-[#f3f4f6] dark:hover:bg-[#222836]'
+                      ? 'border-[#111318] bg-[#111318] text-white'
+                      : 'border-[#e6e7eb] bg-white text-[#111318] hover:bg-[#f1f3f6]'
                   }`}
                 >
-                  <Type size={15} />
+                  <Type size={15} className={largeText ? 'text-[#ef8606]' : ''} />
                 </button>
 
                 <button
@@ -286,10 +253,10 @@ function AppContent({
                   onClick={() => navigateToTab('gallery')}
                   aria-label={t.tabSaved}
                   title={t.tabSaved}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     route.tab === 'gallery'
-                      ? 'border-[#ef8606] bg-[#ef8606] text-white'
-                      : 'border-[#e4e7ec] bg-white text-[#111318] hover:bg-[#f1f3f6] dark:border-[#242a36] dark:bg-[#181d27] dark:text-[#f3f4f6] dark:hover:bg-[#222836]'
+                      ? 'border-[#ef8606] bg-[#ef8606] text-white shadow-2xs'
+                      : 'border-[#e6e7eb] bg-white text-[#111318] hover:bg-[#f1f3f6]'
                   }`}
                 >
                   <Bookmark size={15} />
@@ -299,9 +266,9 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => setShowAnalyticsModal(true)}
-                    className="flex h-9 items-center gap-1.5 rounded-lg bg-[#111318] px-2.5 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#222733] dark:bg-[#ef8606] dark:hover:bg-[#d97704] cursor-pointer"
+                    className="flex h-9 items-center gap-1.5 rounded-xl bg-[#111318] px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#222733] cursor-pointer"
                   >
-                    <BarChart3 size={14} className="text-[#ef8606] dark:text-white" />
+                    <BarChart3 size={14} className="text-[#ef8606]" />
                     <span className="hidden sm:inline">{t.analyticsButton}</span>
                   </button>
                 )}
@@ -311,7 +278,7 @@ function AppContent({
                     type="button"
                     disabled={isSigningIn}
                     onClick={() => void signInWithGoogle()}
-                    className="flex h-9 items-center gap-1.5 rounded-lg border border-[#e4e7ec] bg-white px-2.5 text-xs font-semibold text-[#111318] whitespace-nowrap shrink-0 transition-colors hover:bg-[#f1f3f6] dark:border-[#242a36] dark:bg-[#181d27] dark:text-[#f3f4f6] dark:hover:bg-[#222836] cursor-pointer"
+                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#e6e7eb] bg-white px-3 text-xs font-semibold text-[#111318] whitespace-nowrap shrink-0 transition-colors hover:border-[#111318]/30 hover:bg-[#f7f7f8] cursor-pointer"
                   >
                     <LogIn size={13} className="text-[#ef8606]" />
                     <span>{t.signInLabel}</span>
@@ -321,7 +288,7 @@ function AppContent({
                     type="button"
                     onClick={() => setShowAccountMenu((prev) => !prev)}
                     aria-label={user.displayName || 'Cuenta'}
-                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#ef8606] bg-white dark:bg-[#181d27] cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#ef8606] bg-white shadow-2xs cursor-pointer"
                   >
                     {user.photoURL ? (
                       <img
@@ -339,45 +306,15 @@ function AppContent({
                 )}
 
                 {showAccountMenu && user && (
-                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#e4e7ec] bg-white p-3 shadow-lg dark:border-[#242a36] dark:bg-[#141820]">
-                    <p className="truncate text-xs font-bold text-[#111318] dark:text-white">
+                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#e6e7eb] bg-white p-3 shadow-[0_18px_40px_-12px_rgba(17,19,24,0.2)]">
+                    <p className="truncate text-xs font-bold text-[#111318]">
                       {user.displayName || user.email}
                     </p>
-                    <p className="truncate text-[11px] text-[#6b7280] dark:text-[#9ca3af]">
+                    <p className="truncate text-[11px] text-[#6b7280]">
                       {user.email}
                     </p>
 
-                    {/* Theme Selector in Account Menu */}
-                    <div className="mt-2.5 border-t border-[#eef0f4] pt-2.5 dark:border-[#242a36]">
-                      <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-[#6b7280] dark:text-[#9ca3af]">
-                        {t.themeLabel}
-                      </p>
-                      <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#f6f7f9] p-1 dark:bg-[#0b0d11]">
-                        {(
-                          [
-                            { key: 'auto', label: t.themeAuto, Icon: Monitor },
-                            { key: 'light', label: t.themeLight, Icon: Sun },
-                            { key: 'dark', label: t.themeDark, Icon: Moon },
-                          ] as const
-                        ).map(({ key, label, Icon }) => (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => onSetThemeMode(key)}
-                            className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                              themeMode === key
-                                ? 'bg-[#111318] text-white dark:bg-[#ef8606]'
-                                : 'text-[#4b5563] hover:text-[#111318] dark:text-[#9ca3af] dark:hover:text-white'
-                            }`}
-                          >
-                            <Icon size={12} />
-                            <span>{label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mt-2.5 space-y-1 border-t border-[#eef0f4] pt-2 dark:border-[#242a36]">
+                    <div className="mt-2.5 space-y-1 border-t border-[#eef0f4] pt-2">
                       {isAdmin && (
                         <button
                           type="button"
@@ -385,7 +322,7 @@ function AppContent({
                             setShowAccountMenu(false);
                             setShowAnalyticsModal(true);
                           }}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f6f7f9] dark:text-[#f3f4f6] dark:hover:bg-[#1e2430] cursor-pointer"
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f7f7f8] cursor-pointer"
                         >
                           <BarChart3 size={14} className="text-[#ef8606]" />
                           <span>{t.analyticsTitle}</span>
@@ -402,12 +339,12 @@ function AppContent({
                             void checkForUpdates();
                           }
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f6f7f9] dark:text-[#f3f4f6] dark:hover:bg-[#1e2430] cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f7f7f8] cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           <RefreshCw
                             size={14}
-                            className={checkingUpdate ? 'animate-spin text-[#0d9488]' : 'text-[#0d9488] dark:text-[#2dd4bf]'}
+                            className={checkingUpdate ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'}
                           />
                           <span>
                             {needRefresh
@@ -419,7 +356,7 @@ function AppContent({
                                   : t.pwaCheckUpdates}
                           </span>
                         </span>
-                        <span className="text-[10px] font-medium text-[#6b7280] dark:text-[#9ca3af]">
+                        <span className="text-[10px] font-medium text-[#6b7280]">
                           v{appVersion}
                         </span>
                       </button>
@@ -429,7 +366,7 @@ function AppContent({
                           setShowAccountMenu(false);
                           void signOutUser();
                         }}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
                       >
                         <LogOut size={14} />
                         <span>{t.signOut}</span>
@@ -498,14 +435,14 @@ function AppContent({
       {authError && route.screen !== 'photo360' && (
         <div
           role="alert"
-          className="fixed bottom-20 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 shadow-lg dark:border-red-900/50 dark:bg-red-950/90 dark:text-red-200"
+          className="fixed bottom-20 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 shadow-lg"
         >
           <span className="flex-1 leading-relaxed">{authError}</span>
           <button
             type="button"
             onClick={clearAuthError}
             aria-label={t.closeLabel}
-            className="shrink-0 rounded-full p-0.5 text-red-500 hover:bg-red-100 dark:text-red-300 dark:hover:bg-red-900/50 cursor-pointer"
+            className="shrink-0 rounded-full p-0.5 text-red-500 hover:bg-red-100 cursor-pointer"
           >
             <X size={15} />
           </button>
@@ -513,7 +450,10 @@ function AppContent({
       )}
 
       {!splashDone && (
-        <StartupSplash onFinish={() => setSplashDone(true)} />
+        <StartupSplash
+          onStartExit={onStartExitSplash}
+          onFinish={onFinishSplash}
+        />
       )}
       <PWAInstallPromptModal lang={lang} canShow={splashDone} />
       <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
@@ -524,21 +464,18 @@ function AppContent({
 }
 
 const LARGE_TEXT_STORAGE_KEY = 'motupe360_large_text';
-const THEME_STORAGE_KEY = 'motupe360_theme';
-
-function getInitialThemeMode(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
-  } catch {
-    // ignore storage errors
-  }
-  return 'auto';
-}
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => getInitialThemeMode());
+  const [splashDone, setSplashDone] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
+  });
+  const [heroVideoReady, setHeroVideoReady] = useState<boolean>(() => splashDone);
   const [largeText, setLargeText] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(LARGE_TEXT_STORAGE_KEY) === '1';
@@ -550,39 +487,6 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('motupe-large-text', largeText);
   }, [largeText]);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-    const applyTheme = () => {
-      const isDark =
-        themeMode === 'dark' || (themeMode === 'auto' && mediaQuery.matches);
-      document.documentElement.classList.toggle('dark', isDark);
-      const themeMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) {
-        themeMeta.setAttribute('content', isDark ? '#0b0d11' : '#ffffff');
-      }
-    };
-
-    applyTheme();
-    mediaQuery.addEventListener('change', applyTheme);
-    return () => mediaQuery.removeEventListener('change', applyTheme);
-  }, [themeMode]);
-
-  const handleSetThemeMode = useCallback((mode: ThemeMode) => {
-    setThemeMode(mode);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
-  const handleCycleTheme = useCallback(() => {
-    const order: ThemeMode[] = ['auto', 'light', 'dark'];
-    const next = order[(order.indexOf(themeMode) + 1) % order.length];
-    handleSetThemeMode(next);
-  }, [themeMode, handleSetThemeMode]);
 
   const handleToggleLargeText = useCallback(() => {
     setLargeText((prev) => {
@@ -609,9 +513,13 @@ export function App() {
         onChangeLang={handleChangeLang}
         largeText={largeText}
         onToggleLargeText={handleToggleLargeText}
-        themeMode={themeMode}
-        onSetThemeMode={handleSetThemeMode}
-        onCycleTheme={handleCycleTheme}
+        splashDone={splashDone}
+        heroVideoReady={heroVideoReady}
+        onStartExitSplash={() => setHeroVideoReady(true)}
+        onFinishSplash={() => {
+          setHeroVideoReady(true);
+          setSplashDone(true);
+        }}
       />
     </AuthProvider>
   );
