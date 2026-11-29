@@ -20,7 +20,6 @@ type WelcomeScreenProps = {
   onOpenBusinesses: () => void;
   largeText: boolean;
   onToggleLargeText: () => void;
-  canPlayVideo?: boolean;
   lang: Language;
   onChangeLang: (lang: Language) => void;
 };
@@ -31,7 +30,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onOpenBusinesses,
   largeText,
   onToggleLargeText,
-  canPlayVideo = true,
   lang,
   onChangeLang,
 }) => {
@@ -115,8 +113,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     <main className="relative flex min-h-screen flex-col justify-between bg-white px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#111318] sm:px-8 sm:py-7">
       {/* Luxury Single-Row Top Bar */}
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[#ef8606]" aria-hidden="true" />
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/assets/logo-icon.png"
+            alt="Motupe360"
+            className="h-8 w-8 shrink-0 rounded-lg border border-[#e5e7ec] bg-white p-0.5 object-contain"
+          />
           <span className="font-display text-xl font-semibold tracking-tight text-[#111318] whitespace-nowrap">
             Motupe<span className="text-[#ef8606]">360°</span>
           </span>
@@ -131,14 +133,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             className={`flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
               largeText
                 ? 'border-[#111318] bg-[#111318] text-white'
-                : 'border-[#e6e7eb] bg-[#f7f7f8] text-[#111318] hover:border-[#111318]/25 hover:bg-[#efeff2]'
+                : 'border-[#e5e7ec] bg-[#f7f7f8] text-[#4a505c] hover:border-[#111318]/25 hover:bg-[#f1f2f5] hover:text-[#111318]'
             }`}
           >
-            <Type size={15} className="text-[#ef8606]" />
+            <Type size={15} className={largeText ? 'text-[#ef8606]' : 'text-[#111318]'} />
             <span>{largeText ? t.textSizeNormal : t.textSizeLarge}</span>
           </button>
 
-          <div className="flex min-h-[42px] items-center rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] p-1 text-xs font-bold">
+          <div className="flex min-h-[42px] items-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] p-1 text-xs font-bold">
             <button
               type="button"
               onClick={() => {
@@ -150,8 +152,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               }}
               className={`min-h-[32px] rounded-lg px-2.5 transition-colors cursor-pointer ${
                 lang === 'es'
-                  ? 'bg-[#111318] text-white shadow-2xs'
-                  : 'text-[#525866] hover:text-[#111318]'
+                  ? 'bg-[#111318] text-white'
+                  : 'text-[#4a505c] hover:text-[#111318]'
               }`}
             >
               ES
@@ -167,8 +169,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               }}
               className={`min-h-[32px] rounded-lg px-2.5 transition-colors cursor-pointer ${
                 lang === 'en'
-                  ? 'bg-[#111318] text-white shadow-2xs'
-                  : 'text-[#525866] hover:text-[#111318]'
+                  ? 'bg-[#111318] text-white'
+                  : 'text-[#4a505c] hover:text-[#111318]'
               }`}
             >
               EN
@@ -188,7 +190,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-4 rounded-full bg-[radial-gradient(circle,rgba(239,134,6,0.06)_0%,transparent_70%)]"
               />
-              {canPlayVideo && !videoFailed ? (
+              {!videoFailed ? (
                 <>
                   <div className="motupe-logo-mask relative w-full overflow-hidden bg-white">
                     <video
@@ -214,7 +216,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     }}
                     aria-label={videoMuted ? t.splashUnmute : t.splashMute}
                     title={videoMuted ? t.splashUnmute : t.splashMute}
-                    className="absolute right-2 bottom-2 flex h-10 w-10 items-center justify-center rounded-full border border-[#e6e7eb] bg-white/95 text-[#111318] shadow-[0_6px_16px_rgba(17,19,24,0.1)] backdrop-blur-xs transition-all hover:border-[#111318]/30 hover:bg-white cursor-pointer"
+                    className="absolute right-2 bottom-2 flex h-10 w-10 items-center justify-center rounded-full border border-[#e5e7ec] bg-white/95 text-[#111318] shadow-[0_6px_16px_rgba(17,19,24,0.1)] backdrop-blur-xs transition-all hover:border-[#111318]/30 hover:bg-white cursor-pointer"
                   >
                     {videoMuted ? (
                       <Volume2 size={17} className="text-[#111318]" />
@@ -224,7 +226,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   </button>
                 </>
               ) : (
-                <div className="aspect-video w-full bg-white" />
+                <img
+                  src="/assets/logo-icon.png"
+                  alt="Motupe360"
+                  className="aspect-video w-44 object-contain"
+                />
               )}
             </div>
 
@@ -233,7 +239,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <img
                 src="/assets/logo_junior_mattos.png"
                 alt="Junior Mattos"
-                className="h-10 w-10 shrink-0 rounded-full border border-[#e6e7eb] object-cover shadow-2xs"
+                className="h-10 w-10 shrink-0 rounded-full border border-[#e5e7ec] object-cover"
               />
               <div className="min-w-0 text-left">
                 <p className="text-[11px] font-bold tracking-wider text-[#ef8606] uppercase">
@@ -242,7 +248,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 <p className="font-display truncate text-sm font-semibold text-[#111318]">
                   Junior Mattos
                 </p>
-                <p className="truncate text-xs text-[#525866]">
+                <p className="truncate text-xs text-[#4a505c]">
                   {lang === 'en'
                     ? 'Development & 360° photography'
                     : 'Desarrollo, diseño y fotografía 360°'}
@@ -255,7 +261,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <div className="order-2 flex flex-col items-center text-center md:order-1 md:col-span-6 md:items-start md:text-left">
             <div className="flex items-center gap-2.5">
               <span className="hidden h-[2px] w-6 bg-[#ef8606] md:inline-block" aria-hidden="true" />
-              <p className="text-xs font-bold tracking-[0.16em] text-[#111318] uppercase">
+              <p className="text-xs font-bold tracking-[0.16em] text-[#4a505c] uppercase">
                 Lambayeque · Perú
               </p>
             </div>
@@ -263,7 +269,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <h1 className="font-display mt-2.5 text-3xl font-semibold tracking-tight text-[#111318] sm:text-5xl sm:leading-[1.1]">
               {t.welcomeTitle}
             </h1>
-            <p className="mt-3.5 max-w-lg text-base leading-relaxed font-medium text-[#525866] sm:text-lg">
+            <p className="mt-3.5 max-w-lg text-base leading-relaxed font-medium text-[#4a505c] sm:text-lg">
               {t.welcomeSubtitle}
             </p>
 
@@ -271,7 +277,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <button
                 type="button"
                 onClick={onEnterGallery}
-                className="flex min-h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-[#ef8606] px-6 text-base font-bold text-white shadow-[0_12px_28px_-8px_rgba(239,134,6,0.5)] transition-all hover:-translate-y-0.5 hover:bg-[#d97704] active:scale-[0.99] sm:text-lg cursor-pointer"
+                className="flex min-h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-[#ef8606] px-6 text-base font-bold text-white shadow-[0_12px_28px_-8px_rgba(239,134,6,0.48)] transition-all hover:-translate-y-0.5 hover:bg-[#d97704] active:scale-[0.99] sm:text-lg cursor-pointer"
               >
                 <Compass size={22} />
                 <span>{t.galleryButton}</span>
@@ -282,8 +288,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 onClick={handleToggleWelcomeVoice}
                 className={`flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-2xl border px-5 text-sm font-bold transition-colors sm:text-base cursor-pointer ${
                   isSpeaking
-                    ? 'border-[#111318] bg-[#111318] text-white shadow-sm'
-                    : 'border-[#e6e7eb] bg-[#f7f7f8] text-[#111318] hover:border-[#111318]/30 hover:bg-[#efeff2]'
+                    ? 'border-[#111318] bg-[#111318] text-white'
+                    : 'border-[#e5e7ec] bg-[#f7f7f8] text-[#111318] hover:border-[#111318]/25 hover:bg-[#f1f2f5]'
                 }`}
               >
                 {isSpeaking ? (
@@ -314,34 +320,27 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <div className="mt-3.5 grid grid-cols-1 gap-3.5 md:grid-cols-3">
             {quickActions.map((item) => {
               const Icon = item.icon;
-              const isBlack = item.accent === 'black';
               return (
                 <button
                   key={item.key}
                   type="button"
                   onClick={item.onClick}
-                  className="group flex min-h-[98px] w-full items-center gap-4 rounded-2xl border border-[#e6e7eb] bg-white p-4 text-left shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#ef8606] hover:shadow-[0_14px_30px_-14px_rgba(17,19,24,0.14)] active:scale-[0.99] cursor-pointer"
+                  className="group flex min-h-[98px] w-full items-center gap-4 rounded-2xl border border-[#e5e7ec] bg-white p-4 text-left shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#ef8606] hover:shadow-[0_14px_30px_-14px_rgba(17,19,24,0.14)] active:scale-[0.99] cursor-pointer"
                 >
-                  <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                      isBlack
-                        ? 'bg-[#111318] text-[#ef8606] group-hover:bg-[#ef8606] group-hover:text-white'
-                        : 'bg-[#fff5e8] text-[#ef8606] group-hover:bg-[#ef8606] group-hover:text-white'
-                    }`}
-                  >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#111318] text-[#ef8606] transition-colors group-hover:bg-[#ef8606] group-hover:text-white">
                     <Icon size={23} strokeWidth={2.1} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-base font-bold text-[#111318]">
                       {item.title}
                     </p>
-                    <p className="mt-1 text-sm leading-snug text-[#525866]">
+                    <p className="mt-1 text-sm leading-snug text-[#4a505c]">
                       {item.description}
                     </p>
                   </div>
                   <ChevronRight
                     size={20}
-                    className="shrink-0 text-[#9ca3af] transition-transform group-hover:translate-x-1 group-hover:text-[#ef8606]"
+                    className="shrink-0 text-[#6e7585] transition-transform group-hover:translate-x-1 group-hover:text-[#ef8606]"
                   />
                 </button>
               );
@@ -351,7 +350,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       </div>
 
       {/* Clear Editorial Footer */}
-      <footer className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-1.5 border-t border-[#eceef2] pt-4 text-center text-xs font-medium text-[#525866] sm:flex-row sm:text-left">
+      <footer className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-1.5 border-t border-[#eceef2] pt-4 text-center text-xs font-medium text-[#6e7585] sm:flex-row sm:text-left">
         <span>
           Motupe<strong className="font-bold text-[#111318]">360°</strong> ·{' '}
           {lang === 'en' ? 'Cultural & 360° Guide' : 'Guía Cultural e Inmersiva 360°'}

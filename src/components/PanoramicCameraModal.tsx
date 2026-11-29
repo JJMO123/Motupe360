@@ -209,7 +209,7 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
       </div>
 
       {/* Live Viewfinder */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-neutral-950">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#111318]">
         {cameraError ? (
           <div className="max-w-sm px-6 text-center">
             <Camera size={38} className="mx-auto mb-3 text-[#ef8606]" />

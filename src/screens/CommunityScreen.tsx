@@ -774,7 +774,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
             <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight text-[#111318] sm:text-3xl">
               {t.communityTitle}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#4b5563]">
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#4a505c]">
               {t.communitySubtitle}
             </p>
           </div>
@@ -790,12 +790,12 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
 
         {/* Composer / Share Bar */}
         {!user ? (
-          <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#e6e7eb] bg-white p-5 shadow-[0_2px_12px_rgba(17,19,24,0.03)] sm:flex-row sm:items-center">
+          <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#e5e7ec] bg-white p-5 shadow-[0_2px_10px_rgba(17,19,24,0.03)] sm:flex-row sm:items-center">
             <div className="min-w-0">
               <h2 className="font-display text-lg font-semibold text-[#111318]">
                 {t.communitySignInCardTitle}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#4b5563] sm:text-sm">
+              <p className="mt-1 text-xs leading-relaxed text-[#4a505c] sm:text-sm">
                 {t.communitySignInCardDesc}
               </p>
               {authError && (
@@ -815,7 +815,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
             </button>
           </div>
         ) : (
-          <div className="mb-6 rounded-2xl border border-[#e6e7eb] bg-white p-4 shadow-[0_2px_12px_rgba(17,19,24,0.03)] sm:p-5">
+          <div className="mb-6 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)] sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 {user.photoURL ? (
@@ -834,7 +834,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                   <p className="truncate text-sm font-bold text-[#111318]">
                     {user.displayName || user.email}
                   </p>
-                  <p className="text-xs text-[#6b7280]">
+                  <p className="text-xs text-[#6e7585]">
                     {t.communityRuleBanner}
                   </p>
                 </div>
@@ -852,7 +852,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleTriggerUpload()}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] px-4 text-xs font-semibold text-[#111318] whitespace-nowrap transition-colors hover:bg-[#ebedf2] cursor-pointer"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] px-4 text-xs font-semibold text-[#111318] whitespace-nowrap transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                 >
                   <ImagePlus size={16} className="text-[#ef8606]" />
                   <span>{t.communityUploadPhoto}</span>
@@ -863,7 +863,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
             {showComposer && (
               <form
                 onSubmit={(e) => void handleSubmit(e)}
-                className="mt-4 space-y-3 border-t border-[#e6e7eb] pt-4"
+                className="mt-4 space-y-3 border-t border-[#eceef2] pt-4"
               >
                 {capturedMedia && (
                   <div className="relative overflow-hidden rounded-xl bg-black">
@@ -895,7 +895,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder={t.communityPlaceTitlePlaceholder}
-                      className="w-full rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] px-3.5 py-2.5 text-sm text-[#111318] focus:border-[#ef8606] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] px-3.5 py-2.5 text-sm text-[#111318] placeholder:text-[#6e7585] focus:border-[#ef8606] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div>
@@ -909,7 +909,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                       value={locationName}
                       onChange={(e) => setLocationName(e.target.value)}
                       placeholder={t.communityLocationPlaceholder}
-                      className="w-full rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] px-3.5 py-2.5 text-sm text-[#111318] focus:border-[#ef8606] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] px-3.5 py-2.5 text-sm text-[#111318] placeholder:text-[#6e7585] focus:border-[#ef8606] focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
@@ -929,7 +929,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                           category === cat
                             ? 'bg-[#111318] text-white'
-                            : 'border border-[#e6e7eb] bg-[#f7f7f8] text-[#4b5563] hover:bg-[#ebedf2]'
+                            : 'border border-[#e5e7ec] bg-[#f7f7f8] text-[#4a505c] hover:bg-[#f1f2f5]'
                         }`}
                       >
                         {categoryLabels[cat]}
@@ -949,11 +949,11 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={t.communityDescriptionPlaceholder}
-                    className="w-full resize-y rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] p-3 text-sm text-[#111318] focus:border-[#ef8606] focus:bg-white focus:outline-none"
+                    className="w-full resize-y rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] p-3 text-sm text-[#111318] placeholder:text-[#6e7585] focus:border-[#ef8606] focus:bg-white focus:outline-none"
                   />
                 </div>
 
-                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#374151]">
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#4a505c]">
                   <input
                     type="checkbox"
                     checked={confirmedTouristOnly}
@@ -980,7 +980,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                       setShowComposer(false);
                       setFormError(null);
                     }}
-                    className="min-h-[44px] rounded-xl border border-[#e6e7eb] px-4 text-xs font-semibold text-[#4b5563] hover:bg-[#f7f7f8] cursor-pointer"
+                    className="min-h-[44px] rounded-xl border border-[#e5e7ec] px-4 text-xs font-semibold text-[#4a505c] transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                   >
                     {t.adminCancelEdit}
                   </button>
@@ -1008,7 +1008,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
               {queuedSubmissions.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#ef8606]/30 bg-[#fff6eb] p-3"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <img
@@ -1020,8 +1020,8 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                       <p className="truncate text-sm font-bold text-[#111318]">
                         {item.title}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-amber-800">
-                        <CloudOff size={12} />
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-[#9a4d00]">
+                        <CloudOff size={12} className="text-[#ef8606]" />
                         <span>{t.communityQueuedOffline}</span>
                       </p>
                     </div>
@@ -1030,7 +1030,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                     type="button"
                     onClick={() => void handleDeleteQueued(item.id)}
                     aria-label={t.deleteComment}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6b7280] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6e7585] hover:bg-red-50 hover:text-red-600 cursor-pointer"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -1040,7 +1040,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
               {pendingOrRejectedMine.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[#e6e7eb] bg-white p-3 shadow-[0_2px_8px_rgba(17,19,24,0.03)]"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#e5e7ec] bg-white p-3 shadow-[0_2px_8px_rgba(17,19,24,0.03)]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <img
@@ -1054,8 +1054,8 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                       </p>
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold">
                         {item.status === 'pending' ? (
-                          <span className="inline-flex items-center gap-1 text-amber-700">
-                            <Clock size={12} /> {t.communityStatusPending}
+                          <span className="inline-flex items-center gap-1 text-[#9a4d00]">
+                            <Clock size={12} className="text-[#ef8606]" /> {t.communityStatusPending}
                           </span>
                         ) : (
                           <span className="text-red-600">
@@ -1070,7 +1070,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                     type="button"
                     onClick={() => void handleDeleteSubmission(item.id)}
                     aria-label={t.deleteComment}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6b7280] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6e7585] hover:bg-red-50 hover:text-red-600 cursor-pointer"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -1092,7 +1092,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
               className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 categoryFilter === cat
                   ? 'bg-[#111318] text-white'
-                  : 'border border-[#e6e7eb] bg-white text-[#4b5563] hover:bg-[#f1f3f6]'
+                  : 'border border-[#e5e7ec] bg-white text-[#4a505c] hover:bg-[#f1f2f5]'
               }`}
             >
               {cat === 'all' ? t.communityCatAll : categoryLabels[cat]}
@@ -1102,11 +1102,11 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
 
         {/* Social Photo Feed */}
         {loadingFeed ? (
-          <div className="rounded-2xl border border-[#e6e7eb] bg-white p-10 text-center text-sm text-[#6b7280]">
+          <div className="rounded-2xl border border-[#e5e7ec] bg-white p-10 text-center text-sm text-[#6e7585]">
             {t.loading360}
           </div>
         ) : filteredPhotos.length === 0 ? (
-          <div className="rounded-2xl border border-[#e6e7eb] bg-white p-10 text-center text-sm text-[#4b5563]">
+          <div className="rounded-2xl border border-[#e5e7ec] bg-white p-10 text-center text-sm text-[#4a505c]">
             {t.communityEmpty}
           </div>
         ) : (
@@ -1128,7 +1128,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
               return (
                 <article
                   key={item.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-[#e6e7eb] bg-white shadow-[0_2px_14px_rgba(17,19,24,0.04)]"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[#e5e7ec] bg-white shadow-[0_2px_10px_rgba(17,19,24,0.03)]"
                 >
                   {/* Card Author Header */}
                   <div className="flex items-center justify-between gap-3 px-4 py-3">
@@ -1141,7 +1141,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                           className="h-9 w-9 shrink-0 rounded-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-xs font-bold text-[#ef8606]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ef8606]/25 bg-[#fff6eb] text-xs font-bold text-[#9a4d00]">
                           {item.authorName.charAt(0).toUpperCase()}
                         </div>
                       )}
@@ -1149,7 +1149,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         <p className="truncate text-sm font-bold text-[#111318]">
                           {item.authorName}
                         </p>
-                        <p className="flex items-center gap-1 truncate text-[11px] text-[#6b7280]">
+                        <p className="flex items-center gap-1 truncate text-[11px] text-[#6e7585]">
                           <MapPin size={11} className="shrink-0 text-[#ef8606]" />
                           <span className="truncate">{item.locationName}</span>
                           <span aria-hidden="true">·</span>
@@ -1175,7 +1175,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
                             aria-label={t.adminCancelEdit}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e6e7eb] text-[#4b5563] hover:bg-[#f7f7f8] cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e5e7ec] text-[#4a505c] hover:bg-[#f1f2f5] cursor-pointer"
                           >
                             <X size={14} />
                           </button>
@@ -1185,7 +1185,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                           type="button"
                           onClick={() => setConfirmDeleteId(item.id)}
                           aria-label={t.communityDeletePost}
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#6b7280] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#6e7585] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -1229,7 +1229,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                   </button>
 
                   {/* Social Action Strip: Like, Comment, Share */}
-                  <div className="flex items-center justify-between gap-1 border-b border-[#f0f2f5] px-3 py-1.5">
+                  <div className="flex items-center justify-between gap-1 border-b border-[#eceef2] px-3 py-1.5">
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -1238,16 +1238,16 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         aria-label={isLikedByMe ? t.communityLiked : t.communityLike}
                         className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           isLikedByMe
-                            ? 'bg-rose-50/70 text-rose-600'
-                            : 'text-[#374151] hover:bg-[#f7f7f8]'
+                            ? 'bg-[#fff6eb] text-[#9a4d00]'
+                            : 'text-[#4a505c] hover:bg-[#f1f2f5] hover:text-[#111318]'
                         }`}
                       >
                         <Heart
                           size={17}
                           className={
-                            isLikedByMe ? 'text-rose-600' : 'text-[#4b5563]'
+                            isLikedByMe ? 'text-[#ef8606]' : 'text-[#4a505c]'
                           }
-                          fill={isLikedByMe ? '#e11d48' : 'none'}
+                          fill={isLikedByMe ? '#ef8606' : 'none'}
                         />
                         <span className="tabular-nums">{postLikes.length}</span>
                       </button>
@@ -1264,14 +1264,14 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         aria-label={t.communityCommentsBtn}
                         className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           isCommentsOpen
-                            ? 'bg-[#f7f7f8] text-[#ef8606]'
-                            : 'text-[#374151] hover:bg-[#f7f7f8]'
+                            ? 'bg-[#fff6eb] text-[#9a4d00]'
+                            : 'text-[#4a505c] hover:bg-[#f1f2f5] hover:text-[#111318]'
                         }`}
                       >
                         <MessageCircle
                           size={17}
                           className={
-                            isCommentsOpen ? 'text-[#ef8606]' : 'text-[#4b5563]'
+                            isCommentsOpen ? 'text-[#ef8606]' : 'text-[#4a505c]'
                           }
                         />
                         <span className="tabular-nums">{postComments.length}</span>
@@ -1281,9 +1281,9 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleSharePhoto(item)}
-                      className="flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#f7f7f8] cursor-pointer"
+                      className="flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[#4a505c] transition-colors hover:bg-[#f1f2f5] hover:text-[#111318] cursor-pointer"
                     >
-                      <Share2 size={16} className="text-[#4b5563]" />
+                      <Share2 size={16} className="text-[#4a505c]" />
                       <span>{t.communityShareBtn}</span>
                     </button>
                   </div>
@@ -1296,16 +1296,16 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                     <h2 className="font-display mt-0.5 text-lg font-semibold leading-snug text-[#111318]">
                       {item.title}
                     </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#374151]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#4a505c]">
                       {item.description}
                     </p>
                   </div>
 
                   {/* Expandable Inline Comments Thread */}
                   {isCommentsOpen && (
-                    <div className="border-t border-[#f0f2f5] bg-[#f9fafb] px-4 py-3.5">
+                    <div className="border-t border-[#eceef2] bg-[#f7f7f8] px-4 py-3.5">
                       {postComments.length === 0 ? (
-                        <p className="mb-3 text-xs text-[#6b7280]">
+                        <p className="mb-3 text-xs text-[#6e7585]">
                           {t.communityNoComments}
                         </p>
                       ) : (
@@ -1328,7 +1328,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                                       className="mt-0.5 h-6 w-6 shrink-0 rounded-full object-cover"
                                     />
                                   ) : (
-                                    <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-[10px] font-bold text-[#ef8606]">
+                                    <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#ef8606]/25 bg-[#fff6eb] text-[10px] font-bold text-[#9a4d00]">
                                       {cmt.authorName.charAt(0).toUpperCase()}
                                     </div>
                                   )}
@@ -1337,11 +1337,11 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                                       <span className="mr-1.5 font-bold">
                                         {cmt.authorName}
                                       </span>
-                                      <span className="text-[#374151]">
+                                      <span className="text-[#4a505c]">
                                         {cmt.text}
                                       </span>
                                     </p>
-                                    <p className="mt-0.5 text-[10px] text-[#6b7280]">
+                                    <p className="mt-0.5 text-[10px] text-[#6e7585]">
                                       {formatDate(cmt.createdAtMs, lang)}
                                     </p>
                                   </div>
@@ -1351,7 +1351,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                                     type="button"
                                     onClick={() => void handleDeleteComment(cmt.id)}
                                     aria-label={t.deleteComment}
-                                    className="shrink-0 rounded-md p-1 text-[#6b7280] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                    className="shrink-0 rounded-md p-1 text-[#6e7585] hover:bg-red-50 hover:text-red-600 cursor-pointer"
                                   >
                                     <Trash2 size={13} />
                                   </button>
@@ -1366,7 +1366,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => void signInWithGoogle()}
-                          className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#e6e7eb] bg-white px-3 text-xs font-semibold text-[#111318] hover:bg-[#f1f3f6] cursor-pointer"
+                          className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#e5e7ec] bg-white px-3 text-xs font-semibold text-[#111318] transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                         >
                           <MessageCircle size={14} className="text-[#ef8606]" />
                           <span>{t.communitySignInToInteract}</span>
@@ -1391,7 +1391,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                                 }
                               }}
                               placeholder={t.communityCommentPlaceholder}
-                              className="min-w-0 flex-1 rounded-xl border border-[#e6e7eb] bg-white px-3 py-2 text-xs text-[#111318] placeholder:text-[#6b7280] focus:border-[#ef8606] focus:outline-none"
+                              className="min-w-0 flex-1 rounded-xl border border-[#e5e7ec] bg-white px-3 py-2 text-xs text-[#111318] placeholder:text-[#6e7585] focus:border-[#ef8606] focus:outline-none"
                             />
                             <button
                               type="submit"
@@ -1399,7 +1399,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                                 submittingCommentId === item.id ||
                                 draftText.trim().length === 0
                               }
-                              className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-[#111318] px-3.5 text-xs font-semibold text-white hover:bg-[#222733] disabled:opacity-45 cursor-pointer"
+                              className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-[#111318] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#222733] disabled:opacity-45 cursor-pointer"
                             >
                               <Send size={13} className="text-[#ef8606]" />
                               <span>{t.communityCommentSend}</span>

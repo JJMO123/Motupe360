@@ -69,18 +69,18 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
       aria-modal="true"
       aria-labelledby="pwa-install-prompt-title"
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e6e7eb] bg-white p-5 shadow-2xl sm:p-6">
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e5e7ec] bg-white p-5 shadow-2xl sm:p-6">
         <button
           type="button"
           onClick={handleClose}
           aria-label={t.closeLabel}
-          className="absolute top-3.5 right-3.5 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f7f8] text-[#374151] transition-colors hover:bg-[#e6e7eb] cursor-pointer"
+          className="absolute top-3.5 right-3.5 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f7f8] text-[#4a505c] transition-colors hover:bg-[#f1f2f5] hover:text-[#111318] cursor-pointer"
         >
           <X size={19} />
         </button>
 
         <div className="flex items-center gap-3.5 pr-10">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#e6e7eb] bg-white p-1.5 shadow-2xs">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#e5e7ec] bg-white p-1.5 shadow-[0_2px_8px_rgba(17,19,24,0.03)]">
             <img
               src="/assets/logo-icon.png"
               alt="Motupe360"
@@ -100,16 +100,16 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
           </div>
         </div>
 
-        <p className="mt-3.5 text-[15px] leading-relaxed text-[#525866]">
+        <p className="mt-3.5 text-[15px] leading-relaxed text-[#4a505c]">
           {t.installModalSubtitle}
         </p>
 
         {(showBrowserSteps || isIOS) && (
-          <div className="mt-4 rounded-2xl border border-[#ef8606]/25 bg-[#fffaf3] p-4">
+          <div className="mt-4 rounded-2xl border border-[#ef8606]/25 bg-[#fff6eb] p-4">
             <p className="text-sm font-bold text-[#111318]">
               {isIOS ? t.iosModalTitle : t.installModalGuideTitle}
             </p>
-            <ol className="mt-2.5 space-y-2.5 text-sm text-[#374151]">
+            <ol className="mt-2.5 space-y-2.5 text-sm text-[#4a505c]">
               <li className="flex items-start gap-2.5">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111318] text-xs font-bold text-[#ef8606]">
                   1
@@ -144,7 +144,7 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
           <button
             type="button"
             onClick={handleClose}
-            className="flex min-h-[46px] w-full items-center justify-center rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] px-4 text-sm font-semibold text-[#525866] transition-colors hover:bg-[#ebedf2] hover:text-[#111318] cursor-pointer"
+            className="flex min-h-[46px] w-full items-center justify-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] px-4 text-sm font-semibold text-[#4a505c] transition-colors hover:bg-[#f1f2f5] hover:text-[#111318] cursor-pointer"
           >
             {t.installModalContinueWeb}
           </button>

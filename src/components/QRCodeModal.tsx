@@ -28,7 +28,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
       width: 512,
       margin: 2,
       color: {
-        dark: '#231a0f',
+        dark: '#111318',
         light: '#ffffff',
       },
     })
@@ -68,7 +68,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-[#e6e7eb] bg-white p-6 text-center shadow-2xl"
+        className="w-full max-w-sm rounded-2xl border border-[#e5e7ec] bg-white p-6 text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -80,13 +80,13 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-full p-1 text-[#6b7280] hover:bg-[#f7f7f8] cursor-pointer"
+            className="rounded-full p-1 text-[#6e7585] transition-colors hover:bg-[#f1f2f5] hover:text-[#111318] cursor-pointer"
           >
             <X size={20} />
           </button>
         </div>
 
-        <p className="mt-2 text-xs text-[#525866]">
+        <p className="mt-2 text-xs text-[#4a505c]">
           {t.qrModalSubtitle}
         </p>
         <p className="mt-1 text-sm font-bold text-[#ef8606]">{label}</p>
@@ -96,7 +96,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
             <img
               src={dataUrl}
               alt={`QR ${label}`}
-              className="h-52 w-52 rounded-xl border border-[#e6e7eb] bg-white p-2"
+              className="h-52 w-52 rounded-xl border border-[#e5e7ec] bg-white p-2"
             />
           ) : (
             <div className="flex h-52 w-52 items-center justify-center rounded-xl bg-[#f7f7f8]">
@@ -105,7 +105,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
           )}
         </div>
 
-        <p className="mb-4 truncate rounded-lg bg-[#f7f7f8] px-3 py-1.5 text-[11px] text-[#525866]">
+        <p className="mb-4 truncate rounded-lg bg-[#f7f7f8] px-3 py-1.5 text-[11px] text-[#6e7585]">
           {url}
         </p>
 

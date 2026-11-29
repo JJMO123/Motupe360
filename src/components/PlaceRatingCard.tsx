@@ -113,20 +113,22 @@ export const PlaceRatingCard: React.FC<PlaceRatingCardProps> = ({
   const activeDisplayStars = hoverStars || userStars;
 
   return (
-    <div className="mb-6 rounded-2xl border border-[#e6e7eb] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+    <div className="mb-6 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#111318]">
             {t.ratingTitle}
           </h3>
           {totalCount > 0 ? (
-            <p className="mt-0.5 text-xs text-[#525866] tabular-nums">
-              <span className="font-extrabold text-[#ef8606]">{average.toFixed(1)} ★</span>{' '}
+            <p className="mt-0.5 text-xs text-[#4a505c] tabular-nums">
+              <span className="font-extrabold text-[#9a4d00]">
+                {average.toFixed(1)} <span className="text-[#ef8606]">★</span>
+              </span>{' '}
               ({totalCount}{' '}
               {totalCount === 1 ? t.ratingCountSingular : t.ratingCountPlural})
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-[#6b7280]">
+            <p className="mt-0.5 text-xs text-[#6e7585]">
               {t.ratingNoRatings}
             </p>
           )}
@@ -149,14 +151,14 @@ export const PlaceRatingCard: React.FC<PlaceRatingCardProps> = ({
                 >
                   <Star
                     size={22}
-                    color="#ef8606"
+                    color={filled ? '#ef8606' : '#6e7585'}
                     fill={filled ? '#ef8606' : 'none'}
                   />
                 </button>
               );
             })}
           </div>
-          <span className="mt-0.5 text-[11px] text-[#6b7280]">
+          <span className="mt-0.5 text-[11px] text-[#6e7585]">
             {user
               ? userStars > 0
                 ? `${t.ratingYourVote}: ${userStars}/5`

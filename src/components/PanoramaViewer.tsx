@@ -406,11 +406,11 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       )}
 
       {activeHotspot && (
-        <div className="absolute bottom-16 left-4 right-16 z-30 max-w-sm rounded-2xl bg-white/95 p-3.5 text-[#1d1d1d] shadow-xl backdrop-blur-xs sm:bottom-4">
+        <div className="absolute bottom-16 left-4 right-16 z-30 max-w-sm rounded-2xl border border-[#e5e7ec] bg-white/95 p-3.5 text-[#111318] shadow-xl backdrop-blur-xs sm:bottom-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[#ef8606]">
               <Info size={16} className="shrink-0" />
-              <h3 className="text-sm font-bold text-[#231a0f]">
+              <h3 className="text-sm font-bold text-[#111318]">
                 {lang === 'en' ? activeHotspot.titleEn : activeHotspot.title}
               </h3>
             </div>
@@ -418,12 +418,12 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
               type="button"
               onClick={() => setActiveHotspot(null)}
               aria-label="Cerrar detalle"
-              className="rounded-full p-0.5 text-[#666666] hover:bg-neutral-200 cursor-pointer"
+              className="rounded-full p-0.5 text-[#6e7585] transition-colors hover:bg-[#f1f2f5] hover:text-[#111318] cursor-pointer"
             >
               <X size={16} />
             </button>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#444444]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#4a505c]">
             {lang === 'en' ? activeHotspot.detailEn : activeHotspot.detail}
           </p>
         </div>

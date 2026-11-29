@@ -16,7 +16,6 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { PWAInstallPromptModal } from './components/PWAInstallPromptModal';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { QRCodeModal } from './components/QRCodeModal';
-import { StartupSplash } from './components/StartupSplash';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
 import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
@@ -76,19 +75,11 @@ function AppContent({
   onChangeLang,
   largeText,
   onToggleLargeText,
-  splashDone,
-  heroVideoReady,
-  onStartExitSplash,
-  onFinishSplash,
 }: {
   lang: Language;
   onChangeLang: (nextLang: Language) => void;
   largeText: boolean;
   onToggleLargeText: () => void;
-  splashDone: boolean;
-  heroVideoReady: boolean;
-  onStartExitSplash: () => void;
-  onFinishSplash: () => void;
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
   const [showAppQRModal, setShowAppQRModal] = useState(false);
@@ -161,7 +152,6 @@ function AppContent({
           onOpenBusinesses={() => navigateToTab('businesses')}
           largeText={largeText}
           onToggleLargeText={onToggleLargeText}
-          canPlayVideo={heroVideoReady}
           lang={lang}
           onChangeLang={onChangeLang}
         />
@@ -181,14 +171,14 @@ function AppContent({
 
       {route.screen === 'tabs' && (
         <div className="min-h-screen bg-[#f7f7f8] text-[#111318]">
-          <header className="sticky top-0 z-20 border-b border-[#e6e7eb] bg-white/92 pt-[env(safe-area-inset-top)] backdrop-blur-xl shadow-[0_1px_12px_rgba(17,19,24,0.04)]">
+          <header className="sticky top-0 z-20 border-b border-[#e5e7ec] bg-white/94 pt-[env(safe-area-inset-top)] backdrop-blur-xl shadow-[0_1px_12px_rgba(17,19,24,0.04)]">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => navigateToTab('explore')}
                 className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e6e7eb] bg-white p-0.5 shadow-2xs sm:h-11 sm:w-11">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e5e7ec] bg-white p-0.5 sm:h-11 sm:w-11">
                   <img
                     src="/assets/logo-icon.png"
                     alt="Motupe360"
@@ -199,21 +189,21 @@ function AppContent({
                   <div className="font-display truncate text-lg leading-none font-semibold tracking-tight text-[#111318] sm:text-xl">
                     Motupe<span className="text-[#ef8606]">360°</span>
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] font-semibold tracking-wide text-[#525866]">
+                  <div className="mt-0.5 truncate text-[11px] font-semibold tracking-wide text-[#4a505c]">
                     Lambayeque · Perú
                   </div>
                 </div>
               </button>
 
               <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <div className="flex items-center rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] p-0.5 text-[11px] font-bold">
+                <div className="flex items-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] p-0.5 text-[11px] font-bold">
                   <button
                     type="button"
                     onClick={() => onChangeLang('es')}
                     className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                       lang === 'es'
-                        ? 'bg-[#111318] text-white shadow-2xs'
-                        : 'text-[#525866] hover:text-[#111318]'
+                        ? 'bg-[#111318] text-white'
+                        : 'text-[#4a505c] hover:text-[#111318]'
                     }`}
                   >
                     ES
@@ -223,8 +213,8 @@ function AppContent({
                     onClick={() => onChangeLang('en')}
                     className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                       lang === 'en'
-                        ? 'bg-[#111318] text-white shadow-2xs'
-                        : 'text-[#525866] hover:text-[#111318]'
+                        ? 'bg-[#111318] text-white'
+                        : 'text-[#4a505c] hover:text-[#111318]'
                     }`}
                   >
                     EN
@@ -242,7 +232,7 @@ function AppContent({
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     largeText
                       ? 'border-[#111318] bg-[#111318] text-white'
-                      : 'border-[#e6e7eb] bg-white text-[#111318] hover:bg-[#f1f3f6]'
+                      : 'border-[#e5e7ec] bg-white text-[#4a505c] hover:border-[#111318]/25 hover:bg-[#f1f2f5] hover:text-[#111318]'
                   }`}
                 >
                   <Type size={15} className={largeText ? 'text-[#ef8606]' : ''} />
@@ -255,11 +245,11 @@ function AppContent({
                   title={t.tabSaved}
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     route.tab === 'gallery'
-                      ? 'border-[#ef8606] bg-[#ef8606] text-white shadow-2xs'
-                      : 'border-[#e6e7eb] bg-white text-[#111318] hover:bg-[#f1f3f6]'
+                      ? 'border-[#111318] bg-[#111318] text-white'
+                      : 'border-[#e5e7ec] bg-white text-[#4a505c] hover:border-[#111318]/25 hover:bg-[#f1f2f5] hover:text-[#111318]'
                   }`}
                 >
-                  <Bookmark size={15} />
+                  <Bookmark size={15} className={route.tab === 'gallery' ? 'text-[#ef8606]' : ''} />
                 </button>
 
                 {isAdmin && (
@@ -278,7 +268,7 @@ function AppContent({
                     type="button"
                     disabled={isSigningIn}
                     onClick={() => void signInWithGoogle()}
-                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#e6e7eb] bg-white px-3 text-xs font-semibold text-[#111318] whitespace-nowrap shrink-0 transition-colors hover:border-[#111318]/30 hover:bg-[#f7f7f8] cursor-pointer"
+                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#e5e7ec] bg-white px-3 text-xs font-semibold text-[#111318] whitespace-nowrap shrink-0 transition-colors hover:border-[#111318]/25 hover:bg-[#f1f2f5] cursor-pointer"
                   >
                     <LogIn size={13} className="text-[#ef8606]" />
                     <span>{t.signInLabel}</span>
@@ -288,7 +278,7 @@ function AppContent({
                     type="button"
                     onClick={() => setShowAccountMenu((prev) => !prev)}
                     aria-label={user.displayName || 'Cuenta'}
-                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#ef8606] bg-white shadow-2xs cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#ef8606] bg-white cursor-pointer"
                   >
                     {user.photoURL ? (
                       <img
@@ -306,15 +296,15 @@ function AppContent({
                 )}
 
                 {showAccountMenu && user && (
-                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#e6e7eb] bg-white p-3 shadow-[0_18px_40px_-12px_rgba(17,19,24,0.2)]">
+                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#e5e7ec] bg-white p-3 shadow-[0_18px_40px_-12px_rgba(17,19,24,0.2)]">
                     <p className="truncate text-xs font-bold text-[#111318]">
                       {user.displayName || user.email}
                     </p>
-                    <p className="truncate text-[11px] text-[#6b7280]">
+                    <p className="truncate text-[11px] text-[#6e7585]">
                       {user.email}
                     </p>
 
-                    <div className="mt-2.5 space-y-1 border-t border-[#eef0f4] pt-2">
+                    <div className="mt-2.5 space-y-1 border-t border-[#eceef2] pt-2">
                       {isAdmin && (
                         <button
                           type="button"
@@ -322,7 +312,7 @@ function AppContent({
                             setShowAccountMenu(false);
                             setShowAnalyticsModal(true);
                           }}
-                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f7f7f8] cursor-pointer"
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f1f2f5] cursor-pointer"
                         >
                           <BarChart3 size={14} className="text-[#ef8606]" />
                           <span>{t.analyticsTitle}</span>
@@ -339,7 +329,7 @@ function AppContent({
                             void checkForUpdates();
                           }
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f7f7f8] cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f1f2f5] cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           <RefreshCw
@@ -356,7 +346,7 @@ function AppContent({
                                   : t.pwaCheckUpdates}
                           </span>
                         </span>
-                        <span className="text-[10px] font-medium text-[#6b7280]">
+                        <span className="text-[10px] font-medium tabular-nums text-[#6e7585]">
                           v{appVersion}
                         </span>
                       </button>
@@ -449,13 +439,7 @@ function AppContent({
         </div>
       )}
 
-      {!splashDone && (
-        <StartupSplash
-          onStartExit={onStartExitSplash}
-          onFinish={onFinishSplash}
-        />
-      )}
-      <PWAInstallPromptModal lang={lang} canShow={splashDone} />
+      <PWAInstallPromptModal lang={lang} />
       <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
       <OfflineIndicator lang={lang} />
       <Analytics />
@@ -467,15 +451,6 @@ const LARGE_TEXT_STORAGE_KEY = 'motupe360_large_text';
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
-  const [splashDone, setSplashDone] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    try {
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch {
-      return false;
-    }
-  });
-  const [heroVideoReady, setHeroVideoReady] = useState<boolean>(() => splashDone);
   const [largeText, setLargeText] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(LARGE_TEXT_STORAGE_KEY) === '1';
@@ -513,13 +488,6 @@ export function App() {
         onChangeLang={handleChangeLang}
         largeText={largeText}
         onToggleLargeText={handleToggleLargeText}
-        splashDone={splashDone}
-        heroVideoReady={heroVideoReady}
-        onStartExitSplash={() => setHeroVideoReady(true)}
-        onFinishSplash={() => {
-          setHeroVideoReady(true);
-          setSplashDone(true);
-        }}
       />
     </AuthProvider>
   );

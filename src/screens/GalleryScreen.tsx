@@ -67,24 +67,24 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
     <div className="min-h-screen bg-[#f7f7f8] px-4 pt-5 pb-24 text-[#111318] sm:px-6">
       <div className="mx-auto max-w-4xl">
         {user?.emailVerified && (
-          <div className="mb-4 flex items-center justify-center gap-1.5 rounded-xl border border-[#e6e7eb] bg-white px-3 py-2 text-xs font-semibold text-[#111318] shadow-2xs">
+          <div className="mb-4 flex items-center justify-center gap-1.5 rounded-xl border border-[#e5e7ec] bg-white px-3 py-2 text-xs font-semibold text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
             <Cloud size={14} className="text-[#ef8606]" />
             <span>{t.cloudSyncedBadge}</span>
           </div>
         )}
 
         {/* Favorites / Visited Segmented Control */}
-        <div className="mb-5 flex rounded-xl border border-[#e6e7eb] bg-white p-1 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+        <div className="mb-5 flex rounded-xl border border-[#e5e7ec] bg-white p-1 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
           <button
             type="button"
             onClick={() => setSection('favorites')}
             className={`flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               section === 'favorites'
                 ? 'bg-[#111318] text-white'
-                : 'text-[#525866] hover:bg-[#f7f7f8]'
+                : 'text-[#4a505c] hover:bg-[#f1f2f5]'
             }`}
           >
-            <Bookmark size={14} className={section === 'favorites' ? 'text-[#ef8606]' : ''} />
+            <Bookmark size={14} className={section === 'favorites' ? 'text-[#ef8606]' : 'text-[#6e7585]'} />
             <span>
               {t.savedTabFavorites} ({savedPlaces.length})
             </span>
@@ -95,12 +95,12 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
             className={`flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               section === 'visited'
                 ? 'bg-[#111318] text-white'
-                : 'text-[#525866] hover:bg-[#f7f7f8]'
+                : 'text-[#4a505c] hover:bg-[#f1f2f5]'
             }`}
           >
             <CheckCircle2
               size={14}
-              className={section === 'visited' ? 'text-[#ef8606]' : ''}
+              className={section === 'visited' ? 'text-[#ef8606]' : 'text-[#6e7585]'}
             />
             <span className="tabular-nums">
               {t.savedTabVisited} ({visitedPlaces.length}/{allPlaces.length})
@@ -110,12 +110,12 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
 
         {section === 'favorites' &&
           (savedPlaces.length === 0 ? (
-            <div className="flex min-h-[55vh] flex-col items-center justify-center rounded-2xl border border-[#e6e7eb] bg-white px-5 py-12 text-center">
-              <Bookmark size={52} className="text-[#9ca3af]" strokeWidth={1.5} />
+            <div className="flex min-h-[55vh] flex-col items-center justify-center rounded-2xl border border-[#e5e7ec] bg-white px-5 py-12 text-center shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+              <Bookmark size={52} className="text-[#6e7585]" strokeWidth={1.5} />
               <h2 className="font-display mt-4 text-xl font-semibold text-[#111318]">
                 {t.savedEmptyTitle}
               </h2>
-              <p className="mt-2 max-w-sm text-sm text-[#525866]">{t.savedEmptySubtitle}</p>
+              <p className="mt-2 max-w-sm text-sm text-[#4a505c]">{t.savedEmptySubtitle}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -136,12 +136,12 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                         onSelectPlaceId(item.id);
                       }
                     }}
-                    className="flex items-center rounded-2xl border border-[#e6e7eb] bg-white p-3 transition-colors hover:border-[#ef8606]/50 hover:bg-[#fcfcfd] cursor-pointer"
+                    className="flex items-center rounded-2xl border border-[#e5e7ec] bg-white p-3 shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all hover:border-[#ef8606]/50 hover:shadow-[0_4px_14px_rgba(17,19,24,0.06)] cursor-pointer"
                   >
                     <img
                       src={item.thumbnail}
                       alt={displayName}
-                      className="h-14 w-14 shrink-0 rounded-xl bg-[#eef0f4] object-cover"
+                      className="h-14 w-14 shrink-0 rounded-xl bg-[#f1f2f5] object-cover"
                     />
                     <div className="ml-3.5 min-w-0 flex-1">
                       <h3 className="font-display truncate text-base font-semibold text-[#111318]">
@@ -152,7 +152,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                       type="button"
                       onClick={(e) => handleRemoveSaved(item.id, e)}
                       aria-label={`${t.removeAriaPrefix} ${displayName} ${t.removeAriaSuffix}`}
-                      className="ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-[#c44444] transition-colors hover:bg-red-50 cursor-pointer"
+                      className="ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-[#6e7585] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
                     >
                       <Trash2 size={18} />
                     </button>
@@ -172,12 +172,12 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
             />
 
             {visitedPlaces.length === 0 ? (
-              <div className="flex min-h-[38vh] flex-col items-center justify-center rounded-2xl border border-[#e6e7eb] bg-white px-5 py-10 text-center">
-                <CheckCircle2 size={46} className="text-[#9ca3af]" strokeWidth={1.5} />
+              <div className="flex min-h-[38vh] flex-col items-center justify-center rounded-2xl border border-[#e5e7ec] bg-white px-5 py-10 text-center shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+                <CheckCircle2 size={46} className="text-[#6e7585]" strokeWidth={1.5} />
                 <h2 className="font-display mt-3 text-lg font-semibold text-[#111318]">
                   {t.visitedEmptyTitle}
                 </h2>
-                <p className="mt-1.5 max-w-sm text-sm text-[#525866]">
+                <p className="mt-1.5 max-w-sm text-sm text-[#4a505c]">
                   {t.visitedEmptySubtitle}
                 </p>
               </div>
@@ -197,19 +197,19 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                           onSelectPlaceId(place.id);
                         }
                       }}
-                      className="flex items-center rounded-2xl border border-[#e6e7eb] bg-white p-3 transition-colors hover:border-[#ef8606]/50 hover:bg-[#fcfcfd] cursor-pointer"
+                      className="flex items-center rounded-2xl border border-[#e5e7ec] bg-white p-3 shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all hover:border-[#ef8606]/50 hover:shadow-[0_4px_14px_rgba(17,19,24,0.06)] cursor-pointer"
                     >
                       <img
                         src={place.thumbnail}
                         alt={displayName}
-                        className="h-14 w-14 shrink-0 rounded-xl bg-[#eef0f4] object-cover"
+                        className="h-14 w-14 shrink-0 rounded-xl bg-[#f1f2f5] object-cover"
                       />
                       <div className="ml-3.5 min-w-0 flex-1">
                         <h3 className="font-display truncate text-base font-semibold text-[#111318]">
                           {displayName}
                         </h3>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#ef8606]">
-                          <CheckCircle2 size={12} />
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#9a4d00]">
+                          <CheckCircle2 size={12} className="text-[#ef8606]" />
                           {t.visitedBadge}
                         </span>
                       </div>
@@ -217,7 +217,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                         type="button"
                         onClick={(e) => handleRemoveVisited(place.id, e)}
                         aria-label={`${t.removeAriaPrefix} ${displayName}`}
-                        className="ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-[#6b7280] transition-colors hover:bg-[#f7f7f8] cursor-pointer"
+                        className="ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-[#6e7585] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 size={18} />
                       </button>

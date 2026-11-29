@@ -167,21 +167,21 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           <div className="relative md:col-span-6">
             <Search
               size={18}
-              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[#6b7280]"
+              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[#6e7585]"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="w-full rounded-2xl border border-[#e6e7eb] bg-white py-3.5 pr-10 pl-11 text-sm text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.03)] placeholder:text-[#6b7280] focus:border-[#ef8606] focus:outline-none"
+              className="w-full rounded-2xl border border-[#e5e7ec] bg-white py-3.5 pr-10 pl-11 text-sm text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.03)] placeholder:text-[#6e7585] focus:border-[#ef8606] focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6b7280] hover:bg-[#f7f7f8] cursor-pointer"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6e7585] hover:bg-[#f1f2f5] cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -216,8 +216,8 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   onClick={() => setSelectedRouteId(isSelected ? null : route.id)}
                   className={`flex shrink-0 flex-col items-start rounded-xl px-3.5 py-2.5 text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#111318] text-white shadow-sm'
-                      : 'border border-[#e6e7eb] bg-white text-[#111318] hover:border-[#111318]/30 hover:bg-[#fcfcfd]'
+                      ? 'bg-[#111318] text-white'
+                      : 'border border-[#e5e7ec] bg-white text-[#111318] hover:border-[#111318]/25 hover:bg-[#fcfcfd]'
                   }`}
                 >
                   <span className="text-xs font-semibold whitespace-nowrap">
@@ -225,7 +225,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   </span>
                   <span
                     className={`mt-0.5 flex items-center gap-1 text-[11px] tabular-nums ${
-                      isSelected ? 'text-[#f8ba5c]' : 'text-[#525866]'
+                      isSelected ? 'text-[#f8ba5c]' : 'text-[#4a505c]'
                     }`}
                   >
                     <Clock size={11} />
@@ -246,11 +246,20 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
               disabled={locating}
               className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 userLocation
-                  ? 'bg-[#111318] text-white'
-                  : 'border border-[#111318]/25 bg-white text-[#111318] hover:border-[#111318] hover:bg-[#f7f7f8]'
+                  ? 'bg-[#ef8606] text-white'
+                  : 'border border-[#e5e7ec] bg-white text-[#111318] hover:border-[#111318]/25 hover:bg-[#f1f2f5]'
               }`}
             >
-              <LocateFixed size={14} className={locating ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'} />
+              <LocateFixed
+                size={14}
+                className={
+                  locating
+                    ? 'animate-spin text-[#ef8606]'
+                    : userLocation
+                      ? 'text-white'
+                      : 'text-[#ef8606]'
+                }
+              />
               <span>
                 {locating
                   ? t.nearMeLocating
@@ -269,8 +278,8 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   onClick={() => setSelectedCategory(cat.key)}
                   className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#ef8606] text-white shadow-2xs'
-                      : 'border border-[#e6e7eb] bg-white text-[#374151] hover:border-[#111318]/25 hover:text-[#111318]'
+                      ? 'bg-[#111318] text-white'
+                      : 'border border-[#e5e7ec] bg-white text-[#4a505c] hover:border-[#111318]/25 hover:text-[#111318]'
                   }`}
                 >
                   {cat.label}
@@ -281,12 +290,12 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
         )}
 
         {geoError && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-[#5c3d15]">
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-[#ef8606]/30 bg-[#fff6eb] px-3.5 py-2 text-xs font-medium text-[#9a4d00]">
             <span>{geoError}</span>
             <button
               type="button"
               onClick={() => setGeoError(null)}
-              className="ml-2 rounded-full p-0.5 hover:bg-amber-100 cursor-pointer"
+              className="ml-2 rounded-full p-0.5 text-[#9a4d00] transition-colors hover:bg-[#ef8606]/15 cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -302,7 +311,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
 
         {/* Place Cards Grid */}
         {filteredPlaces.length === 0 ? (
-          <div className="rounded-2xl border border-[#e6e7eb] bg-white p-10 text-center text-sm text-[#525866]">
+          <div className="rounded-2xl border border-[#e5e7ec] bg-white p-10 text-center text-sm text-[#4a505c]">
             {t.noSearchResults}
           </div>
         ) : (
@@ -320,7 +329,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                   key={item.id}
                   type="button"
                   onClick={() => onSelectPlace(item)}
-                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#e6e7eb] bg-white text-left shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#ef8606]/70 hover:shadow-[0_14px_28px_-14px_rgba(17,19,24,0.16)] active:scale-[0.99] cursor-pointer"
+                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#e5e7ec] bg-white text-left shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#ef8606]/70 hover:shadow-[0_14px_28px_-14px_rgba(17,19,24,0.16)] active:scale-[0.99] cursor-pointer"
                 >
                   {activeRoute && (
                     <span className="absolute top-3 left-3 z-10 rounded-lg bg-[#111318]/88 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
@@ -358,14 +367,14 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                       <h2 className="font-display mt-1 text-lg font-semibold leading-snug text-[#111318]">
                         {localized.name}
                       </h2>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#525866] sm:text-sm">
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#4a505c] sm:text-sm">
                         {localized.description}
                       </p>
                     </div>
 
                     {(distanceKm !== null ||
                       (summary && (summary.ratingCount > 0 || summary.commentCount > 0))) && (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eceef2] pt-2.5 text-xs font-semibold tabular-nums text-[#525866]">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eceef2] pt-2.5 text-xs font-semibold tabular-nums text-[#4a505c]">
                         <div className="flex items-center gap-3">
                           {summary && summary.ratingCount > 0 && (
                             <span className="inline-flex items-center gap-1 text-[#111318]">
@@ -375,7 +384,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
                           )}
                           {summary && summary.commentCount > 0 && (
                             <span className="inline-flex items-center gap-1">
-                              <MessageSquare size={12} className="text-[#ef8606]" />
+                              <MessageSquare size={12} className="text-[#6e7585]" />
                               {summary.commentCount}
                             </span>
                           )}
@@ -408,7 +417,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
               type="button"
               onClick={() => setShowPassportModal(false)}
               aria-label={t.closeLabel}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111318] shadow-xs hover:bg-[#ebedf2] cursor-pointer"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111318] shadow-xs hover:bg-[#f1f2f5] cursor-pointer"
             >
               <X size={18} />
             </button>

@@ -290,27 +290,29 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
   if (!place && loadingCustom) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#1c1611] px-4 text-white">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#f7f7f8] px-4 text-[#111318]">
         <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#ef8606] border-t-transparent" />
-        <p className="mt-3 text-sm">{t.loading360}</p>
+        <p className="mt-3 text-sm font-medium text-[#4a505c]">{t.loading360}</p>
       </div>
     );
   }
 
   if (!place || !coordinates) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-white">
-        <p className="text-base">{t.placeNotFound}</p>
-        <button
-          type="button"
-          onClick={() => {
-            onSetTourActive(false);
-            onBack();
-          }}
-          className="mt-4 rounded-full bg-[#ef8606] px-6 py-2.5 text-sm font-bold text-white cursor-pointer"
-        >
-          {t.back}
-        </button>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#f7f7f8] px-4 text-[#111318]">
+        <div className="w-full max-w-sm rounded-2xl border border-[#e5e7ec] bg-white p-6 text-center shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+          <p className="text-base font-medium text-[#4a505c]">{t.placeNotFound}</p>
+          <button
+            type="button"
+            onClick={() => {
+              onSetTourActive(false);
+              onBack();
+            }}
+            className="mt-4 min-h-[44px] rounded-xl bg-[#ef8606] px-6 text-sm font-bold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
+          >
+            {t.back}
+          </button>
+        </div>
       </div>
     );
   }
@@ -438,7 +440,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
         {/* Floating Top Overlay Header */}
         <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/20 bg-gradient-to-r from-[#111318]/90 via-[#181c24]/80 to-black/70 py-1.5 pl-1.5 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-md">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/20 bg-gradient-to-r from-[#111318]/90 via-[#222733]/85 to-black/75 py-1.5 pl-1.5 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-md">
             <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-tr from-[#ef8606] to-[#f8ba5c] p-[1.5px] shadow-xs">
               <img
                 src="/assets/logo_junior_mattos.png"
@@ -447,7 +449,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               />
             </div>
             <div className="min-w-0">
-              <div className="text-[9px] font-bold tracking-[0.14em] text-[#f7b24d] uppercase leading-none">
+              <div className="text-[9px] font-bold tracking-[0.14em] text-[#f8ba5c] uppercase leading-none">
                 {lang === 'en' ? '360° Capture' : 'Captura 360°'}
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-xs font-extrabold tracking-wide text-white sm:text-sm leading-tight">
@@ -503,16 +505,20 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             </button>
 
             {showInfoMenu && (
-              <div className="absolute top-11 right-0 w-52 rounded-2xl border border-[#e6e7eb] bg-white p-2 text-sm text-[#111318] shadow-[0_12px_32px_rgba(17,19,24,0.12)]">
+              <div className="absolute top-11 right-0 w-52 rounded-2xl border border-[#e5e7ec] bg-white p-2 text-sm text-[#111318] shadow-[0_12px_32px_rgba(17,19,24,0.12)]">
                 <button
                   type="button"
                   onClick={() => {
                     setShowInfoMenu(false);
                     handleSaveFavorite();
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-[#f7f7f8] cursor-pointer"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                 >
-                  <Heart size={16} className="text-[#ef8606]" />
+                  <Heart
+                    size={16}
+                    className={isSaved ? 'text-[#ef8606]' : 'text-[#4a505c]'}
+                    fill={isSaved ? '#ef8606' : 'none'}
+                  />
                   <span>{isSaved ? t.menuUnsave : t.menuSave}</span>
                 </button>
                 <button
@@ -521,9 +527,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                     setShowInfoMenu(false);
                     void handleShare();
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-[#f7f7f8] cursor-pointer"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                 >
-                  <Share2 size={16} className="text-[#ef8606]" />
+                  <Share2 size={16} className="text-[#4a505c]" />
                   <span>{t.menuShare}</span>
                 </button>
                 <button
@@ -532,9 +538,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                     setShowInfoMenu(false);
                     setShowQRModal(true);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-[#f7f7f8] cursor-pointer"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                 >
-                  <QrCode size={16} className="text-[#ef8606]" />
+                  <QrCode size={16} className="text-[#4a505c]" />
                   <span>{t.menuQR}</span>
                 </button>
               </div>
@@ -594,24 +600,24 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
         <div className="mx-auto w-full max-w-4xl flex-1 pb-12">
           {/* Quick Previous / Next Place Bar */}
           {prevPlace && nextPlace && allPlaces.length > 1 && (
-            <div className="flex items-center justify-between border-b border-[#e6e7eb] bg-white px-4 py-3 text-xs sm:px-6">
+            <div className="flex items-center justify-between border-b border-[#e5e7ec] bg-white px-4 py-3 text-xs sm:px-6">
               <button
                 type="button"
                 onClick={() => onSelectPlace(prevPlace.id)}
-                className="flex max-w-[40%] items-center gap-1 font-semibold text-[#4b5563] hover:text-[#ef8606] cursor-pointer"
+                className="flex max-w-[40%] items-center gap-1 font-semibold text-[#4a505c] transition-colors hover:text-[#ef8606] cursor-pointer"
               >
                 <ChevronLeft size={16} className="shrink-0" />
                 <span className="truncate">{getPlaceText(prevPlace, lang).name}</span>
               </button>
 
-              <span className="font-bold tabular-nums text-[#6b7280]">
+              <span className="font-bold tabular-nums text-[#6e7585]">
                 {placeIndex + 1} / {allPlaces.length}
               </span>
 
               <button
                 type="button"
                 onClick={() => onSelectPlace(nextPlace.id)}
-                className="flex max-w-[40%] items-center gap-1 font-semibold text-[#4b5563] hover:text-[#ef8606] cursor-pointer"
+                className="flex max-w-[40%] items-center gap-1 font-semibold text-[#4a505c] transition-colors hover:text-[#ef8606] cursor-pointer"
               >
                 <span className="truncate">{getPlaceText(nextPlace, lang).name}</span>
                 <ChevronRight size={16} className="shrink-0" />
@@ -619,7 +625,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             </div>
           )}
 
-          <div className="border-b border-[#e6e7eb] bg-white px-5 py-6 sm:px-6">
+          <div className="border-b border-[#e5e7ec] bg-white px-5 py-6 sm:px-6">
             <h1 className="font-display mb-5 text-center text-2xl font-semibold text-[#111318] sm:text-3xl">
               {localized.name}
             </h1>
@@ -628,14 +634,18 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={handleSaveFavorite}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f7f7f8] cursor-pointer"
+                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
               >
                 <Heart
                   size={22}
-                  color="#ef8606"
+                  color={isSaved ? '#ef8606' : '#111318'}
                   fill={isSaved ? '#ef8606' : 'none'}
                 />
-                <span className="text-xs font-semibold text-[#111318]">
+                <span
+                  className={`text-xs font-semibold ${
+                    isSaved ? 'text-[#ef8606]' : 'text-[#111318]'
+                  }`}
+                >
                   {isSaved ? t.saved : t.save}
                 </span>
               </button>
@@ -643,12 +653,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={handleToggleVisited}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f7f7f8] cursor-pointer"
+                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
               >
                 <CheckCircle2
                   size={22}
-                  color="#ef8606"
-                  fill={isVisited ? '#fff3e3' : 'none'}
+                  color={isVisited ? '#ef8606' : '#111318'}
+                  fill={isVisited ? '#fff6eb' : 'none'}
                 />
                 <span
                   className={`text-xs font-semibold ${
@@ -662,14 +672,21 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={handleToggleAudioGuide}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f7f7f8] cursor-pointer"
+                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
               >
                 {isSpeaking && !isPausedSpeech ? (
                   <Pause size={22} color="#ef8606" />
                 ) : (
-                  <Volume2 size={22} color="#ef8606" />
+                  <Volume2
+                    size={22}
+                    color={isSpeaking ? '#ef8606' : '#111318'}
+                  />
                 )}
-                <span className="text-xs font-semibold text-[#111318]">
+                <span
+                  className={`text-xs font-semibold ${
+                    isSpeaking ? 'text-[#ef8606]' : 'text-[#111318]'
+                  }`}
+                >
                   {isSpeaking && !isPausedSpeech ? t.audioGuidePause : t.listenGuide}
                 </span>
               </button>
@@ -677,9 +694,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowQRModal(true)}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f7f7f8] cursor-pointer"
+                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
               >
-                <QrCode size={22} color="#ef8606" />
+                <QrCode size={22} color="#111318" />
                 <span className="text-xs font-semibold text-[#111318]">
                   QR
                 </span>
@@ -688,9 +705,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={() => void handleShare()}
-                className="col-span-4 mt-2 flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#e6e7eb] py-2 text-xs font-semibold text-[#111318] transition-colors hover:bg-[#f7f7f8] sm:col-span-1 sm:mt-0 sm:flex-col sm:gap-1.5 sm:border-0 sm:px-3 sm:py-2 cursor-pointer"
+                className="col-span-4 mt-2 flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#e5e7ec] py-2 text-xs font-semibold text-[#111318] transition-colors hover:bg-[#f1f2f5] sm:col-span-1 sm:mt-0 sm:flex-col sm:gap-1.5 sm:border-0 sm:px-3 sm:py-2 cursor-pointer"
               >
-                <Share2 size={20} color="#ef8606" />
+                <Share2 size={20} color="#111318" />
                 <span>{t.share}</span>
               </button>
             </div>
@@ -698,14 +715,14 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
           <div className="space-y-6 p-5 sm:p-6">
             {/* Interactive Offline Audio Guide Player */}
-            <section className="rounded-2xl border border-[#e6e7eb] bg-white p-4 shadow-[0_2px_12px_rgba(17,19,24,0.03)] sm:p-5">
+            <section className="rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)] sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                       isSpeaking && !isPausedSpeech
                         ? 'bg-[#ef8606] text-white'
-                        : 'bg-[#fff3e3] text-[#ef8606]'
+                        : 'bg-[#fff6eb] text-[#ef8606]'
                     }`}
                   >
                     <Volume2 size={19} className={isSpeaking && !isPausedSpeech ? 'animate-pulse' : ''} />
@@ -714,7 +731,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                     <h2 className="font-display text-base font-semibold text-[#111318]">
                       {t.audioGuideTitle}
                     </h2>
-                    <p className="text-xs text-[#6b7280]">
+                    <p className="text-xs text-[#6e7585]">
                       {t.audioGuideOfflineHint}
                     </p>
                   </div>
@@ -726,7 +743,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                       <button
                         type="button"
                         onClick={handleToggleAudioGuide}
-                        className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#ef8606] px-3.5 text-xs font-semibold text-white hover:bg-[#d97704] cursor-pointer"
+                        className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#ef8606] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
                       >
                         {isSpeaking && !isPausedSpeech ? (
                           <>
@@ -752,7 +769,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                             type="button"
                             onClick={handleRestartAudioGuide}
                             aria-label={t.audioGuideRestart}
-                            className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] text-[#111318] hover:bg-[#ebedf2] cursor-pointer"
+                            className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] text-[#111318] transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                           >
                             <RotateCcw size={14} />
                           </button>
@@ -760,7 +777,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                             type="button"
                             onClick={handleStopAudioGuide}
                             aria-label={t.stopGuide}
-                            className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] text-red-600 hover:bg-red-50 cursor-pointer"
+                            className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] text-red-600 transition-colors hover:bg-red-50 cursor-pointer"
                           >
                             <Square size={13} fill="currentColor" />
                           </button>
@@ -772,7 +789,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowScriptDrawer((prev) => !prev)}
-                    className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#e6e7eb] bg-white px-3 text-xs font-semibold text-[#111318] hover:bg-[#f7f7f8] cursor-pointer"
+                    className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#e5e7ec] bg-white px-3 text-xs font-semibold text-[#111318] transition-colors hover:bg-[#f1f2f5] cursor-pointer"
                   >
                     <BookOpen size={14} className="text-[#ef8606]" />
                     <span>
@@ -783,17 +800,17 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               </div>
 
               {showScriptDrawer && (
-                <div className="mt-3.5 rounded-xl border border-[#e6e7eb] bg-[#f7f7f8] p-3.5 text-xs leading-relaxed text-[#374151] sm:text-sm">
+                <div className="mt-3.5 rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] p-3.5 text-xs leading-relaxed text-[#4a505c] sm:text-sm">
                   {audioScriptText}
                 </div>
               )}
             </section>
 
-            <section className="rounded-2xl border border-[#e6e7eb] bg-white p-5 shadow-[0_2px_12px_rgba(17,19,24,0.03)]">
+            <section className="rounded-2xl border border-[#e5e7ec] bg-white p-5 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
               <h2 className="font-display mb-2.5 text-lg font-semibold text-[#111318]">
                 {t.description}
               </h2>
-              <p className="text-sm leading-relaxed text-[#374151] sm:text-base">
+              <p className="text-sm leading-relaxed text-[#4a505c] sm:text-base">
                 {localized.descriptionLong}
               </p>
             </section>
@@ -804,10 +821,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                 {t.visitorInfo}
               </h2>
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-start gap-3 rounded-2xl border border-[#e6e7eb] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
-                  <Sun size={20} className="mt-0.5 shrink-0 text-[#ef8606]" />
+                <div className="flex items-start gap-3 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] text-[#ef8606]">
+                    <Sun size={18} />
+                  </div>
                   <div>
-                    <dt className="text-xs font-semibold text-[#6b7280]">
+                    <dt className="text-xs font-semibold text-[#6e7585]">
                       {t.bestTime}
                     </dt>
                     <dd className="mt-0.5 text-sm font-semibold text-[#111318]">
@@ -816,10 +835,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 rounded-2xl border border-[#e6e7eb] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
-                  <Clock size={20} className="mt-0.5 shrink-0 text-[#111318]" />
+                <div className="flex items-start gap-3 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] text-[#ef8606]">
+                    <Clock size={18} />
+                  </div>
                   <div>
-                    <dt className="text-xs font-semibold text-[#6b7280]">
+                    <dt className="text-xs font-semibold text-[#6e7585]">
                       {t.duration}
                     </dt>
                     <dd className="mt-0.5 text-sm font-semibold text-[#111318]">
@@ -828,10 +849,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 rounded-2xl border border-[#e6e7eb] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
-                  <Footprints size={20} className="mt-0.5 shrink-0 text-[#111318]" />
+                <div className="flex items-start gap-3 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] text-[#ef8606]">
+                    <Footprints size={18} />
+                  </div>
                   <div>
-                    <dt className="text-xs font-semibold text-[#6b7280]">
+                    <dt className="text-xs font-semibold text-[#6e7585]">
                       {t.access}
                     </dt>
                     <dd className="mt-0.5 text-sm font-semibold text-[#111318]">
@@ -840,10 +863,12 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 rounded-2xl border border-[#e6e7eb] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
-                  <MapPin size={20} className="mt-0.5 shrink-0 text-[#ef8606]" />
+                <div className="flex items-start gap-3 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] text-[#ef8606]">
+                    <MapPin size={18} />
+                  </div>
                   <div>
-                    <dt className="text-xs font-semibold text-[#6b7280]">
+                    <dt className="text-xs font-semibold text-[#6e7585]">
                       {t.distance}
                     </dt>
                     <dd className="mt-0.5 text-sm font-semibold text-[#111318]">
@@ -858,14 +883,14 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <h2 className="font-display mb-3 text-lg font-semibold text-[#111318]">
                 {t.location}
               </h2>
-              <div className="mb-3 overflow-hidden rounded-2xl border border-[#e6e7eb] shadow-[0_2px_12px_rgba(17,19,24,0.03)]">
+              <div className="mb-3 overflow-hidden rounded-2xl border border-[#e5e7ec] shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
                 <LocationMap coordinates={coordinates} placeName={localized.name} />
               </div>
               <a
                 href={googleMapsDirectionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#ef8606] bg-white text-sm font-semibold text-[#ef8606] transition-colors hover:bg-[#fffaf3]"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#ef8606] bg-white text-sm font-semibold text-[#ef8606] transition-colors hover:bg-[#fff6eb]"
               >
                 <Navigation size={17} />
                 <span>{t.directions}</span>
@@ -878,7 +903,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                   <h2 className="font-display text-lg font-semibold text-[#111318]">
                     {t.businessesNearbyTouristTitle}
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#6b7280]">
+                  <p className="mt-0.5 text-xs text-[#6e7585]">
                     {t.businessesNearbyTouristHint}
                   </p>
                 </div>
@@ -888,7 +913,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                     return (
                       <div
                         key={biz.id}
-                        className="flex flex-col gap-3 rounded-2xl border border-[#e6e7eb] bg-white p-3.5 shadow-[0_2px_12px_rgba(17,19,24,0.03)] sm:flex-row sm:items-center"
+                        className="flex flex-col gap-3 rounded-2xl border border-[#e5e7ec] bg-white p-3.5 shadow-[0_2px_10px_rgba(17,19,24,0.03)] sm:flex-row sm:items-center"
                       >
                         <button
                           type="button"
@@ -920,10 +945,10 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                             className="h-16 w-20 shrink-0 rounded-xl object-cover"
                           />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#ef8606]">
-                              <Store size={12} />
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9a4d00]">
+                              <Store size={12} className="text-[#ef8606]" />
                               <span>{t.businessesTouristBadge}</span>
-                              <span className="text-[#9ca3af]">·</span>
+                              <span className="text-[#6e7585]">·</span>
                               <span className="font-bold tabular-nums text-[#111318]">
                                 {formatDistanceCompact(distKm, lang)}
                               </span>
@@ -931,7 +956,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                             <h3 className="font-display truncate text-sm font-semibold text-[#111318]">
                               {biz.name}
                             </h3>
-                            <p className="line-clamp-1 text-xs text-[#4b5563]">
+                            <p className="line-clamp-1 text-xs text-[#4a505c]">
                               {biz.promoText || biz.passportBenefit || biz.address}
                             </p>
                           </div>
