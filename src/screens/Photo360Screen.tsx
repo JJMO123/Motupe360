@@ -634,18 +634,16 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={handleSaveFavorite}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
+                className={`flex min-h-[54px] flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#fff6eb] cursor-pointer ${
+                  isSaved ? 'bg-[#fff6eb]' : ''
+                }`}
               >
                 <Heart
                   size={22}
-                  color={isSaved ? '#ef8606' : '#111318'}
+                  color="#ef8606"
                   fill={isSaved ? '#ef8606' : 'none'}
                 />
-                <span
-                  className={`text-xs font-semibold ${
-                    isSaved ? 'text-[#ef8606]' : 'text-[#111318]'
-                  }`}
-                >
+                <span className="text-xs font-semibold text-[#ef8606]">
                   {isSaved ? t.saved : t.save}
                 </span>
               </button>
@@ -653,18 +651,16 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={handleToggleVisited}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
+                className={`flex min-h-[54px] flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#fff6eb] cursor-pointer ${
+                  isVisited ? 'bg-[#fff6eb]' : ''
+                }`}
               >
                 <CheckCircle2
                   size={22}
-                  color={isVisited ? '#ef8606' : '#111318'}
-                  fill={isVisited ? '#fff6eb' : 'none'}
+                  color={isVisited ? '#ffffff' : '#ef8606'}
+                  fill={isVisited ? '#ef8606' : 'none'}
                 />
-                <span
-                  className={`text-xs font-semibold ${
-                    isVisited ? 'text-[#ef8606]' : 'text-[#111318]'
-                  }`}
-                >
+                <span className="text-xs font-semibold text-[#ef8606]">
                   {isVisited ? t.markedVisited : t.markVisited}
                 </span>
               </button>
@@ -672,21 +668,16 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={handleToggleAudioGuide}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
+                className={`flex min-h-[54px] flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#fff6eb] cursor-pointer ${
+                  isSpeaking ? 'bg-[#fff6eb]' : ''
+                }`}
               >
                 {isSpeaking && !isPausedSpeech ? (
                   <Pause size={22} color="#ef8606" />
                 ) : (
-                  <Volume2
-                    size={22}
-                    color={isSpeaking ? '#ef8606' : '#111318'}
-                  />
+                  <Volume2 size={22} color="#ef8606" />
                 )}
-                <span
-                  className={`text-xs font-semibold ${
-                    isSpeaking ? 'text-[#ef8606]' : 'text-[#111318]'
-                  }`}
-                >
+                <span className="text-xs font-semibold text-[#ef8606]">
                   {isSpeaking && !isPausedSpeech ? t.audioGuidePause : t.listenGuide}
                 </span>
               </button>
@@ -694,10 +685,10 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowQRModal(true)}
-                className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#f1f2f5] cursor-pointer"
+                className="flex min-h-[54px] flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-colors hover:bg-[#fff6eb] cursor-pointer"
               >
-                <QrCode size={22} color="#111318" />
-                <span className="text-xs font-semibold text-[#111318]">
+                <QrCode size={22} color="#ef8606" />
+                <span className="text-xs font-semibold text-[#ef8606]">
                   QR
                 </span>
               </button>
@@ -705,9 +696,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <button
                 type="button"
                 onClick={() => void handleShare()}
-                className="col-span-4 mt-2 flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#e5e7ec] py-2 text-xs font-semibold text-[#111318] transition-colors hover:bg-[#f1f2f5] sm:col-span-1 sm:mt-0 sm:flex-col sm:gap-1.5 sm:border-0 sm:px-3 sm:py-2 cursor-pointer"
+                className="col-span-4 mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#ef8606]/35 bg-[#fff6eb]/70 py-2 text-xs font-semibold text-[#ef8606] transition-colors hover:bg-[#fff6eb] sm:col-span-1 sm:mt-0 sm:min-h-[54px] sm:flex-col sm:gap-1.5 sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 cursor-pointer"
               >
-                <Share2 size={20} color="#111318" />
+                <Share2 size={20} color="#ef8606" />
                 <span>{t.share}</span>
               </button>
             </div>

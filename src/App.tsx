@@ -148,8 +148,6 @@ function AppContent({
       {route.screen === 'welcome' && (
         <WelcomeScreen
           onEnterGallery={() => navigateToTab('explore')}
-          onOpenMap={() => navigateToTab('map')}
-          onOpenBusinesses={() => navigateToTab('businesses')}
           largeText={largeText}
           onToggleLargeText={onToggleLargeText}
           lang={lang}

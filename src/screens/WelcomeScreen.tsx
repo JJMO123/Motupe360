@@ -1,14 +1,10 @@
 import {
-  ChevronRight,
   Compass,
-  MapPin,
-  Square,
-  Store,
   Type,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { Language, uiText } from '../i18n/translations';
 
@@ -16,8 +12,6 @@ const LOGO_VIDEO_SRC = '/assets/aistudio/log_animado_fast.mp4';
 
 type WelcomeScreenProps = {
   onEnterGallery: () => void;
-  onOpenMap: () => void;
-  onOpenBusinesses: () => void;
   largeText: boolean;
   onToggleLargeText: () => void;
   lang: Language;
@@ -26,88 +20,16 @@ type WelcomeScreenProps = {
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onEnterGallery,
-  onOpenMap,
-  onOpenBusinesses,
   largeText,
   onToggleLargeText,
   lang,
   onChangeLang,
 }) => {
   const t = uiText[lang];
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [videoMuted, setVideoMuted] = useState(true);
   const [videoFailed, setVideoFailed] = useState(false);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
-  const handleToggleWelcomeVoice = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      return;
-    }
-
-    const synth = window.speechSynthesis;
-    if (isSpeaking) {
-      synth.cancel();
-      setIsSpeaking(false);
-      return;
-    }
-
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(t.welcomeAudioScript);
-    utterance.lang = lang === 'en' ? 'en-US' : 'es-PE';
-    utterance.rate = 0.94;
-    utterance.pitch = 1;
-
-    const voices = synth.getVoices();
-    const preferredPrefix = lang === 'en' ? 'en' : 'es';
-    const preferredVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith(lang === 'en' ? 'en-us' : 'es-pe')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(lang === 'en' ? 'en' : 'es-419')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(preferredPrefix));
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
-    }
-
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-
-    setIsSpeaking(true);
-    synth.speak(utterance);
-  };
-
-  const quickActions = [
-    {
-      key: 'explore',
-      icon: Compass,
-      accent: 'orange' as const,
-      title: t.welcomeCard1Title,
-      description: t.welcomeCard1Desc,
-      onClick: onEnterGallery,
-    },
-    {
-      key: 'map',
-      icon: MapPin,
-      accent: 'black' as const,
-      title: t.welcomeCard2Title,
-      description: t.welcomeCard2Desc,
-      onClick: onOpenMap,
-    },
-    {
-      key: 'businesses',
-      icon: Store,
-      accent: 'orange' as const,
-      title: t.welcomeCard3Title,
-      description: t.welcomeCard3Desc,
-      onClick: onOpenBusinesses,
-    },
-  ];
 
   return (
     <main className="relative flex min-h-screen flex-col justify-between bg-white px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#111318] sm:px-8 sm:py-7">
@@ -143,13 +65,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <div className="flex min-h-[42px] items-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] p-1 text-xs font-bold">
             <button
               type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                  window.speechSynthesis.cancel();
-                  setIsSpeaking(false);
-                }
-                onChangeLang('es');
-              }}
+              onClick={() => onChangeLang('es')}
               className={`min-h-[32px] rounded-lg px-2.5 transition-colors cursor-pointer ${
                 lang === 'es'
                   ? 'bg-[#111318] text-white'
@@ -160,13 +76,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                  window.speechSynthesis.cancel();
-                  setIsSpeaking(false);
-                }
-                onChangeLang('en');
-              }}
+              onClick={() => onChangeLang('en')}
               className={`min-h-[32px] rounded-lg px-2.5 transition-colors cursor-pointer ${
                 lang === 'en'
                   ? 'bg-[#111318] text-white'
@@ -259,14 +169,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
           {/* Primary Welcome & Action Column */}
           <div className="order-2 flex flex-col items-center text-center md:order-1 md:col-span-6 md:items-start md:text-left">
-            <div className="flex items-center gap-2.5">
-              <span className="hidden h-[2px] w-6 bg-[#ef8606] md:inline-block" aria-hidden="true" />
-              <p className="text-xs font-bold tracking-[0.16em] text-[#4a505c] uppercase">
-                Lambayeque · Perú
-              </p>
-            </div>
-
-            <h1 className="font-display mt-2.5 text-3xl font-semibold tracking-tight text-[#111318] sm:text-5xl sm:leading-[1.1]">
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-[#111318] sm:text-5xl sm:leading-[1.1]">
               {t.welcomeTitle}
             </h1>
             <p className="mt-3.5 max-w-lg text-base leading-relaxed font-medium text-[#4a505c] sm:text-lg">
@@ -283,70 +186,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 <span>{t.galleryButton}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleToggleWelcomeVoice}
-                className={`flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-2xl border px-5 text-sm font-bold transition-colors sm:text-base cursor-pointer ${
-                  isSpeaking
-                    ? 'border-[#111318] bg-[#111318] text-white'
-                    : 'border-[#e5e7ec] bg-[#f7f7f8] text-[#111318] hover:border-[#111318]/25 hover:bg-[#f1f2f5]'
-                }`}
-              >
-                {isSpeaking ? (
-                  <Square size={17} className="fill-current text-[#ef8606]" />
-                ) : (
-                  <Volume2 size={20} className="text-[#ef8606]" />
-                )}
-                <span>{isSpeaking ? t.welcomeAudioStop : t.welcomeAudioPlay}</span>
-              </button>
-
               <PWAInstallButton variant="full" lang={lang} />
             </div>
           </div>
         </div>
-
-        {/* Luxury 3-Card Quick Start */}
-        <section aria-labelledby="welcome-quick-heading" className="mt-10 sm:mt-12">
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="welcome-quick-heading"
-              className="font-display text-lg font-semibold text-[#111318] sm:text-xl"
-            >
-              {t.welcomeQuickTitle}
-            </h2>
-            <span className="hidden h-px flex-1 bg-[#eceef2] sm:block sm:ml-4" aria-hidden="true" />
-          </div>
-
-          <div className="mt-3.5 grid grid-cols-1 gap-3.5 md:grid-cols-3">
-            {quickActions.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={item.onClick}
-                  className="group flex min-h-[98px] w-full items-center gap-4 rounded-2xl border border-[#e5e7ec] bg-white p-4 text-left shadow-[0_2px_10px_rgba(17,19,24,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#ef8606] hover:shadow-[0_14px_30px_-14px_rgba(17,19,24,0.14)] active:scale-[0.99] cursor-pointer"
-                >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#111318] text-[#ef8606] transition-colors group-hover:bg-[#ef8606] group-hover:text-white">
-                    <Icon size={23} strokeWidth={2.1} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-base font-bold text-[#111318]">
-                      {item.title}
-                    </p>
-                    <p className="mt-1 text-sm leading-snug text-[#4a505c]">
-                      {item.description}
-                    </p>
-                  </div>
-                  <ChevronRight
-                    size={20}
-                    className="shrink-0 text-[#6e7585] transition-transform group-hover:translate-x-1 group-hover:text-[#ef8606]"
-                  />
-                </button>
-              );
-            })}
-          </div>
-        </section>
       </div>
 
       {/* Clear Editorial Footer */}
