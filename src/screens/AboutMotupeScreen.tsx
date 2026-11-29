@@ -5,13 +5,20 @@ import {
   CheckCircle2,
   Compass,
   Download,
+  Mail,
+  MapPin,
   QrCode,
   RefreshCw,
+  Send,
   Sun,
   Utensils,
   WifiOff,
+  X,
 } from 'lucide-react';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
 import {
   downloadAllOfflineAssets,
@@ -119,6 +126,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
     checkForUpdates,
     applyUpdate,
   } = usePWAUpdate();
+  const { user } = useAuth();
   const [offlineStatus, setOfflineStatus] = useState({
     cachedCount: 0,
     totalPanoramas: 11,
@@ -128,6 +136,67 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   const [packProgress, setPackProgress] = useState<{ done: number; total: number } | null>(
     null
   );
+  const [showSuggestModal, setShowSuggestModal] = useState(false);
+  const [suggestPlaceName, setSuggestPlaceName] = useState('');
+  const [suggestSector, setSuggestSector] = useState('');
+  const [suggestReason, setSuggestReason] = useState('');
+  const [suggestAuthor, setSuggestAuthor] = useState('');
+  const [suggestSubmitting, setSuggestSubmitting] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [suggestSuccess, setSuggestSuccess] = useState(false);
+
+  const handleSubmitSuggestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = suggestPlaceName.trim().slice(0, 100);
+    const cleanSector = suggestSector.trim().slice(0, 120);
+    const cleanReason = suggestReason.trim().slice(0, 400);
+    const cleanAuthor =
+      (suggestAuthor.trim() || user?.displayName || 'Visitante de Motupe').slice(0, 80);
+
+    if (cleanName.length < 2 || cleanSector.length < 2 || cleanReason.length < 3) {
+      setSuggestError(t.suggestErrorFields);
+      return;
+    }
+
+    setSuggestError(null);
+    setSuggestSubmitting(true);
+    try {
+      const suggestionId = `sug_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+      await setDoc(doc(db, 'place_suggestions', suggestionId), {
+        placeName: cleanName,
+        sector: cleanSector,
+        reason: cleanReason,
+        suggesterName: cleanAuthor,
+        uid: user?.uid || '',
+        deviceType: isMobile ? 'mobile' : 'desktop',
+        createdAt: serverTimestamp(),
+      });
+      setSuggestSuccess(true);
+      setSuggestPlaceName('');
+      setSuggestSector('');
+      setSuggestReason('');
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.CREATE, 'place_suggestions');
+      } catch {
+        // fallback cleanly by informing user or letting them email directly
+        setSuggestError(t.suggestErrorFields);
+      }
+    } finally {
+      setSuggestSubmitting(false);
+    }
+  };
+
+  const suggestMailtoUrl = useMemo(() => {
+    const subject = encodeURIComponent(
+      `Motupe360° - Sugerencia de lugar${suggestPlaceName ? `: ${suggestPlaceName.trim()}` : ''}`
+    );
+    const body = encodeURIComponent(
+      `Lugar sugerido: ${suggestPlaceName.trim()}\nSector / referencia: ${suggestSector.trim()}\nDetalles: ${suggestReason.trim()}`
+    );
+    return `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${body}`;
+  }, [suggestPlaceName, suggestSector, suggestReason]);
 
   useEffect(() => {
     void getOfflinePackStatus().then(setOfflineStatus);
@@ -447,21 +516,42 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
             </div>
           </div>
 
-          {/* Credits & QR Diffusion Card */}
+          {/* Credits, Contact & Suggest Spot Card */}
           <div className="flex flex-col justify-between rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-start gap-3.5">
               <img
                 src="/assets/logo_junior_mattos.png"
                 alt="Junior Mattos"
                 className="h-12 w-12 shrink-0 rounded-full border border-[#E7E5E4] object-cover"
               />
-              <div>
+              <div className="min-w-0 flex-1">
                 <h2 className="font-display text-base font-bold text-[#1C1917]">
                   {t.aboutCreditsTitle}
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
                   {t.aboutCreditsText}
                 </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <a
+                    href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent('Contacto Motupe360°')}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-1 text-[11px] font-semibold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                  >
+                    <Mail size={12} className="text-[#F97316]" />
+                    <span>{t.contactCreatorBtn}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSuggestError(null);
+                      setSuggestSuccess(false);
+                      setShowSuggestModal(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-1 text-[11px] font-semibold text-[#EA580C] transition-colors hover:bg-[#FFEDD5] cursor-pointer"
+                  >
+                    <MapPin size={12} className="text-[#EA580C]" />
+                    <span>{t.suggestSpotBtn}</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -487,6 +577,142 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
           </div>
         </section>
       </div>
+
+      {/* Suggest New 360° Spot Modal */}
+      {showSuggestModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1C1917]/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowSuggestModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-[#E7E5E4] bg-white p-5 shadow-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#1C1917]">
+                  {t.suggestSpotTitle}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+                  {t.suggestSpotSubtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSuggestModal(false)}
+                aria-label={t.closeLabel}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FAF9F6] text-[#57534E] hover:bg-[#FFF7ED] hover:text-[#1C1917] cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {suggestSuccess ? (
+              <div className="mt-5 space-y-4">
+                <div className="rounded-2xl border border-[#FDBA74] bg-[#FFF7ED] p-4 text-center">
+                  <CheckCircle2 size={28} className="mx-auto text-[#EA580C]" />
+                  <p className="mt-2 text-sm font-semibold text-[#1C1917]">
+                    {t.suggestSuccess}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSuggestModal(false)}
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#1C1917] text-sm font-semibold text-white hover:bg-[#292524] cursor-pointer"
+                >
+                  {t.gotIt}
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={(e) => void handleSubmitSuggestion(e)} className="mt-4 space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C1917]">
+                    {t.suggestPlaceLabel}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={suggestPlaceName}
+                    onChange={(e) => setSuggestPlaceName(e.target.value)}
+                    placeholder={t.suggestPlacePlaceholder}
+                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C1917]">
+                    {t.suggestSectorLabel}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={suggestSector}
+                    onChange={(e) => setSuggestSector(e.target.value)}
+                    placeholder={t.suggestSectorPlaceholder}
+                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C1917]">
+                    {t.suggestReasonLabel}
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    maxLength={400}
+                    value={suggestReason}
+                    onChange={(e) => setSuggestReason(e.target.value)}
+                    placeholder={t.suggestReasonPlaceholder}
+                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C1917]">
+                    {t.suggestYourNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={suggestAuthor}
+                    onChange={(e) => setSuggestAuthor(e.target.value)}
+                    placeholder={t.suggestYourNamePlaceholder}
+                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                {suggestError && (
+                  <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                    {suggestError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={suggestSubmitting}
+                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-60 cursor-pointer"
+                >
+                  <Send size={16} />
+                  <span>{suggestSubmitting ? t.suggestSubmitting : t.suggestSubmitBtn}</span>
+                </button>
+
+                <a
+                  href={suggestMailtoUrl}
+                  className="flex min-h-[38px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-[#57534E] hover:text-[#EA580C]"
+                >
+                  <Mail size={14} className="text-[#F97316]" />
+                  <span>{t.suggestEmailAlt}</span>
+                </a>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

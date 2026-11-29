@@ -1,4 +1,4 @@
-import { Compass, HelpCircle, Info, Minus, Move, Plus, RotateCw, X } from 'lucide-react';
+import { Compass, HelpCircle, Info, Minus, Move, Plus, RotateCw, Wifi, X, Zap } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { PlaceHotspot } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
@@ -15,6 +15,14 @@ type PannellumViewerInstance = {
   isOrientationSupported?: () => boolean;
   startOrientation?: () => void;
   stopOrientation?: () => void;
+  on?: (event: string, listener: (...args: unknown[]) => void) => void;
+  loadScene?: (
+    sceneId: string,
+    pitch?: number | 'same',
+    yaw?: number | 'same',
+    hfov?: number | 'same'
+  ) => void;
+  getScene?: () => string;
 };
 
 declare global {
@@ -30,27 +38,39 @@ declare global {
 
 type PanoramaViewerProps = {
   imageUrl: string;
+  previewUrl?: string;
+  thumbnailUrl?: string;
   alt: string;
   isFullscreen: boolean;
   hotspots?: PlaceHotspot[];
   lang: Language;
   externalAutoRotate?: boolean;
   panoramaMode?: 'auto' | 'spherical' | 'wide';
+  lowDataMode?: boolean;
+  onToggleLowDataMode?: () => void;
 };
 
 export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   imageUrl,
+  previewUrl,
+  thumbnailUrl,
   alt,
   isFullscreen,
   hotspots = [],
   lang,
   externalAutoRotate = false,
   panoramaMode = 'auto',
+  lowDataMode = false,
+  onToggleLowDataMode,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PannellumViewerInstance | null>(null);
+  const hdLoadedRef = useRef(false);
+  const baseLoadedRef = useRef(false);
   const [useFallback, setUseFallback] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [baseLoaded, setBaseLoaded] = useState(false);
+  const [isUpgradingHd, setIsUpgradingHd] = useState(false);
   const [activeHotspot, setActiveHotspot] = useState<PlaceHotspot | null>(null);
   const [isAutoRotating, setIsAutoRotating] = useState(false);
   const [isGyroActive, setIsGyroActive] = useState(false);
@@ -78,11 +98,18 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
     origY: 50,
   });
 
+  const t = uiText[lang];
+  const hasDistinctPreview = Boolean(previewUrl && previewUrl !== imageUrl);
+  const initialSrc = hasDistinctPreview ? previewUrl! : imageUrl;
+
   useEffect(() => {
     setActiveHotspot(null);
     setIsAutoRotating(externalAutoRotate);
     setIsGyroActive(false);
-  }, [imageUrl, externalAutoRotate]);
+    setBaseLoaded(false);
+    setIsUpgradingHd(false);
+    hdLoadedRef.current = !hasDistinctPreview;
+  }, [imageUrl, previewUrl, externalAutoRotate, hasDistinctPreview]);
 
   useEffect(() => {
     if (!controlNotice) return;
@@ -92,10 +119,14 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    let safetyTimer: number | undefined;
     setIsLoading(true);
+    setBaseLoaded(false);
+    baseLoadedRef.current = false;
+    setIsUpgradingHd(false);
     setUseFallback(false);
 
-    const resolvePanoramaAngles = async (): Promise<{
+    const resolvePanoramaAngles = async (probeUrl: string): Promise<{
       haov: number;
       vaov: number;
       minPitch: number;
@@ -112,7 +143,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           const img = new Image();
           img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
           img.onerror = () => reject(new Error('Image probe failed'));
-          img.src = imageUrl;
+          img.src = probeUrl;
         });
         const ratio = dims.w / Math.max(1, dims.h);
         if (ratio > 2.25) {
@@ -137,7 +168,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         return;
       }
 
-      const angles = await resolvePanoramaAngles();
+      const angles = await resolvePanoramaAngles(initialSrc);
       if (cancelled || !containerRef.current) return;
 
       try {
@@ -165,28 +196,83 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           },
         }));
 
-        const instance = window.pannellum.viewer(containerRef.current, {
+        const sharedSceneConfig = {
           type: 'equirectangular',
-          panorama: imageUrl,
-          autoLoad: true,
-          showControls: false,
-          showFullscreenCtrl: false,
-          showZoomCtrl: false,
-          compass: false,
           haov: angles.haov,
           vaov: angles.vaov,
           minPitch: angles.minPitch,
           maxPitch: angles.maxPitch,
           hotSpots: pannellumHotSpots,
           ...(externalAutoRotate ? { autoRotate: -3 } : {}),
-        });
+        };
+
+        const config: Record<string, unknown> = hasDistinctPreview
+          ? {
+              default: {
+                firstScene: 'base',
+                sceneFadeDuration: 350,
+                autoLoad: true,
+                showControls: false,
+                showFullscreenCtrl: false,
+                showZoomCtrl: false,
+                compass: false,
+              },
+              scenes: {
+                base: {
+                  ...sharedSceneConfig,
+                  panorama: initialSrc,
+                },
+                hd: {
+                  ...sharedSceneConfig,
+                  panorama: imageUrl,
+                },
+              },
+            }
+          : {
+              ...sharedSceneConfig,
+              panorama: imageUrl,
+              autoLoad: true,
+              showControls: false,
+              showFullscreenCtrl: false,
+              showZoomCtrl: false,
+              compass: false,
+              ...(thumbnailUrl ? { preview: thumbnailUrl } : {}),
+            };
+
+        const instance = window.pannellum.viewer(containerRef.current, config);
         viewerRef.current = instance;
+
         try {
           setGyroSupported(Boolean(instance.isOrientationSupported?.()));
         } catch {
           setGyroSupported(false);
         }
-        setIsLoading(false);
+
+        const markLoaded = () => {
+          if (cancelled) return;
+          setIsLoading(false);
+          setBaseLoaded(true);
+          baseLoadedRef.current = true;
+          setIsUpgradingHd(false);
+          if (safetyTimer) {
+            window.clearTimeout(safetyTimer);
+          }
+        };
+
+        if (instance.on) {
+          instance.on('load', markLoaded);
+          instance.on('error', () => {
+            if (cancelled) return;
+            setIsLoading(false);
+            setIsUpgradingHd(false);
+            if (!baseLoadedRef.current) {
+              setUseFallback(true);
+            }
+          });
+          safetyTimer = window.setTimeout(markLoaded, 10000);
+        } else {
+          markLoaded();
+        }
       } catch {
         setUseFallback(true);
         setIsLoading(false);
@@ -207,6 +293,9 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
     return () => {
       cancelled = true;
+      if (safetyTimer) {
+        window.clearTimeout(safetyTimer);
+      }
       if (viewerRef.current) {
         try {
           viewerRef.current.destroy();
@@ -216,7 +305,49 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         viewerRef.current = null;
       }
     };
-  }, [imageUrl, hotspots, lang, externalAutoRotate, panoramaMode]);
+  }, [imageUrl, initialSrc, hasDistinctPreview, thumbnailUrl, hotspots, lang, externalAutoRotate, panoramaMode]);
+
+  // Progressive background upgrade from lightweight preview to HD once base scene is interactive
+  useEffect(() => {
+    if (
+      !baseLoaded ||
+      !hasDistinctPreview ||
+      lowDataMode ||
+      hdLoadedRef.current ||
+      useFallback
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    setIsUpgradingHd(true);
+
+    const hdImg = new Image();
+    hdImg.onload = () => {
+      if (cancelled) return;
+      hdLoadedRef.current = true;
+      const viewer = viewerRef.current;
+      if (viewer && viewer.loadScene && viewer.getScene?.() !== 'hd') {
+        try {
+          viewer.loadScene('hd', 'same', 'same', 'same');
+        } catch {
+          setIsUpgradingHd(false);
+        }
+      } else {
+        setIsUpgradingHd(false);
+      }
+    };
+    hdImg.onerror = () => {
+      if (!cancelled) {
+        setIsUpgradingHd(false);
+      }
+    };
+    hdImg.src = imageUrl;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [baseLoaded, hasDistinctPreview, lowDataMode, imageUrl, useFallback]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -249,8 +380,6 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       window.removeEventListener('resize', handleResize);
     };
   }, [isFullscreen]);
-
-  const t = uiText[lang];
 
   const handleZoom = (delta: number) => {
     const viewer = viewerRef.current;
@@ -313,10 +442,20 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
     }
   };
 
+  const handleLowDataToggleClick = () => {
+    if (!onToggleLowDataMode) return;
+    const nextLowData = !lowDataMode;
+    onToggleLowDataMode();
+    setControlNotice(nextLowData ? t.lowDataModeOn : t.lowDataModeOff);
+  };
+
+  const fallbackBgSrc = lowDataMode && previewUrl ? previewUrl : imageUrl;
+
   if (useFallback) {
     return (
       <div
-        className="relative h-full w-full cursor-grab overflow-hidden bg-black select-none active:cursor-grabbing"
+        className="relative h-full w-full cursor-grab overflow-hidden bg-[#1C1917] select-none touch-none overscroll-contain active:cursor-grabbing"
+        style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
         onPointerDown={(e) => {
           dragState.current = {
             active: true,
@@ -346,7 +485,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         <div
           className="h-full w-full bg-cover bg-no-repeat transition-[background-position] duration-75"
           style={{
-            backgroundImage: `url(${imageUrl})`,
+            backgroundImage: `url(${fallbackBgSrc})`,
             backgroundPosition: `${panOffset.x}% ${panOffset.y}%`,
           }}
         />
@@ -374,10 +513,14 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   }
 
   return (
-    <div className="relative h-full w-full bg-[#1C1917]">
+    <div
+      className="relative h-full w-full bg-[#1C1917] select-none touch-none overscroll-contain"
+      style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
+    >
       <div
         ref={containerRef}
-        className="h-full w-full"
+        className="h-full w-full touch-none overscroll-contain"
+        style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
         aria-label={alt}
         onPointerDown={() => {
           if (showGestureGuide) {
@@ -387,15 +530,40 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       />
 
       {isLoading && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#1C1917]/80 text-white backdrop-blur-md">
-          <div className="h-9 w-9 animate-spin rounded-full border-3 border-[#F97316] border-t-transparent" />
-          <span className="mt-3 text-sm font-medium">{t.loading360}</span>
+        <div className="pointer-events-auto absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden bg-[#1C1917]/85 px-6 text-center text-white backdrop-blur-md">
+          {(thumbnailUrl || initialSrc) && (
+            <img
+              src={thumbnailUrl || initialSrc}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-30 blur-md"
+            />
+          )}
+          <div className="relative flex flex-col items-center rounded-2xl border border-white/15 bg-[#1C1917]/75 px-6 py-5 shadow-[0_8px_24px_rgba(28,25,23,0.4)] backdrop-blur-md">
+            <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#F97316] border-t-transparent" />
+            <span className="mt-3 text-sm font-bold text-white">{t.loading360}</span>
+            <span className="mt-1 text-xs font-medium text-white/80">
+              {lowDataMode ? t.loading360LowData : t.loading360Progressive}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Subtle non-blocking HD progressive status badge */}
+      {!isLoading && isUpgradingHd && !lowDataMode && (
+        <div className="pointer-events-none absolute top-16 right-4 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#1C1917]/60 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#F97316]" />
+          <span>{t.upgradingQuality}</span>
         </div>
       )}
 
       {/* Right-side Glassmorphic Viewer Controls */}
       {!isLoading && (
-        <div className="absolute right-4 bottom-20 z-20 flex flex-col gap-2">
+        <div
+          className="absolute right-4 bottom-20 z-20 flex flex-col gap-2"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             onClick={() => handleZoom(-14)}
@@ -440,6 +608,22 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           >
             <Compass size={18} />
           </button>
+          {onToggleLowDataMode && hasDistinctPreview && (
+            <button
+              type="button"
+              onClick={handleLowDataToggleClick}
+              aria-pressed={lowDataMode}
+              aria-label={t.lowDataModeToggleAria}
+              title={lowDataMode ? t.lowDataModeOn : t.lowDataModeOff}
+              className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
+                lowDataMode
+                  ? 'border-[#FDBA74]/60 bg-[#EA580C] text-white'
+                  : 'border-white/15 bg-[#1C1917]/55 text-white hover:bg-[#1C1917]/75'
+              }`}
+            >
+              {lowDataMode ? <Zap size={17} /> : <Wifi size={17} />}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleToggleGestureGuide}
@@ -458,7 +642,11 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
       {/* Quick On-Screen Gesture Guide */}
       {!isLoading && showGestureGuide && !activeHotspot && (
-        <div className="pointer-events-auto absolute bottom-4 left-4 right-16 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#1C1917]/60 px-3.5 py-2.5 text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md">
+        <div
+          className="pointer-events-auto absolute bottom-4 left-4 right-16 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#1C1917]/60 px-3.5 py-2.5 text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F97316]/25 text-[#FDBA74]">
               <Move size={16} />
@@ -484,13 +672,17 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       )}
 
       {controlNotice && (
-        <div className="pointer-events-none absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-[#1C1917]/70 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+        <div className="pointer-events-none absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-[#1C1917]/75 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-md">
           {controlNotice}
         </div>
       )}
 
       {activeHotspot && (
-        <div className="absolute bottom-16 left-4 right-16 z-30 max-w-sm rounded-2xl border border-[#E7E5E4] bg-white/92 p-3.5 text-[#1C1917] shadow-[0_8px_24px_rgba(28,25,23,0.14)] backdrop-blur-md sm:bottom-4">
+        <div
+          className="absolute bottom-16 left-4 right-16 z-30 max-w-sm rounded-2xl border border-[#E7E5E4] bg-white/92 p-3.5 text-[#1C1917] shadow-[0_8px_24px_rgba(28,25,23,0.14)] backdrop-blur-md sm:bottom-4"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[#F97316]">
               <Info size={16} className="shrink-0" />

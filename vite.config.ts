@@ -57,6 +57,7 @@ export default defineConfig({
       workbox: {
         globPatterns: [
           '**/*.{js,css,html,ico,png,svg,woff,woff2}',
+          'assets/images-preview/*.jpg',
           'assets/images-opt/*.jpg',
           'assets/aistudio/log_animado_2_560acad4.mp4',
           'vendor/*.{js,css}',
@@ -67,7 +68,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            urlPattern: /\/assets\/images(?:-opt)?\/.*\.jpg$/i,
+            urlPattern: /\/assets\/images(?:-opt|-preview)?\/.*\.jpg$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'motupe360-panoramas-cache',

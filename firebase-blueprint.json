@@ -656,6 +656,54 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PlaceSuggestion": {
+      "title": "PlaceSuggestion",
+      "description": "Visitor or resident suggestion for a new 360° destination in Motupe, readable by admin only.",
+      "type": "object",
+      "properties": {
+        "placeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "suggesterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "desktop"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "placeName",
+        "sector",
+        "reason",
+        "suggesterName",
+        "uid",
+        "deviceType",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -702,6 +750,10 @@
     "/custom_places/{placeId}": {
       "schema": { "$ref": "#/entities/CustomPlace" },
       "description": "Admin-managed 360° tourist places and parks merged into Explore and Map."
+    },
+    "/place_suggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/PlaceSuggestion" },
+      "description": "Community suggestions for new 360° spots in Motupe, readable by admin only."
     }
   }
 }

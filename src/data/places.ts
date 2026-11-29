@@ -108,7 +108,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/plaza_principal.png',
     panoramaImage: '/assets/images-opt/plazaprincipal.jpg',
     originalPanoramaImage: '/assets/images/plazaprincipal.jpg',
-    previewImage: '/assets/images-opt/plazaprincipal.jpg',
+    previewImage: '/assets/images-preview/plazaprincipal.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760148984232!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ2UwZE9iclFF!2m2!1d-6.15463512873284!2d-79.7169200326327!3f350!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Tarde / Noche', en: 'Late afternoon / Evening' },
@@ -151,7 +151,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/plaza_frontis_iglesia.png',
     panoramaImage: '/assets/images-opt/plazaprincipalconfrontisdelaiglesia.jpg',
     originalPanoramaImage: '/assets/images/plazaprincipalconfrontisdelaiglesia.jpg',
-    previewImage: '/assets/images-opt/plazaprincipalconfrontisdelaiglesia.jpg',
+    previewImage: '/assets/images-preview/plazaprincipalconfrontisdelaiglesia.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149005627!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRHEtYlBqVnc.!2m2!1d-6.154196679951248!2d-79.71705827196143!3f180!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Mañana o atardecer', en: 'Morning or sunset' },
@@ -194,7 +194,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/iglesia_san_julian.png',
     panoramaImage: '/assets/images-opt/iglesiasanjulianmotupe.jpg',
     originalPanoramaImage: '/assets/images/iglesiasanjulianmotupe.jpg',
-    previewImage: '/assets/images-opt/iglesiasanjulianmotupe.jpg',
+    previewImage: '/assets/images-preview/iglesiasanjulianmotupe.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149216303!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJRE8zNmpXMVFF!2m2!1d-6.153962676706434!2d-79.71696120486378!3f82!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '07:00 - 12:00 / 17:00 - 20:00', en: '7:00 AM - 12:00 PM / 5:00 - 8:00 PM' },
@@ -237,7 +237,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/capilla_cruz.png',
     panoramaImage: '/assets/images-opt/capilladelacruzdemotupe.jpg',
     originalPanoramaImage: '/assets/images/capilladelacruzdemotupe.jpg',
-    previewImage: '/assets/images-opt/capilladelacruzdemotupe.jpg',
+    previewImage: '/assets/images-preview/capilladelacruzdemotupe.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149237806!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwZTNGSUE.!2m2!1d-6.084732893402806!2d-79.73751833125596!3f154!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '06:00 - 11:00 (menos calor)', en: '6:00 - 11:00 AM (cooler climb)' },
@@ -280,7 +280,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/cerro_la_vieja.png',
     panoramaImage: '/assets/images-opt/cerrolavieja.jpg',
     originalPanoramaImage: '/assets/images/cerrolavieja.jpg',
-    previewImage: '/assets/images-opt/cerrolavieja.jpg',
+    previewImage: '/assets/images-preview/cerrolavieja.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149251548!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ2VtdFh4Z3dF!2m2!1d-6.209837632109119!2d-79.70388819819036!3f337!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Amanecer o 16:30 - 18:00', en: 'Sunrise or 4:30 - 6:00 PM' },
@@ -323,7 +323,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/camino_arbol_milenario.png',
     panoramaImage: '/assets/images-opt/caminoalarbolmilenario.jpg',
     originalPanoramaImage: '/assets/images/caminoalarbolmilenario.jpg',
-    previewImage: '/assets/images-opt/caminoalarbolmilenario.jpg',
+    previewImage: '/assets/images-preview/caminoalarbolmilenario.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149273848!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ3VvNlBQLVFF!2m2!1d-6.104791514900906!2d-79.77127823323778!3f210!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '07:00 - 10:30 / 16:00 - 17:30', en: '7:00 - 10:30 AM / 4:00 - 5:30 PM' },
@@ -357,7 +357,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/arbol_milenario.png',
     panoramaImage: '/assets/images-opt/arbolmilenario.jpg',
     originalPanoramaImage: '/assets/images/arbolmilenario.jpg',
-    previewImage: '/assets/images-opt/arbolmilenario.jpg',
+    previewImage: '/assets/images-preview/arbolmilenario.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149284069!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ3VvLU90aGdF!2m2!1d-6.104769498632379!2d-79.7713526573884!3f59!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: 'Mañana o tarde', en: 'Morning or afternoon' },
@@ -391,7 +391,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/vista_area_apurlec.png',
     panoramaImage: '/assets/images-opt/vistaaerearuinasdeapurlec.jpg',
     originalPanoramaImage: '/assets/images/vistaaerearuinasdeapurlec.jpg',
-    previewImage: '/assets/images-opt/vistaaerearuinasdeapurlec.jpg',
+    previewImage: '/assets/images-preview/vistaaerearuinasdeapurlec.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149293998!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWldLY0E.!2m2!1d-6.262466805138859!2d-79.72481747837402!3f281!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '08:00 - 11:00', en: '8:00 - 11:00 AM' },
@@ -425,7 +425,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/ruinas_apurlec.png',
     panoramaImage: '/assets/images-opt/ruinasdeapurlec.jpg',
     originalPanoramaImage: '/assets/images/ruinasdeapurlec.jpg',
-    previewImage: '/assets/images-opt/ruinasdeapurlec.jpg',
+    previewImage: '/assets/images-preview/ruinasdeapurlec.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760149301389!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWldKUGc.!2m2!1d-6.26199398322467!2d-79.72566404124473!3f284!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '08:00 - 11:00 (llevar sombrero)', en: '8:00 - 11:00 AM (bring sun hat)' },
@@ -459,7 +459,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/ruinas_apurlec_dentro.png',
     panoramaImage: '/assets/images-opt/ruinasdeapurlecdesdedentro.jpg',
     originalPanoramaImage: '/assets/images/ruinasdeapurlecdesdedentro.jpg',
-    previewImage: '/assets/images-opt/ruinasdeapurlecdesdedentro.jpg',
+    previewImage: '/assets/images-preview/ruinasdeapurlecdesdedentro.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760199642993!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJQ3UwWld1ZlE.!2m2!1d-6.261982524273964!2d-79.72582914189545!3f279!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '08:00 - 11:00', en: '8:00 - 11:00 AM' },
@@ -493,7 +493,7 @@ export const places: Place[] = [
     thumbnail: '/assets/thumbnails/petroglifos_cerro_rajado.png',
     panoramaImage: '/assets/images-opt/petroglifoscerrorajado.jpg',
     originalPanoramaImage: '/assets/images/petroglifoscerrorajado.jpg',
-    previewImage: '/assets/images-opt/petroglifoscerrorajado.jpg',
+    previewImage: '/assets/images-preview/petroglifoscerrorajado.jpg',
     link: '<iframe src="https://www.google.com/maps/embed?pb=!4v1760199605503!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRE8zNUMxZXc.!2m2!1d-6.155397612638253!2d-79.81551615726147!3f9!4f0!5f0.7820865974627469" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>',
     practicalInfo: {
       bestTime: { es: '07:30 - 11:00', en: '7:30 - 11:00 AM' },

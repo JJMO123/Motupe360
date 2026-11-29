@@ -233,6 +233,7 @@ export function getOfflineAssetUrls(): string[] {
     '/assets/aistudio/log_animado_2_560acad4.mp4',
   ]);
   for (const place of places) {
+    urls.add(place.previewImage);
     urls.add(place.panoramaImage);
     urls.add(place.thumbnail);
   }

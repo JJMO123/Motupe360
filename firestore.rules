@@ -536,6 +536,44 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidPlaceSuggestion(data) {
+      return data.keys().hasAll([
+          'placeName',
+          'sector',
+          'reason',
+          'suggesterName',
+          'uid',
+          'deviceType',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'placeName',
+          'sector',
+          'reason',
+          'suggesterName',
+          'uid',
+          'deviceType',
+          'createdAt'
+        ])
+        && data.placeName is string
+        && data.placeName.size() >= 2
+        && data.placeName.size() <= 100
+        && data.sector is string
+        && data.sector.size() >= 2
+        && data.sector.size() <= 120
+        && data.reason is string
+        && data.reason.size() >= 3
+        && data.reason.size() <= 400
+        && data.suggesterName is string
+        && data.suggesterName.size() >= 1
+        && data.suggesterName.size() <= 80
+        && data.uid is string
+        && data.uid.size() <= 128
+        && ((isSignedIn() && data.uid == request.auth.uid) || (!isSignedIn() && data.uid == ''))
+        && data.deviceType in ['mobile', 'desktop']
+        && data.createdAt is timestamp;
+    }
+
     match /test/connection {
       allow get: if true;
     }
@@ -785,6 +823,16 @@ service cloud.firestore {
           'updatedAt'
         ]);
       allow delete: if isValidId(placeId) && isAdmin();
+    }
+
+    match /place_suggestions/{suggestionId} {
+      allow get: if isValidId(suggestionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(suggestionId)
+        && isValidPlaceSuggestion(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(suggestionId) && isAdmin();
     }
   }
 }

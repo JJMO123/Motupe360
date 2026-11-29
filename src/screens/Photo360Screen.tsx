@@ -1,10 +1,12 @@
 import {
+  ArrowLeft,
   BadgeCheck,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Compass,
   Footprints,
   Heart,
   MapPin,
@@ -22,7 +24,6 @@ import {
   Store,
   Sun,
   Volume2,
-  X,
 } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -68,6 +69,25 @@ type Photo360ScreenProps = {
 };
 
 const TOUR_SECONDS_PER_STOP = 18;
+const LOW_DATA_STORAGE_KEY = 'motupe360_low_data_mode';
+
+function getInitialLowDataMode(): boolean {
+  try {
+    const saved = window.localStorage.getItem(LOW_DATA_STORAGE_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    };
+    if (nav.connection?.saveData) return true;
+    if (nav.connection?.effectiveType === '2g' || nav.connection?.effectiveType === 'slow-2g') {
+      return true;
+    }
+  } catch {
+    // ignore storage/network api errors
+  }
+  return false;
+}
 
 function pickPreferredVoice(lang: Language): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
@@ -133,9 +153,36 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [tourSecondsLeft, setTourSecondsLeft] = useState(TOUR_SECONDS_PER_STOP);
   const [touristBusinesses, setTouristBusinesses] = useState<BusinessRecord[]>([]);
   const [bizViewerItem, setBizViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [lowDataMode, setLowDataMode] = useState<boolean>(() => getInitialLowDataMode());
 
   const { user } = useAuth();
   const t = uiText[lang];
+
+  const handleToggleLowDataMode = useCallback(() => {
+    setLowDataMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(LOW_DATA_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const nearby360Places = useMemo(() => {
+    if (!place || !coordinates) return [];
+    return allPlaces
+      .filter((p) => p.id !== place.id)
+      .map((p) => {
+        const coords = getCoordinates(p.link);
+        const distKm = coords ? haversineKm(coordinates, coords) : 999;
+        return { place: p, distKm };
+      })
+      .filter((entry) => entry.distKm < 900)
+      .sort((a, b) => a.distKm - b.distKm)
+      .slice(0, 2);
+  }, [allPlaces, place, coordinates]);
 
   useEffect(() => {
     let active = true;
@@ -288,33 +335,48 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     if (!place) return;
     const loc = getPlaceText(place, lang);
     const prevTitle = document.title;
+    const resolveAbsUrl = (path: string) => {
+      if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;
+      try {
+        return new URL(path, window.location.origin).href;
+      } catch {
+        return path;
+      }
+    };
     const setMeta = (attr: 'name' | 'property', key: string, value: string) => {
       const el = document.querySelector(`meta[${attr}="${key}"]`);
       if (el) el.setAttribute('content', value);
     };
 
     const pageTitle = `${loc.name} · Motupe360°`;
+    const absImage = resolveAbsUrl(place.thumbnail);
+    const absUrl = `${window.location.origin}/#/place/${encodeURIComponent(place.id)}`;
     document.title = pageTitle;
     setMeta('name', 'description', loc.description);
+    setMeta('property', 'og:url', absUrl);
     setMeta('property', 'og:title', pageTitle);
     setMeta('property', 'og:description', loc.description);
-    setMeta('property', 'og:image', place.thumbnail);
+    setMeta('property', 'og:image', absImage);
+    setMeta('property', 'og:image:secure_url', absImage);
     setMeta('name', 'twitter:title', pageTitle);
     setMeta('name', 'twitter:description', loc.description);
-    setMeta('name', 'twitter:image', place.thumbnail);
+    setMeta('name', 'twitter:image', absImage);
 
     return () => {
       document.title = prevTitle;
       const defaultTitle = 'Motupe360 – Descubre Motupe en Recorridos 360°';
       const defaultDesc =
-        'Explora los lugares turísticos e históricos de Motupe, Lambayeque con fotografías panorámicas 360°, mapas interactivos y notas personales.';
+        'Explora los lugares turísticos e históricos de Motupe, Lambayeque con fotografías panorámicas 360°, mapas interactivos y audioguía.';
+      const defaultImg = resolveAbsUrl('/assets/thumbnails/plaza_frontis_iglesia.png');
       setMeta('name', 'description', defaultDesc);
+      setMeta('property', 'og:url', `${window.location.origin}/`);
       setMeta('property', 'og:title', defaultTitle);
       setMeta('property', 'og:description', defaultDesc);
-      setMeta('property', 'og:image', '/assets/thumbnails/plaza_frontis_iglesia.png');
+      setMeta('property', 'og:image', defaultImg);
+      setMeta('property', 'og:image:secure_url', defaultImg);
       setMeta('name', 'twitter:title', defaultTitle);
       setMeta('name', 'twitter:description', defaultDesc);
-      setMeta('name', 'twitter:image', '/assets/thumbnails/plaza_frontis_iglesia.png');
+      setMeta('name', 'twitter:image', defaultImg);
     };
   }, [place, lang]);
 
@@ -459,48 +521,67 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       <div
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 bg-[#1C1917]'
-            : 'relative h-[56vh] min-h-[320px] w-full bg-[#1C1917]'
+            ? 'fixed inset-0 z-50 bg-[#1C1917] touch-none overscroll-contain'
+            : 'relative h-[56vh] min-h-[320px] w-full bg-[#1C1917] touch-none overscroll-contain'
         }
       >
         <PanoramaViewer
           imageUrl={place.panoramaImage}
+          previewUrl={place.previewImage}
+          thumbnailUrl={place.thumbnail}
           alt={localized.name}
           isFullscreen={isFullscreen}
           hotspots={place.hotspots}
           lang={lang}
           externalAutoRotate={isTourActive}
+          lowDataMode={lowDataMode}
+          onToggleLowDataMode={handleToggleLowDataMode}
         />
 
         {/* Floating Glassmorphic Top Overlay Header */}
         <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/15 bg-[#1C1917]/55 py-1.5 pl-1.5 pr-3.5 shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md">
-            <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-tr from-[#EA580C] to-[#FDBA74] p-[1.5px] shadow-xs">
-              <img
-                src="/assets/logo_junior_mattos.png"
-                alt={place.author || 'JUNIOR MATTOS'}
-                className="h-full w-full rounded-full bg-white object-contain p-1"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[9px] font-bold tracking-[0.14em] text-[#FDBA74] uppercase leading-none">
-                {lang === 'en' ? '360° Capture' : 'Captura 360°'}
+          <div className="pointer-events-auto flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onSetTourActive(false);
+                onBack();
+              }}
+              aria-label={t.back}
+              className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-[#1C1917]/60 px-3.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md transition-colors hover:bg-[#1C1917]/80 cursor-pointer"
+            >
+              <ArrowLeft size={15} />
+              <span>{t.back}</span>
+            </button>
+
+            <div className="hidden min-w-0 items-center gap-2 rounded-2xl border border-white/15 bg-[#1C1917]/55 py-1 pl-1 pr-3 shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md sm:flex">
+              <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-[#EA580C] to-[#FDBA74] p-[1.5px] shadow-xs">
+                <img
+                  src="/assets/logo_junior_mattos.png"
+                  alt={place.author || 'JUNIOR MATTOS'}
+                  className="h-full w-full rounded-full bg-white object-contain p-0.5"
+                />
               </div>
-              <div className="mt-0.5 flex items-center gap-1 text-xs font-extrabold tracking-wide text-white sm:text-sm leading-tight">
-                <span className="truncate">{place.author || 'Junior Mattos'}</span>
-                <BadgeCheck size={14} className="shrink-0 text-[#F97316]" />
+              <div className="min-w-0">
+                <div className="text-[9px] font-bold tracking-[0.14em] text-[#FDBA74] uppercase leading-none">
+                  {lang === 'en' ? '360° Capture' : 'Captura 360°'}
+                </div>
+                <div className="mt-0.5 flex items-center gap-1 text-xs font-extrabold tracking-wide text-white leading-tight">
+                  <span className="truncate">{place.author || 'Junior Mattos'}</span>
+                  <BadgeCheck size={13} className="shrink-0 text-[#F97316]" />
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="pointer-events-auto relative flex items-center gap-1.5">
+          <div className="pointer-events-auto relative flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={handleToggleTour}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md transition-colors cursor-pointer ${
+              className={`flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold text-white backdrop-blur-md transition-colors cursor-pointer ${
                 isTourActive
                   ? 'border-[#FDBA74]/60 bg-[#EA580C] hover:bg-[#C2410C]'
-                  : 'border-white/15 bg-[#1C1917]/55 hover:bg-[#1C1917]/75'
+                  : 'border-white/15 bg-[#1C1917]/60 hover:bg-[#1C1917]/80'
               }`}
             >
               {isTourActive ? <Pause size={14} /> : <Play size={14} />}
@@ -512,7 +593,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             <button
               type="button"
               onClick={() => onChangeLang(lang === 'es' ? 'en' : 'es')}
-              className="rounded-full border border-white/15 bg-[#1C1917]/55 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/75 cursor-pointer"
+              className="flex h-10 items-center justify-center rounded-full border border-white/15 bg-[#1C1917]/60 px-3 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/80 cursor-pointer"
             >
               {lang.toUpperCase()}
             </button>
@@ -521,21 +602,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               type="button"
               onClick={() => setShowInfoMenu((prev) => !prev)}
               aria-label="Más opciones"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#1C1917]/55 text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/75 cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#1C1917]/60 text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/80 cursor-pointer"
             >
-              <MoreVertical size={20} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onSetTourActive(false);
-                onBack();
-              }}
-              aria-label={t.back}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#1C1917]/55 text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/75 cursor-pointer"
-            >
-              <X size={20} />
+              <MoreVertical size={18} />
             </button>
 
             {showInfoMenu && (
@@ -632,26 +701,62 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       {/* Scrollable Place Details */}
       {!isFullscreen && (
         <div className="mx-auto w-full max-w-4xl flex-1 pb-12">
+          {/* Quick Key Locations Jump Bar */}
+          {allPlaces.length > 1 && (
+            <div className="border-b border-[#E7E5E4] bg-[#FAF9F6] px-4 py-3 sm:px-6">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#57534E] uppercase">
+                  <Compass size={13} className="text-[#F97316]" />
+                  <span>{t.quickAccessTitle}</span>
+                </div>
+                <span className="text-[11px] font-bold tabular-nums text-[#78716C]">
+                  {placeIndex + 1} / {allPlaces.length}
+                </span>
+              </div>
+              <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+                {allPlaces.map((item) => {
+                  const isCurrent = item.id === place.id;
+                  const itemText = getPlaceText(item, lang);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSelectPlace(item.id)}
+                      className={`flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-semibold transition-colors cursor-pointer ${
+                        isCurrent
+                          ? 'border-[#FDBA74] bg-[#FFF7ED] text-[#EA580C]'
+                          : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      <img
+                        src={item.thumbnail}
+                        alt={itemText.name}
+                        className="h-6 w-6 shrink-0 rounded-full object-cover"
+                      />
+                      <span className="max-w-[140px] truncate">{itemText.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Quick Previous / Next Place Bar */}
           {prevPlace && nextPlace && allPlaces.length > 1 && (
-            <div className="flex items-center justify-between border-b border-[#E7E5E4] bg-white px-4 py-3 text-xs sm:px-6">
+            <div className="flex items-center justify-between border-b border-[#E7E5E4] bg-white px-4 py-2.5 text-xs sm:px-6">
               <button
                 type="button"
                 onClick={() => onSelectPlace(prevPlace.id)}
-                className="flex max-w-[40%] items-center gap-1 font-semibold text-[#57534E] transition-colors hover:text-[#EA580C] cursor-pointer"
+                className="flex max-w-[46%] items-center gap-1 font-semibold text-[#57534E] transition-colors hover:text-[#EA580C] cursor-pointer"
               >
                 <ChevronLeft size={16} className="shrink-0" />
                 <span className="truncate">{getPlaceText(prevPlace, lang).name}</span>
               </button>
 
-              <span className="font-bold tabular-nums text-[#78716C]">
-                {placeIndex + 1} / {allPlaces.length}
-              </span>
-
               <button
                 type="button"
                 onClick={() => onSelectPlace(nextPlace.id)}
-                className="flex max-w-[40%] items-center gap-1 font-semibold text-[#57534E] transition-colors hover:text-[#EA580C] cursor-pointer"
+                className="flex max-w-[46%] items-center gap-1 font-semibold text-[#57534E] transition-colors hover:text-[#EA580C] cursor-pointer"
               >
                 <span className="truncate">{getPlaceText(nextPlace, lang).name}</span>
                 <ChevronRight size={16} className="shrink-0" />
@@ -660,9 +765,48 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           )}
 
           <div className="border-b border-[#E7E5E4] bg-white px-5 py-6 sm:px-6">
-            <h1 className="font-display mb-5 text-center text-2xl font-bold text-[#1C1917] sm:text-3xl">
+            <h1 className="font-display mb-4 text-center text-2xl font-bold text-[#1C1917] sm:text-3xl">
               {localized.name}
             </h1>
+
+            {/* Brief Historical / Cultural & Nearby Context Card */}
+            <div className="mx-auto mb-5 max-w-2xl rounded-2xl border border-[#FDBA74]/70 bg-[#FFF7ED]/70 px-4 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold tracking-wide text-[#EA580C] uppercase">
+                  {t.briefContextTitle}
+                </span>
+                <span className="rounded-full border border-[#FDBA74] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#EA580C]">
+                  {place.category === 'culture'
+                    ? t.catCulture
+                    : place.category === 'nature'
+                      ? t.catNature
+                      : t.catReligious}
+                </span>
+              </div>
+              <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#57534E] sm:text-sm">
+                {localized.descriptionLong}
+              </p>
+              {nearby360Places.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#FDBA74]/40 pt-2 text-[11px]">
+                  <span className="font-semibold text-[#57534E]">{t.nearbyPlacesLabel}</span>
+                  {nearby360Places.map(({ place: nearby, distKm }) => (
+                    <button
+                      key={nearby.id}
+                      type="button"
+                      onClick={() => onSelectPlace(nearby.id)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E7E5E4] bg-white px-2.5 py-0.5 font-semibold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:text-[#EA580C] cursor-pointer"
+                    >
+                      <span className="truncate max-w-[145px]">
+                        {getPlaceText(nearby, lang).name}
+                      </span>
+                      <span className="text-[#EA580C] tabular-nums">
+                        ({formatDistanceCompact(distKm, lang)})
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:justify-around">
               <button
