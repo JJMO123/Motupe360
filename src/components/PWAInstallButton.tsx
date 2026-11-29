@@ -27,8 +27,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         onClick={() => void install()}
         className={
           variant === 'full'
-            ? 'flex w-full items-center justify-center gap-2.5 rounded-full border-2 border-[#ef8606] bg-white py-3.5 text-base font-bold text-[#ef8606] transition-colors hover:bg-[#fff7ed] cursor-pointer'
-            : 'flex items-center gap-1.5 rounded-full bg-[#ef8606] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#d97704] cursor-pointer'
+            ? 'flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#ef8606] bg-white px-5 text-base font-bold text-[#ef8606] transition-colors hover:bg-[#fff7ed] dark:bg-[#141820] dark:hover:bg-[#1d222e] cursor-pointer'
+            : 'flex items-center gap-1.5 rounded-lg bg-[#ef8606] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#d97704] cursor-pointer'
         }
       >
         <Download size={variant === 'full' ? 20 : 15} />
@@ -45,8 +45,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           onClick={() => setShowGuideModal(true)}
           className={
             variant === 'full'
-              ? 'flex w-full items-center justify-center gap-2.5 rounded-full border-2 border-[#ef8606] bg-white py-3.5 text-base font-bold text-[#ef8606] transition-colors hover:bg-[#fff7ed] cursor-pointer'
-              : 'flex items-center gap-1.5 rounded-full border border-[#ef8606] bg-white px-3 py-1.5 text-xs font-bold text-[#ef8606] transition-colors hover:bg-[#fff7ed] cursor-pointer'
+              ? 'flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#ef8606] bg-white px-5 text-base font-bold text-[#ef8606] transition-colors hover:bg-[#fff7ed] dark:bg-[#141820] dark:hover:bg-[#1d222e] cursor-pointer'
+              : 'flex items-center gap-1.5 rounded-lg border border-[#ef8606] bg-white px-3 py-1.5 text-xs font-bold text-[#ef8606] transition-colors hover:bg-[#fff7ed] dark:bg-[#141820] dark:hover:bg-[#1d222e] cursor-pointer'
           }
         >
           <Smartphone size={variant === 'full' ? 20 : 15} />
@@ -54,20 +54,22 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         </button>
 
         {showGuideModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-sm rounded-2xl border border-[#e4e7ec] bg-white p-6 shadow-xl dark:border-[#242a36] dark:bg-[#141820]">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-[#231a0f]">{t.iosModalTitle}</h3>
+                <h3 className="text-lg font-bold text-[#111318] dark:text-white">
+                  {t.iosModalTitle}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(false)}
                   aria-label="Cerrar"
-                  className="rounded-full p-1 text-[#666666] hover:bg-neutral-100 cursor-pointer"
+                  className="rounded-full p-1 text-[#4b5563] hover:bg-[#f3f4f6] dark:text-[#9ca3af] dark:hover:bg-[#1e2430] cursor-pointer"
                 >
                   <X size={20} />
                 </button>
               </div>
-              <ol className="mt-4 space-y-3 text-sm text-[#444444]">
+              <ol className="mt-4 space-y-3 text-sm text-[#374151] dark:text-[#cbd5e1]">
                 <li className="flex items-start gap-2.5">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-xs font-bold text-[#ef8606]">
                     1
@@ -86,7 +88,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="mt-5 w-full rounded-full bg-[#ef8606] py-2.5 text-sm font-bold text-white hover:bg-[#d97704] cursor-pointer"
+                className="mt-5 w-full rounded-xl bg-[#ef8606] py-2.5 text-sm font-bold text-white hover:bg-[#d97704] cursor-pointer"
               >
                 {t.gotIt}
               </button>

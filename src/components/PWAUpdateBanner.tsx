@@ -24,7 +24,7 @@ export const PWAUpdateBanner: React.FC<PWAUpdateBannerProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-1/2 z-50 w-[94%] max-w-md -translate-x-1/2 rounded-2xl border border-[#ef8606]/45 bg-[#1c1611] p-3.5 text-white shadow-2xl ${
+      className={`fixed left-1/2 z-50 w-[94%] max-w-md -translate-x-1/2 rounded-2xl border border-[#ef8606]/45 bg-[#111318] p-3.5 text-white shadow-2xl ${
         isTabsView ? 'bottom-[80px]' : 'bottom-4'
       }`}
     >

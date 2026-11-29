@@ -186,16 +186,16 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f7f4] px-4 pt-5 pb-24 sm:px-6">
+    <div className="min-h-screen bg-[#f6f7f9] px-4 pt-5 pb-24 text-[#111318] transition-colors sm:px-6 dark:bg-[#0b0d11] dark:text-[#f3f4f6]">
       <div className="mx-auto max-w-5xl">
         <header className="mb-5">
-          <p className="text-xs font-semibold tracking-wider text-[#ef8606] uppercase">
+          <p className="text-xs font-semibold tracking-wider text-[#0d9488] uppercase dark:text-[#2dd4bf]">
             Motupe360 · Directorio Local
           </p>
-          <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight text-[#1c1611] sm:text-3xl">
+          <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight text-[#111318] sm:text-3xl dark:text-white">
             {t.businessesTitle}
           </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#5c5349]">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
             {t.businessesSubtitle}
           </p>
         </header>
@@ -211,8 +211,8 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
               onClick={() => setCategoryFilter(cat)}
               className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 categoryFilter === cat
-                  ? 'bg-[#1c1611] text-white'
-                  : 'border border-[#eae6df] bg-white text-[#5c5349] hover:bg-[#f1eee8]'
+                  ? 'bg-[#0d9488] text-white'
+                  : 'border border-[#e4e7ec] bg-white text-[#374151] hover:bg-[#eef0f4] dark:border-[#242a36] dark:bg-[#141820] dark:text-[#cbd5e1] dark:hover:bg-[#1b202b]'
               }`}
             >
               {cat === 'all' ? t.businessesCatAll : categoryLabels[cat]}
@@ -222,13 +222,13 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
 
         {/* Listings */}
         {loading ? (
-          <div className="mb-8 rounded-2xl border border-[#eae6df] bg-white p-10 text-center text-sm text-[#7c7267]">
+          <div className="mb-8 rounded-2xl border border-[#e4e7ec] bg-white p-10 text-center text-sm text-[#4b5563] dark:border-[#242a36] dark:bg-[#141820] dark:text-[#9ca3af]">
             {t.loading360}
           </div>
         ) : filteredBusinesses.length === 0 ? (
-          <div className="mb-8 rounded-2xl border border-[#eae6df] bg-white p-10 text-center">
+          <div className="mb-8 rounded-2xl border border-[#e4e7ec] bg-white p-10 text-center dark:border-[#242a36] dark:bg-[#141820]">
             <Store size={32} className="mx-auto mb-2.5 text-[#ef8606]" />
-            <p className="text-sm text-[#5c5349]">{t.businessesEmpty}</p>
+            <p className="text-sm text-[#4b5563] dark:text-[#cbd5e1]">{t.businessesEmpty}</p>
           </div>
         ) : (
           <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -240,16 +240,16 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
               return (
                 <article
                   key={biz.id}
-                  className={`flex flex-col overflow-hidden rounded-2xl border bg-white ${
+                  className={`flex flex-col overflow-hidden rounded-2xl border bg-white dark:bg-[#141820] ${
                     biz.planTier === 'tourist'
-                      ? 'border-[#ef8606]/45 shadow-sm'
-                      : 'border-[#eae6df]'
+                      ? 'border-[#ef8606]/55 shadow-sm'
+                      : 'border-[#e4e7ec] dark:border-[#242a36]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => handleOpenBusinessViewer(biz)}
-                    className="group relative block w-full overflow-hidden bg-[#1c1611] text-left cursor-pointer"
+                    className="group relative block w-full overflow-hidden bg-[#111318] text-left cursor-pointer"
                   >
                     <img
                       src={biz.imageDataUrl}
@@ -271,7 +271,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                           {t.businessesTouristBadge}
                         </span>
                       ) : biz.planTier === 'featured' ? (
-                        <span className="flex items-center gap-1 text-[11px] font-semibold text-[#f8ba5c]">
+                        <span className="flex items-center gap-1 text-[11px] font-semibold text-[#2dd4bf]">
                           <Sparkles size={12} />
                           {t.businessesFeaturedBadge}
                         </span>
@@ -282,51 +282,51 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                   <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#ef8606]">
+                        <span className="font-semibold text-[#0d9488] dark:text-[#2dd4bf]">
                           {categoryLabels[biz.category]}
                         </span>
                         {biz.schedule && (
-                          <span className="flex items-center gap-1 truncate text-[#7c7267]">
+                          <span className="flex items-center gap-1 truncate text-[#4b5563] dark:text-[#9ca3af]">
                             <Clock size={12} className="shrink-0" />
                             {biz.schedule}
                           </span>
                         )}
                       </div>
 
-                      <h2 className="font-display mt-1 text-lg font-semibold text-[#1c1611]">
+                      <h2 className="font-display mt-1 text-lg font-semibold text-[#111318] dark:text-white">
                         {biz.name}
                       </h2>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#5c5349]">
+                      <p className="mt-1 flex items-center gap-1 text-xs text-[#4b5563] dark:text-[#cbd5e1]">
                         <MapPin size={13} className="shrink-0 text-[#ef8606]" />
                         <span className="truncate">{biz.address}</span>
                       </p>
-                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#4a4138]">
+                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#374151] dark:text-[#cbd5e1]">
                         {biz.description}
                       </p>
 
                       {biz.promoText && (
-                        <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#fff8ed] px-3 py-2 text-xs font-semibold text-[#b45f00]">
+                        <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#fff7ed] px-3 py-2 text-xs font-semibold text-[#b45f00] dark:bg-[#ef8606]/15 dark:text-[#fdba74]">
                           <Tag size={13} className="mt-0.5 shrink-0 text-[#ef8606]" />
                           <span>{biz.promoText}</span>
                         </div>
                       )}
 
                       {biz.passportBenefit && (
-                        <div className="mt-2 flex items-start gap-2 rounded-xl bg-[#f4f1ea] px-3 py-2 text-xs font-semibold text-[#1c1611]">
-                          <Award size={13} className="mt-0.5 shrink-0 text-[#ef8606]" />
+                        <div className="mt-2 flex items-start gap-2 rounded-xl bg-[#f0fdfa] px-3 py-2 text-xs font-semibold text-[#0f766e] dark:bg-[#0d9488]/15 dark:text-[#2dd4bf]">
+                          <Award size={13} className="mt-0.5 shrink-0 text-[#0d9488] dark:text-[#2dd4bf]" />
                           <span>{biz.passportBenefit}</span>
                         </div>
                       )}
                     </div>
 
-                    <div className="mt-4 flex gap-2 border-t border-[#f0ece6] pt-3.5">
+                    <div className="mt-4 flex gap-2 border-t border-[#eef0f4] pt-3.5 dark:border-[#242a36]">
                       {cleanWa && (
                         <a
                           href={`https://wa.me/${cleanWa}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => handleWhatsappTap(biz)}
-                          className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                          className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#0f766e]"
                         >
                           <MessageCircle size={15} />
                           <span>WhatsApp</span>
@@ -336,7 +336,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#e2ddd5] bg-[#f8f7f4] px-3 text-xs font-semibold text-[#1c1611] transition-colors hover:bg-[#efebe4]"
+                        className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f6f7f9] px-3 text-xs font-semibold text-[#111318] transition-colors hover:bg-[#ebedf2] dark:border-[#242a36] dark:bg-[#1b202b] dark:text-white dark:hover:bg-[#242a38]"
                       >
                         <Navigation size={15} className="text-[#ef8606]" />
                         <span>{t.location}</span>
@@ -350,15 +350,15 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
         )}
 
         {/* Membership Plans Showcase for Local Businesses */}
-        <section className="rounded-2xl border border-[#eae6df] bg-white p-5 sm:p-7">
+        <section className="rounded-2xl border border-[#e4e7ec] bg-white p-5 sm:p-7 dark:border-[#242a36] dark:bg-[#141820]">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#ef8606] uppercase">
+            <p className="text-xs font-semibold tracking-wider text-[#0d9488] uppercase dark:text-[#2dd4bf]">
               {t.businessesAdvertiseTitle}
             </p>
-            <h2 className="font-display mt-1 text-xl font-semibold text-[#1c1611] sm:text-2xl">
+            <h2 className="font-display mt-1 text-xl font-semibold text-[#111318] sm:text-2xl dark:text-white">
               {t.businessesPlansHeading}
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#5c5349] sm:text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4b5563] sm:text-sm dark:text-[#cbd5e1]">
               {t.businessesPlansSubheading}
             </p>
           </div>
@@ -369,17 +369,17 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                 key={plan.id}
                 className={`flex flex-col justify-between rounded-2xl border p-5 ${
                   plan.dark
-                    ? 'border-[#1c1611] bg-[#1c1611] text-white'
+                    ? 'border-[#111318] bg-[#111318] text-white dark:border-[#2dd4bf]/40 dark:bg-[#0e1520]'
                     : plan.highlighted
-                      ? 'border-[#ef8606] bg-[#fffaf3] text-[#1c1611]'
-                      : 'border-[#eae6df] bg-[#f8f7f4] text-[#1c1611]'
+                      ? 'border-[#ef8606] bg-[#fffaf3] text-[#111318] dark:border-[#ef8606] dark:bg-[#ef8606]/10 dark:text-white'
+                      : 'border-[#e4e7ec] bg-[#f6f7f9] text-[#111318] dark:border-[#242a36] dark:bg-[#1a1f2a] dark:text-white'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`text-[11px] font-semibold uppercase tracking-wider ${
-                        plan.dark ? 'text-[#f8ba5c]' : 'text-[#ef8606]'
+                        plan.dark ? 'text-[#2dd4bf]' : 'text-[#ef8606]'
                       }`}
                     >
                       {plan.tag}
@@ -402,7 +402,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                   </h3>
                   <p
                     className={`mt-1 text-xs leading-relaxed ${
-                      plan.dark ? 'text-white/75' : 'text-[#5c5349]'
+                      plan.dark ? 'text-white/80' : 'text-[#4b5563] dark:text-[#cbd5e1]'
                     }`}
                   >
                     {plan.desc}
@@ -413,13 +413,13 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                       <li
                         key={perk}
                         className={`flex items-start gap-2 text-xs leading-snug ${
-                          plan.dark ? 'text-white/90' : 'text-[#3c332b]'
+                          plan.dark ? 'text-white/90' : 'text-[#374151] dark:text-[#e5e7eb]'
                         }`}
                       >
                         <Check
                           size={14}
                           className={`mt-0.5 shrink-0 ${
-                            plan.dark ? 'text-[#f8ba5c]' : 'text-[#ef8606]'
+                            plan.dark ? 'text-[#2dd4bf]' : 'text-[#ef8606]'
                           }`}
                         />
                         <span>{perk}</span>
@@ -434,8 +434,8 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                     plan.dark
                       ? 'bg-[#ef8606] text-white hover:bg-[#d97704]'
                       : plan.highlighted
-                        ? 'bg-[#1c1611] text-white hover:bg-[#332920]'
-                        : 'border border-[#d8d2c7] bg-white text-[#1c1611] hover:bg-[#f0ece5]'
+                        ? 'bg-[#111318] text-white hover:bg-[#222733] dark:bg-[#ef8606] dark:hover:bg-[#d97704]'
+                        : 'border border-[#d1d5db] bg-white text-[#111318] hover:bg-[#f3f4f6] dark:border-[#323a4a] dark:bg-[#141820] dark:text-white dark:hover:bg-[#222836]'
                   }`}
                 >
                   <Store size={14} />

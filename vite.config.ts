@@ -26,8 +26,8 @@ export default defineConfig({
         short_name: 'Motupe360',
         description:
           'Explora los lugares turísticos e históricos de Motupe, Lambayeque con recorridos panorámicos 360°, mapas interactivos y notas personales.',
-        theme_color: '#f8f7f4',
-        background_color: '#f8f7f4',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait-primary',
         lang: 'es',

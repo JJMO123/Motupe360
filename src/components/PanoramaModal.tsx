@@ -48,7 +48,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
       aria-modal="true"
       aria-label={item.title}
     >
-      <div className="flex h-full w-full flex-col overflow-hidden bg-white sm:h-[90vh] sm:max-w-3xl sm:rounded-2xl">
+      <div className="flex h-full w-full flex-col overflow-hidden bg-white dark:bg-[#141820] sm:h-[90vh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#e5e7eb] sm:dark:border-[#242a36]">
         {/* 360° Interactive Canvas */}
         <div
           className={
@@ -107,9 +107,9 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
 
         {/* Details Body */}
         {!isFullscreen && (
-          <div className="flex-1 overflow-y-auto bg-[#faf9f8] p-5">
+          <div className="flex-1 overflow-y-auto bg-[#f6f7f9] p-5 dark:bg-[#0f131a]">
             {item.authorName && (
-              <div className="mb-4 flex items-center gap-2.5 border-b border-[#ece8e1] pb-3.5">
+              <div className="mb-4 flex items-center gap-2.5 border-b border-[#e5e7eb] pb-3.5 dark:border-[#242a36]">
                 {item.authorPhoto ? (
                   <img
                     src={item.authorPhoto}
@@ -123,25 +123,31 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                   </div>
                 )}
                 <div>
-                  <p className="text-xs font-bold text-[#231a0f]">{item.authorName}</p>
-                  <p className="text-[11px] text-[#777777]">{t.communityCreatedBy}</p>
+                  <p className="text-xs font-bold text-[#111318] dark:text-white">
+                    {item.authorName}
+                  </p>
+                  <p className="text-[11px] text-[#6b7280] dark:text-[#9ca3af]">
+                    {t.communityCreatedBy}
+                  </p>
                 </div>
               </div>
             )}
 
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#333333]">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-[#374151] dark:text-[#d1d5db]">
               {item.description}
             </p>
 
             {(item.address || item.schedule) && (
-              <div className="mt-4 space-y-1.5 border-t border-[#ece8e1] pt-3 text-xs text-[#555555]">
+              <div className="mt-4 space-y-1.5 border-t border-[#e5e7eb] pt-3 text-xs text-[#4b5563] dark:border-[#242a36] dark:text-[#9ca3af]">
                 {item.address && (
-                  <p className="flex items-center gap-1.5 font-medium text-[#231a0f]">
+                  <p className="flex items-center gap-1.5 font-medium text-[#111318] dark:text-white">
                     <MapPin size={14} className="shrink-0 text-[#ef8606]" />
                     <span>{item.address}</span>
                   </p>
                 )}
-                {item.schedule && <p className="text-[#666666]">{item.schedule}</p>}
+                {item.schedule && (
+                  <p className="text-[#4b5563] dark:text-[#9ca3af]">{item.schedule}</p>
+                )}
               </div>
             )}
 
@@ -152,7 +158,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                     href={`https://wa.me/${cleanWhatsapp}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-[#0d9488] px-4 text-xs font-bold text-white hover:bg-[#0f766e]"
                   >
                     <MessageCircle size={16} />
                     <span>WhatsApp</span>
@@ -163,7 +169,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                     href={`https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full border-2 border-[#ef8606] bg-white px-4 text-xs font-bold text-[#ef8606] hover:bg-[#fff7ed]"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full border-2 border-[#ef8606] bg-white px-4 text-xs font-bold text-[#ef8606] hover:bg-[#fff7ed] dark:bg-[#141820] dark:hover:bg-[#1c212c]"
                   >
                     <Navigation size={16} />
                     <span>{t.directions}</span>
