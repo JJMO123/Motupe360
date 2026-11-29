@@ -24,17 +24,17 @@ export const PWAUpdateBanner: React.FC<PWAUpdateBannerProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-1/2 z-50 w-[94%] max-w-md -translate-x-1/2 rounded-2xl border border-[#ef8606]/45 bg-[#111318] p-3.5 text-white shadow-2xl ${
+      className={`fixed left-1/2 z-50 w-[94%] max-w-md -translate-x-1/2 rounded-2xl border border-[#FDBA74]/40 bg-[#1C1917]/92 p-3.5 text-white shadow-2xl backdrop-blur-md ${
         isTabsView ? 'bottom-[80px]' : 'bottom-4'
       }`}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ef8606]/20 text-[#f8ba5c]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F97316]/20 text-[#FDBA74]">
           <Sparkles size={18} />
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="font-display text-sm font-semibold text-white">
+          <p className="font-display text-sm font-bold text-white">
             {t.pwaUpdateTitle}
           </p>
           <p className="mt-0.5 text-xs leading-snug text-white/75">
@@ -46,7 +46,7 @@ export const PWAUpdateBanner: React.FC<PWAUpdateBannerProps> = ({
               type="button"
               disabled={isUpdating}
               onClick={() => void applyUpdate()}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#ef8606] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97704] disabled:opacity-60 cursor-pointer"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw size={13} className={isUpdating ? 'animate-spin' : ''} />
               <span>{isUpdating ? t.pwaUpdateUpdating : t.pwaUpdateNow}</span>

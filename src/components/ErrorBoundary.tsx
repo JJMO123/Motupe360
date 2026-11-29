@@ -28,18 +28,18 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#f7f7f8] px-6 text-center">
-          <div className="max-w-md rounded-2xl border border-[#e5e7ec] bg-white p-6 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
-            <h1 className="font-display text-lg font-bold text-[#111318]">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-6 text-center">
+          <div className="max-w-md rounded-2xl border border-[#E7E5E4] bg-white p-6 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+            <h1 className="font-display text-lg font-bold text-[#1C1917]">
               Algo salió mal en Motupe360
             </h1>
-            <p className="mt-2 text-sm text-[#4a505c]">
+            <p className="mt-2 text-sm text-[#57534E]">
               Ocurrió un problema temporal al conectar con los servicios. Por favor, recarga la página.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 min-h-[44px] rounded-xl bg-[#ef8606] px-6 text-sm font-bold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
+              className="mt-5 min-h-[44px] rounded-xl bg-[#EA580C] px-6 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] cursor-pointer"
             >
               Recargar app
             </button>

@@ -168,15 +168,15 @@ function AppContent({
       )}
 
       {route.screen === 'tabs' && (
-        <div className="min-h-screen bg-[#f7f7f8] text-[#111318]">
-          <header className="sticky top-0 z-20 border-b border-[#e5e7ec] bg-white/94 pt-[env(safe-area-inset-top)] backdrop-blur-xl shadow-[0_1px_12px_rgba(17,19,24,0.04)]">
+        <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917]">
+          <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white/92 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(28,25,23,0.04)]">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => navigateToTab('explore')}
                 className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e5e7ec] bg-white p-0.5 sm:h-11 sm:w-11">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] bg-white p-0.5 sm:h-11 sm:w-11">
                   <img
                     src="/assets/logo-icon.png"
                     alt="Motupe360"
@@ -184,24 +184,24 @@ function AppContent({
                   />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-display truncate text-lg leading-none font-semibold tracking-tight text-[#111318] sm:text-xl">
-                    Motupe<span className="text-[#ef8606]">360°</span>
+                  <div className="font-display truncate text-lg leading-none font-bold tracking-tight text-[#1C1917] sm:text-xl">
+                    Motupe<span className="text-[#F97316]">360°</span>
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] font-semibold tracking-wide text-[#4a505c]">
+                  <div className="mt-0.5 truncate text-[11px] font-semibold tracking-wide text-[#57534E]">
                     Lambayeque · Perú
                   </div>
                 </div>
               </button>
 
               <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <div className="flex items-center rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] p-0.5 text-[11px] font-bold">
+                <div className="flex items-center rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-0.5 text-[11px] font-bold">
                   <button
                     type="button"
                     onClick={() => onChangeLang('es')}
                     className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                       lang === 'es'
-                        ? 'bg-[#111318] text-white'
-                        : 'text-[#4a505c] hover:text-[#111318]'
+                        ? 'bg-[#1C1917] text-white'
+                        : 'text-[#57534E] hover:text-[#1C1917]'
                     }`}
                   >
                     ES
@@ -211,8 +211,8 @@ function AppContent({
                     onClick={() => onChangeLang('en')}
                     className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                       lang === 'en'
-                        ? 'bg-[#111318] text-white'
-                        : 'text-[#4a505c] hover:text-[#111318]'
+                        ? 'bg-[#1C1917] text-white'
+                        : 'text-[#57534E] hover:text-[#1C1917]'
                     }`}
                   >
                     EN
@@ -229,11 +229,11 @@ function AppContent({
                   title={largeText ? t.textSizeNormal : t.textSizeLarge}
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     largeText
-                      ? 'border-[#111318] bg-[#111318] text-white'
-                      : 'border-[#e5e7ec] bg-white text-[#4a505c] hover:border-[#111318]/25 hover:bg-[#f1f2f5] hover:text-[#111318]'
+                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                      : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
                   }`}
                 >
-                  <Type size={15} className={largeText ? 'text-[#ef8606]' : ''} />
+                  <Type size={15} className={largeText ? 'text-[#F97316]' : ''} />
                 </button>
 
                 <button
@@ -243,20 +243,20 @@ function AppContent({
                   title={t.tabSaved}
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     route.tab === 'gallery'
-                      ? 'border-[#111318] bg-[#111318] text-white'
-                      : 'border-[#e5e7ec] bg-white text-[#4a505c] hover:border-[#111318]/25 hover:bg-[#f1f2f5] hover:text-[#111318]'
+                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                      : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
                   }`}
                 >
-                  <Bookmark size={15} className={route.tab === 'gallery' ? 'text-[#ef8606]' : ''} />
+                  <Bookmark size={15} className={route.tab === 'gallery' ? 'text-[#F97316]' : ''} />
                 </button>
 
                 {isAdmin && (
                   <button
                     type="button"
                     onClick={() => setShowAnalyticsModal(true)}
-                    className="flex h-9 items-center gap-1.5 rounded-xl bg-[#111318] px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#222733] cursor-pointer"
+                    className="flex h-9 items-center gap-1.5 rounded-xl bg-[#1C1917] px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#292524] cursor-pointer"
                   >
-                    <BarChart3 size={14} className="text-[#ef8606]" />
+                    <BarChart3 size={14} className="text-[#F97316]" />
                     <span className="hidden sm:inline">{t.analyticsButton}</span>
                   </button>
                 )}
@@ -266,9 +266,9 @@ function AppContent({
                     type="button"
                     disabled={isSigningIn}
                     onClick={() => void signInWithGoogle()}
-                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#e5e7ec] bg-white px-3 text-xs font-semibold text-[#111318] whitespace-nowrap shrink-0 transition-colors hover:border-[#111318]/25 hover:bg-[#f1f2f5] cursor-pointer"
+                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 text-xs font-semibold text-[#1C1917] whitespace-nowrap shrink-0 transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] cursor-pointer"
                   >
-                    <LogIn size={13} className="text-[#ef8606]" />
+                    <LogIn size={13} className="text-[#F97316]" />
                     <span>{t.signInLabel}</span>
                   </button>
                 ) : (
@@ -276,7 +276,7 @@ function AppContent({
                     type="button"
                     onClick={() => setShowAccountMenu((prev) => !prev)}
                     aria-label={user.displayName || 'Cuenta'}
-                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#ef8606] bg-white cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#F97316] bg-white cursor-pointer"
                   >
                     {user.photoURL ? (
                       <img
@@ -286,7 +286,7 @@ function AppContent({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <span className="text-xs font-bold text-[#ef8606]">
+                      <span className="text-xs font-bold text-[#EA580C]">
                         {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
                       </span>
                     )}
@@ -294,15 +294,15 @@ function AppContent({
                 )}
 
                 {showAccountMenu && user && (
-                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#e5e7ec] bg-white p-3 shadow-[0_18px_40px_-12px_rgba(17,19,24,0.2)]">
-                    <p className="truncate text-xs font-bold text-[#111318]">
+                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#E7E5E4] bg-white p-3 shadow-[0_8px_24px_rgba(28,25,23,0.12)]">
+                    <p className="truncate text-xs font-bold text-[#1C1917]">
                       {user.displayName || user.email}
                     </p>
-                    <p className="truncate text-[11px] text-[#6e7585]">
+                    <p className="truncate text-[11px] text-[#78716C]">
                       {user.email}
                     </p>
 
-                    <div className="mt-2.5 space-y-1 border-t border-[#eceef2] pt-2">
+                    <div className="mt-2.5 space-y-1 border-t border-[#E7E5E4] pt-2">
                       {isAdmin && (
                         <button
                           type="button"
@@ -310,9 +310,9 @@ function AppContent({
                             setShowAccountMenu(false);
                             setShowAnalyticsModal(true);
                           }}
-                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f1f2f5] cursor-pointer"
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#1C1917] hover:bg-[#F5F5F4] cursor-pointer"
                         >
-                          <BarChart3 size={14} className="text-[#ef8606]" />
+                          <BarChart3 size={14} className="text-[#F97316]" />
                           <span>{t.analyticsTitle}</span>
                         </button>
                       )}
@@ -327,12 +327,12 @@ function AppContent({
                             void checkForUpdates();
                           }
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111318] hover:bg-[#f1f2f5] cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#1C1917] hover:bg-[#F5F5F4] cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           <RefreshCw
                             size={14}
-                            className={checkingUpdate ? 'animate-spin text-[#ef8606]' : 'text-[#ef8606]'}
+                            className={checkingUpdate ? 'animate-spin text-[#F97316]' : 'text-[#F97316]'}
                           />
                           <span>
                             {needRefresh
@@ -344,7 +344,7 @@ function AppContent({
                                   : t.pwaCheckUpdates}
                           </span>
                         </span>
-                        <span className="text-[10px] font-medium tabular-nums text-[#6e7585]">
+                        <span className="text-[10px] font-medium tabular-nums text-[#78716C]">
                           v{appVersion}
                         </span>
                       </button>

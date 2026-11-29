@@ -202,23 +202,23 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2
           id="comments-heading"
-          className="font-display flex items-center gap-2 text-xl font-semibold text-[#111318]"
+          className="font-display flex items-center gap-2 text-xl font-bold text-[#1C1917]"
         >
-          <MessageSquare size={20} className="text-[#ef8606]" />
+          <MessageSquare size={20} className="text-[#F97316]" />
           <span>
             {t.commentsTitle} ({comments.length})
           </span>
         </h2>
-        <span className="inline-flex items-center gap-1 rounded-lg border border-[#e5e7ec] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111318]">
-          <ShieldCheck size={13} className="text-[#ef8606]" />
+        <span className="inline-flex items-center gap-1 rounded-lg border border-[#E7E5E4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1C1917]">
+          <ShieldCheck size={13} className="text-[#F97316]" />
           {t.commentsModerationBadge}
         </span>
       </div>
 
       {/* Comment Composer or Google Sign-In Prompt */}
       {!user ? (
-        <div className="mb-5 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
-          <p className="text-sm leading-relaxed text-[#4a505c]">
+        <div className="mb-5 rounded-2xl border border-[#E7E5E4] bg-white p-4 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+          <p className="text-sm leading-relaxed text-[#57534E]">
             {t.commentsSignInPrompt}
           </p>
           {authError && (
@@ -230,7 +230,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
             type="button"
             disabled={isSigningIn}
             onClick={() => void signInWithGoogle()}
-            className="mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#ef8606] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#d97704] disabled:opacity-60 cursor-pointer"
+            className="mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-60 cursor-pointer"
           >
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -256,7 +256,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
       ) : (
         <form
           onSubmit={(e) => void handlePublish(e)}
-          className="mb-5 rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]"
+          className="mb-5 rounded-2xl border border-[#E7E5E4] bg-white p-4 shadow-[0_8px_24px_rgba(28,25,23,0.06)]"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -268,15 +268,15 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
                   className="h-8 w-8 shrink-0 rounded-full object-cover"
                 />
               ) : (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ef8606] text-xs font-bold text-white">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EA580C] text-xs font-bold text-white">
                   {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[#111318]">
+                <p className="truncate text-xs font-bold text-[#1C1917]">
                   {user.displayName || user.email}
                 </p>
-                <p className="truncate text-[11px] text-[#6e7585]">
+                <p className="truncate text-[11px] text-[#78716C]">
                   {t.commentingAs}
                 </p>
               </div>
@@ -285,7 +285,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
             <button
               type="button"
               onClick={() => void signOutUser()}
-              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#e5e7ec] px-2.5 py-1 text-[11px] font-semibold text-[#4a505c] transition-colors hover:bg-[#f1f2f5] hover:text-[#111318] cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#E7E5E4] px-2.5 py-1 text-[11px] font-semibold text-[#57534E] transition-colors hover:bg-[#F5F5F4] hover:text-[#1C1917] cursor-pointer"
             >
               <LogOut size={12} />
               <span>{t.signOut}</span>
@@ -301,10 +301,10 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
             maxLength={500}
             rows={3}
             placeholder={t.commentsPlaceholder}
-            className="w-full resize-y rounded-xl border border-[#e5e7ec] bg-[#f7f7f8] p-3 text-sm text-[#111318] placeholder:text-[#6e7585] focus:border-[#ef8606] focus:bg-white focus:outline-none"
+            className="w-full resize-y rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-3 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
           />
 
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6e7585]">
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#78716C]">
             <span>{t.commentsRespectHint}</span>
             <span className="tabular-nums">{commentText.length}/500</span>
           </div>
@@ -322,7 +322,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
           <button
             type="submit"
             disabled={isSubmitting || commentText.trim().length === 0}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef8606] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#d97704] disabled:opacity-55 cursor-pointer"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-55 cursor-pointer"
           >
             <Send size={16} />
             <span>{isSubmitting ? t.publishingComment : t.publishComment}</span>
@@ -333,15 +333,15 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
       {/* Published Comments List Underneath */}
       <div className="space-y-3">
         {loadingComments ? (
-          <div className="rounded-2xl border border-[#e5e7ec] bg-white p-4 text-center text-xs text-[#6e7585]">
+          <div className="rounded-2xl border border-[#E7E5E4] bg-white p-4 text-center text-xs text-[#78716C] shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
             {t.loadingComments}
           </div>
         ) : comments.length === 0 ? (
-          <div className="rounded-2xl border border-[#e5e7ec] bg-white p-5 text-center shadow-[0_2px_10px_rgba(17,19,24,0.03)]">
-            <p className="text-sm font-semibold text-[#111318]">
+          <div className="rounded-2xl border border-[#E7E5E4] bg-white p-5 text-center shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+            <p className="text-sm font-semibold text-[#1C1917]">
               {t.noCommentsYet}
             </p>
-            <p className="mt-1 text-xs text-[#6e7585]">
+            <p className="mt-1 text-xs text-[#78716C]">
               {t.beFirstComment}
             </p>
           </div>
@@ -357,7 +357,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border border-[#e5e7ec] bg-white p-4 shadow-[0_2px_10px_rgba(17,19,24,0.03)]"
+                className="rounded-2xl border border-[#E7E5E4] bg-white p-4 shadow-[0_8px_24px_rgba(28,25,23,0.06)]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -369,15 +369,15 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
                         className="h-9 w-9 shrink-0 rounded-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ef8606]/25 bg-[#fff6eb] text-sm font-bold text-[#9a4d00]">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#FDBA74] bg-[#FFF7ED] text-sm font-bold text-[#EA580C]">
                         {item.authorName.charAt(0).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-bold text-[#111318]">
+                      <h3 className="truncate text-sm font-bold text-[#1C1917]">
                         {item.authorName}
                       </h3>
-                      <p className="text-[11px] text-[#6e7585]">
+                      <p className="text-[11px] text-[#78716C]">
                         {formatCommentDate(item.createdAtMs, lang)}
                       </p>
                     </div>
@@ -392,8 +392,8 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
                         aria-label={t.reportComment}
                         className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                           isReported
-                            ? 'bg-[#fff6eb] text-[#9a4d00]'
-                            : 'text-[#6e7585] hover:bg-[#f1f2f5] hover:text-[#111318]'
+                            ? 'bg-[#FFF7ED] text-[#EA580C]'
+                            : 'text-[#78716C] hover:bg-[#F5F5F4] hover:text-[#1C1917]'
                         }`}
                       >
                         <Flag size={13} />
@@ -406,7 +406,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
                         type="button"
                         onClick={() => void handleDelete(item.id)}
                         aria-label={t.deleteComment}
-                        className="rounded-lg p-1.5 text-[#6e7585] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                        className="rounded-lg p-1.5 text-[#78716C] transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -414,13 +414,13 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
                   </div>
                 </div>
 
-                <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-[#4a505c]">
+                <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-[#57534E]">
                   {item.text}
                 </p>
 
                 {isPickingReason && !isReported && (
-                  <div className="mt-3 rounded-xl border border-[#ef8606]/30 bg-[#fff6eb] p-2.5">
-                    <p className="mb-1.5 text-[11px] font-bold text-[#9a4d00]">
+                  <div className="mt-3 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] p-2.5">
+                    <p className="mb-1.5 text-[11px] font-bold text-[#EA580C]">
                       {t.reportReasonTitle}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -436,7 +436,7 @@ export const PlaceComments: React.FC<PlaceCommentsProps> = ({
                           key={reason.key}
                           type="button"
                           onClick={() => void handleSubmitReport(item, reason.key)}
-                          className="rounded-lg border border-[#ef8606]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111318] transition-colors hover:bg-[#f1f2f5] cursor-pointer"
+                          className="rounded-lg border border-[#FDBA74] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1C1917] transition-colors hover:bg-[#FFF7ED] cursor-pointer"
                         >
                           {reason.label}
                         </button>

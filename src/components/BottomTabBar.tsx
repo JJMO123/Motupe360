@@ -34,7 +34,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#e5e7ec] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-8px_28px_rgba(17,19,24,0.06)]"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E7E5E4] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md shadow-[0_-8px_24px_rgba(28,25,23,0.06)]"
     >
       <div className="mx-auto flex h-[68px] max-w-3xl items-center justify-around px-2">
         {tabs.map((item) => {
@@ -47,26 +47,26 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               onClick={() => onSelectTab(item.key)}
               className={`relative flex min-h-[50px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors duration-150 cursor-pointer ${
                 isActive
-                  ? 'text-[#111318]'
-                  : 'text-[#6e7585] hover:bg-[#f1f2f5] hover:text-[#111318]'
+                  ? 'text-[#1C1917]'
+                  : 'text-[#57534E] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 h-[3px] w-7 rounded-full bg-[#ef8606]"
+                  className="absolute top-0 h-[3px] w-7 rounded-full bg-[#F97316]"
                 />
               )}
               <span
                 className={`flex items-center justify-center transition-transform duration-150 ${
-                  isActive ? 'scale-105 text-[#ef8606]' : 'scale-100 text-[#6e7585]'
+                  isActive ? 'scale-105 text-[#EA580C]' : 'scale-100 text-[#57534E]'
                 }`}
               >
                 {item.icon}
               </span>
               <span
                 className={`truncate text-[11.5px] tracking-tight whitespace-nowrap ${
-                  isActive ? 'font-bold text-[#111318]' : 'font-semibold'
+                  isActive ? 'font-bold text-[#1C1917]' : 'font-semibold'
                 }`}
               >
                 {item.label}

@@ -132,7 +132,7 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
         aria-modal="true"
         aria-label={t.cameraPreviewTitle}
       >
-        <div className="flex items-center justify-between bg-black/85 px-4 py-3 backdrop-blur-xs">
+        <div className="flex items-center justify-between bg-[#1C1917]/75 px-4 py-3 backdrop-blur-md">
           <h2 className="text-sm font-bold text-white">{t.cameraPreviewTitle}</h2>
           <button
             type="button"
@@ -152,7 +152,7 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 bg-black/95 px-4 pt-3 pb-6">
+        <div className="flex items-center justify-between gap-3 bg-[#1C1917]/85 px-4 pt-3 pb-6 backdrop-blur-md">
           <button
             type="button"
             onClick={() => setCapturedPhoto(null)}
@@ -164,7 +164,7 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
           <button
             type="button"
             onClick={() => onCaptured(capturedPhoto)}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-[#ef8606] px-4 text-xs font-bold text-white hover:bg-[#d97704] cursor-pointer"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-[#EA580C] px-4 text-xs font-bold text-white hover:bg-[#C2410C] cursor-pointer"
           >
             <Check size={16} />
             <span>{t.cameraUsePhoto}</span>
@@ -209,15 +209,15 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
       </div>
 
       {/* Live Viewfinder */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#111318]">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#1C1917]">
         {cameraError ? (
           <div className="max-w-sm px-6 text-center">
-            <Camera size={38} className="mx-auto mb-3 text-[#ef8606]" />
+            <Camera size={38} className="mx-auto mb-3 text-[#F97316]" />
             <p className="text-sm leading-relaxed text-white/90">{cameraError}</p>
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 rounded-full bg-[#ef8606] px-5 py-2.5 text-xs font-bold text-white cursor-pointer"
+              className="mt-4 rounded-full bg-[#EA580C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#C2410C] cursor-pointer"
             >
               {t.cameraUseUploadInstead}
             </button>
@@ -235,7 +235,7 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
             />
 
             {isStarting && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-sm">
+              <div className="absolute inset-0 flex items-center justify-center bg-[#1C1917]/75 text-sm">
                 {t.cameraStarting}
               </div>
             )}
@@ -245,13 +245,13 @@ export const PanoramicCameraModal: React.FC<PanoramicCameraModalProps> = ({
 
       {/* Bottom Shutter */}
       {!cameraError && (
-        <div className="flex items-center justify-center bg-black/95 px-4 pt-4 pb-7">
+        <div className="flex items-center justify-center bg-[#1C1917]/85 px-4 pt-4 pb-7 backdrop-blur-md">
           <button
             type="button"
             disabled={isStarting}
             onClick={handleCapture}
             aria-label={t.cameraCaptureShot}
-            className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-[#ef8606] text-white shadow-lg transition-transform active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-[#EA580C] text-white shadow-lg transition-transform active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <Camera size={26} />
           </button>

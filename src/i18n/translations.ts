@@ -425,6 +425,9 @@ export const uiText = {
     passportToastCopied: '¡Progreso de tu Pasaporte Motupe copiado!',
     passportBadgeUnlocked: 'Desbloqueada',
     passportBadgeLocked: 'Pendiente',
+    gestureGuideHint: 'Desliza con un dedo para girar 360° · Usa + / - para acercar',
+    gestureGuideGotIt: 'Entendido',
+    gestureGuideToggle: 'Guía de gestos',
   },
   en: {
     welcomeTitle: 'Welcome to Motupe!',
@@ -828,5 +831,8 @@ export const uiText = {
     passportToastCopied: 'Your Motupe Passport progress was copied!',
     passportBadgeUnlocked: 'Unlocked',
     passportBadgeLocked: 'Locked',
+    gestureGuideHint: 'Swipe with one finger to look around 360° · Tap + / - to zoom',
+    gestureGuideGotIt: 'Got it',
+    gestureGuideToggle: 'Gesture guide',
   },
 } as const;

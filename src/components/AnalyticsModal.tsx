@@ -840,7 +840,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[#e6e2dc] bg-white px-4 py-3.5">
           <div className="flex items-center gap-2">
-            <BarChart3 size={20} className="text-[#ef8606]" />
+            <BarChart3 size={20} className="text-[#F97316]" />
             <h2 id="analytics-modal-title" className="text-base font-bold text-[#231a0f]">
               {t.analyticsTitle}
             </h2>
@@ -874,7 +874,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             onClick={() => setActiveTab('overview')}
             className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'overview'
-                ? 'bg-[#ef8606] text-white'
+                ? 'bg-[#EA580C] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
             }`}
           >
@@ -885,7 +885,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             onClick={() => setActiveTab('places')}
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'places'
-                ? 'bg-[#ef8606] text-white'
+                ? 'bg-[#EA580C] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
             }`}
           >
@@ -899,7 +899,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             onClick={() => setActiveTab('community')}
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'community'
-                ? 'bg-[#ef8606] text-white'
+                ? 'bg-[#EA580C] text-white'
                 : pendingCommunity.length > 0
                   ? 'bg-amber-50 text-amber-800 hover:bg-amber-100'
                   : 'text-[#666666] hover:bg-neutral-100'
@@ -915,7 +915,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             onClick={() => setActiveTab('businesses')}
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'businesses'
-                ? 'bg-[#ef8606] text-white'
+                ? 'bg-[#EA580C] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
             }`}
           >
@@ -929,7 +929,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             onClick={() => setActiveTab('users')}
             className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'users'
-                ? 'bg-[#ef8606] text-white'
+                ? 'bg-[#EA580C] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
             }`}
           >
@@ -940,7 +940,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             onClick={() => setActiveTab('comments')}
             className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'comments'
-                ? 'bg-[#ef8606] text-white'
+                ? 'bg-[#EA580C] text-white'
                 : 'text-[#666666] hover:bg-neutral-100'
             }`}
           >
@@ -951,7 +951,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             onClick={() => setActiveTab('reports')}
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'reports'
-                ? 'bg-[#ef8606] text-white'
+                ? 'bg-[#EA580C] text-white'
                 : reports.length > 0
                   ? 'bg-red-50 text-red-700 hover:bg-red-100'
                   : 'text-[#666666] hover:bg-neutral-100'
@@ -975,7 +975,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl bg-white p-3.5 shadow-xs">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#777777]">
-                    <Eye size={14} className="text-[#ef8606]" />
+                    <Eye size={14} className="text-[#F97316]" />
                     <span>{t.analyticsTotalVisits}</span>
                   </div>
                   <div className="mt-1 text-2xl font-extrabold tabular-nums text-[#231a0f]">
@@ -985,7 +985,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
                 <div className="rounded-xl bg-white p-3.5 shadow-xs">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#777777]">
-                    <Users size={14} className="text-[#ef8606]" />
+                    <Users size={14} className="text-[#F97316]" />
                     <span>{t.analyticsUniqueVisitors}</span>
                   </div>
                   <div className="mt-1 text-2xl font-extrabold tabular-nums text-[#231a0f]">
@@ -1005,7 +1005,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
                 <div className="rounded-xl bg-white p-3.5 shadow-xs">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#777777]">
-                    <Smartphone size={14} className="text-[#ef8606]" />
+                    <Smartphone size={14} className="text-[#F97316]" />
                     <span>{t.analyticsDevices}</span>
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-xs font-bold tabular-nums text-[#231a0f]">
@@ -1031,11 +1031,11 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       <div key={item.placeId}>
                         <div className="mb-1 flex justify-between text-xs font-semibold text-[#333333]">
                           <span className="truncate pr-2">{item.name}</span>
-                          <span className="tabular-nums text-[#ef8606]">{item.count}</span>
+                          <span className="tabular-nums text-[#F97316]">{item.count}</span>
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-[#f0ece6]">
                           <div
-                            className="h-full rounded-full bg-[#ef8606]"
+                            className="h-full rounded-full bg-[#EA580C]"
                             style={{
                               width: `${Math.round((item.count / stats.maxPlaceCount) * 100)}%`,
                             }}
@@ -1156,7 +1156,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                 }))
                               }
                               placeholder={`${t.adminRejectReasonPrompt} ${t.adminRejectDefaultBiz}`}
-                              className="mt-2.5 w-full rounded-lg border border-[#e2ddd5] bg-white px-2.5 py-1.5 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                              className="mt-2.5 w-full rounded-lg border border-[#e2ddd5] bg-white px-2.5 py-1.5 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                             />
 
                             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -1276,7 +1276,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       resetBizForm();
                       setShowBizForm(true);
                     }}
-                    className="flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#ef8606] px-4 text-xs font-bold text-white hover:bg-[#d97704] cursor-pointer"
+                    className="flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#EA580C] px-4 text-xs font-bold text-white hover:bg-[#C2410C] cursor-pointer"
                   >
                     <Plus size={15} />
                     <span>{t.adminAddBusiness}</span>
@@ -1318,14 +1318,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={bizName}
                       onChange={(e) => setBizName(e.target.value)}
                       placeholder="Nombre del negocio"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <select
                       value={bizCategory}
                       onChange={(e) =>
                         setBizCategory(e.target.value as BusinessCategory)
                       }
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     >
                       <option value="restaurant">{t.businessesCatRestaurant}</option>
                       <option value="lodging">{t.businessesCatLodging}</option>
@@ -1340,7 +1340,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={bizAddress}
                       onChange={(e) => setBizAddress(e.target.value)}
                       placeholder="Dirección en Motupe"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <input
                       type="text"
@@ -1348,7 +1348,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={bizWhatsapp}
                       onChange={(e) => setBizWhatsapp(e.target.value)}
                       placeholder="WhatsApp (ej. 51987654321)"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <input
                       type="text"
@@ -1356,7 +1356,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={bizSchedule}
                       onChange={(e) => setBizSchedule(e.target.value)}
                       placeholder="Horario (ej. Lun–Dom · 8am–9pm)"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <div className="flex gap-2">
                       <select
@@ -1407,7 +1407,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={bizPromoText}
                       onChange={(e) => setBizPromoText(e.target.value)}
                       placeholder="Promoción o plato del día (opcional)"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <input
                       type="text"
@@ -1415,7 +1415,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={bizPassportBenefit}
                       onChange={(e) => setBizPassportBenefit(e.target.value)}
                       placeholder="Beneficio Pasaporte Motupe (opcional)"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                   </div>
 
@@ -1426,7 +1426,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     value={bizDescription}
                     onChange={(e) => setBizDescription(e.target.value)}
                     placeholder="Descripción del negocio, platos, servicios o promociones..."
-                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] p-2.5 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] p-2.5 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                   />
 
                   <div className="flex flex-wrap items-center gap-3">
@@ -1435,7 +1435,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       onClick={() => bizFileRef.current?.click()}
                       className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#e2ddd5] bg-[#faf9f8] px-3.5 text-xs font-bold text-[#231a0f] hover:bg-neutral-100 cursor-pointer"
                     >
-                      <ImagePlus size={14} className="text-[#ef8606]" />
+                      <ImagePlus size={14} className="text-[#F97316]" />
                       <span>
                         {bizImageDataUrl
                           ? bizIs360
@@ -1451,7 +1451,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         type="checkbox"
                         checked={bizIs360}
                         onChange={(e) => setBizIs360(e.target.checked)}
-                        className="h-4 w-4 accent-[#ef8606]"
+                        className="h-4 w-4 accent-[#F97316]"
                       />
                       <span>Foto en formato 360°</span>
                     </label>
@@ -1472,7 +1472,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <button
                       type="submit"
                       disabled={savingBiz}
-                      className="min-h-[40px] rounded-full bg-[#ef8606] px-5 text-xs font-bold text-white hover:bg-[#d97704] disabled:opacity-60 cursor-pointer"
+                      className="min-h-[40px] rounded-full bg-[#EA580C] px-5 text-xs font-bold text-white hover:bg-[#C2410C] disabled:opacity-60 cursor-pointer"
                     >
                       {t.adminSaveBusiness}
                     </button>
@@ -1603,7 +1603,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     resetPlaceForm();
                     setShowPlaceForm(true);
                   }}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#ef8606] text-xs font-bold text-white shadow-xs hover:bg-[#d97704] cursor-pointer"
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] text-xs font-bold text-white shadow-xs hover:bg-[#C2410C] cursor-pointer"
                 >
                   <Plus size={15} />
                   <span>{t.adminAddPlace}</span>
@@ -1644,7 +1644,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={placeName}
                       onChange={(e) => setPlaceName(e.target.value)}
                       placeholder="Nombre del lugar o parque (ES)"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <input
                       type="text"
@@ -1652,12 +1652,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={placeNameEn}
                       onChange={(e) => setPlaceNameEn(e.target.value)}
                       placeholder="Nombre en inglés (opcional)"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <select
                       value={placeCategory}
                       onChange={(e) => setPlaceCategory(e.target.value as PlaceCategory)}
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     >
                       <option value="nature">{t.catNature}</option>
                       <option value="culture">{t.catCulture}</option>
@@ -1669,7 +1669,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       value={placeAuthor}
                       onChange={(e) => setPlaceAuthor(e.target.value)}
                       placeholder="Autor de la foto 360°"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <input
                       type="text"
@@ -1723,7 +1723,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <button
                       type="button"
                       onClick={handleUseCurrentGpsForPlace}
-                      className="flex min-h-[34px] items-center gap-1 rounded-lg border border-[#ef8606] bg-[#fffaf3] px-3 text-[11px] font-bold text-[#ef8606] hover:bg-[#ffefd8] cursor-pointer"
+                      className="flex min-h-[34px] items-center gap-1 rounded-lg border border-[#F97316] bg-[#fffaf3] px-3 text-[11px] font-bold text-[#F97316] hover:bg-[#ffefd8] cursor-pointer"
                     >
                       <LocateFixed size={13} />
                       <span>{t.adminPlaceUseMyGps}</span>
@@ -1737,7 +1737,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     value={placeDesc}
                     onChange={(e) => setPlaceDesc(e.target.value)}
                     placeholder="Descripción corta para la tarjeta en Explorar..."
-                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                   />
 
                   <textarea
@@ -1747,7 +1747,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     value={placeDescLong}
                     onChange={(e) => setPlaceDescLong(e.target.value)}
                     placeholder="Historia y detalles del lugar (también se usará en la Audioguía)..."
-                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] p-2.5 text-xs text-[#1d1d1d] focus:border-[#ef8606] focus:outline-none"
+                    className="w-full rounded-lg border border-[#e2ddd5] bg-[#faf9f8] p-2.5 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                   />
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1757,7 +1757,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         onClick={() => placeFileRef.current?.click()}
                         className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#e2ddd5] bg-[#faf9f8] px-3.5 text-xs font-bold text-[#231a0f] hover:bg-neutral-100 cursor-pointer"
                       >
-                        <ImagePlus size={14} className="text-[#ef8606]" />
+                        <ImagePlus size={14} className="text-[#F97316]" />
                         <span>
                           {placePanoramaDataUrl
                             ? 'Cambiar foto 360°'
@@ -1793,7 +1793,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <button
                       type="submit"
                       disabled={savingPlace}
-                      className="min-h-[40px] rounded-full bg-[#ef8606] px-5 text-xs font-bold text-white hover:bg-[#d97704] disabled:opacity-60 cursor-pointer"
+                      className="min-h-[40px] rounded-full bg-[#EA580C] px-5 text-xs font-bold text-white hover:bg-[#C2410C] disabled:opacity-60 cursor-pointer"
                     >
                       {t.adminSavePlace}
                     </button>
@@ -1919,7 +1919,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                             className="h-10 w-10 shrink-0 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 font-bold text-[#ef8606]">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EA580C]/15 font-bold text-[#F97316]">
                             {u.displayName.charAt(0).toUpperCase()}
                           </div>
                         )}
@@ -1963,7 +1963,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                             <p className="truncate text-xs font-bold text-[#231a0f]">
                               {c.authorName}
                               {authorEmail && (
-                                <span className="ml-1.5 font-normal text-[#ef8606]">
+                                <span className="ml-1.5 font-normal text-[#F97316]">
                                   ({authorEmail})
                                 </span>
                               )}
