@@ -1,5 +1,5 @@
 import { Analytics } from '@vercel/analytics/react';
-import { BarChart3, Bookmark, LogIn, LogOut, RefreshCw, X } from 'lucide-react';
+import { BarChart3, Bookmark, LogIn, LogOut, RefreshCw, Type, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
@@ -65,9 +65,13 @@ function parseHashRoute(): AppRoute {
 function AppContent({
   lang,
   onChangeLang,
+  largeText,
+  onToggleLargeText,
 }: {
   lang: Language;
   onChangeLang: (nextLang: Language) => void;
+  largeText: boolean;
+  onToggleLargeText: () => void;
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
   const [showAppQRModal, setShowAppQRModal] = useState(false);
@@ -136,7 +140,10 @@ function AppContent({
       {route.screen === 'welcome' && (
         <WelcomeScreen
           onEnterGallery={() => navigateToTab('explore')}
-          onOpenAbout={() => navigateToTab('about')}
+          onOpenMap={() => navigateToTab('map')}
+          onOpenBusinesses={() => navigateToTab('businesses')}
+          largeText={largeText}
+          onToggleLargeText={onToggleLargeText}
           lang={lang}
           onChangeLang={onChangeLang}
         />
@@ -207,6 +214,21 @@ function AppContent({
                 </div>
 
                 <PWAInstallButton variant="compact" lang={lang} />
+
+                <button
+                  type="button"
+                  onClick={onToggleLargeText}
+                  aria-pressed={largeText}
+                  aria-label={largeText ? t.textSizeNormal : t.textSizeLarge}
+                  title={largeText ? t.textSizeNormal : t.textSizeLarge}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                    largeText
+                      ? 'border-[#1c1611] bg-[#1c1611] text-white'
+                      : 'border-[#e5e0d8] bg-white text-[#1c1611] hover:bg-[#f1eee8]'
+                  }`}
+                >
+                  <Type size={15} />
+                </button>
 
                 <button
                   type="button"
@@ -414,8 +436,33 @@ function AppContent({
   );
 }
 
+const LARGE_TEXT_STORAGE_KEY = 'motupe360_large_text';
+
 export function App() {
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
+  const [largeText, setLargeText] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(LARGE_TEXT_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('motupe-large-text', largeText);
+  }, [largeText]);
+
+  const handleToggleLargeText = useCallback(() => {
+    setLargeText((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(LARGE_TEXT_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const handleChangeLang = useCallback((nextLang: Language) => {
     setLang(nextLang);
@@ -425,7 +472,12 @@ export function App() {
 
   return (
     <AuthProvider lang={lang}>
-      <AppContent lang={lang} onChangeLang={handleChangeLang} />
+      <AppContent
+        lang={lang}
+        onChangeLang={handleChangeLang}
+        largeText={largeText}
+        onToggleLargeText={handleToggleLargeText}
+      />
     </AuthProvider>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, Copy, Download, Share, Smartphone, X } from 'lucide-react';
+import { Download, Share, Smartphone, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { Language, uiText } from '../i18n/translations';
@@ -15,7 +15,6 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [isOpen, setIsOpen] = useState(false);
   const [showBrowserSteps, setShowBrowserSteps] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
   const t = uiText[lang];
 
   useEffect(() => {
@@ -58,20 +57,6 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
     setShowBrowserSteps(true);
   };
 
-  const installUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/` : '';
-
-  const handleCopyInstallLink = async () => {
-    if (!installUrl) return;
-    try {
-      await navigator.clipboard.writeText(installUrl);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2200);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
   if (!isOpen || isInstalled) return null;
 
   return (
@@ -86,12 +71,12 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
           type="button"
           onClick={handleClose}
           aria-label={t.closeLabel}
-          className="absolute top-3.5 right-3.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f1ea] text-[#5c5349] transition-colors hover:bg-[#e8e2d7] cursor-pointer"
+          className="absolute top-3.5 right-3.5 flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f1ea] text-[#3f372f] transition-colors hover:bg-[#e8e2d7] cursor-pointer"
         >
-          <X size={17} />
+          <X size={19} />
         </button>
 
-        <div className="flex items-center gap-3.5 pr-8">
+        <div className="flex items-center gap-3.5 pr-10">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#eae6df] bg-[#f8f7f4] p-1.5 shadow-2xs">
             <img
               src="/assets/logo-icon.png"
@@ -100,7 +85,7 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
             />
           </div>
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-[#ef8606] uppercase">
+            <p className="text-xs font-semibold text-[#d97704]">
               {t.installModalBadge}
             </p>
             <h2
@@ -112,63 +97,27 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
           </div>
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-[#5c5349]">
+        <p className="mt-3.5 text-[15px] leading-relaxed text-[#3f372f]">
           {t.installModalSubtitle}
         </p>
 
-        {/* Direct install link box */}
-        <div className="mt-4 rounded-2xl border border-[#eae6df] bg-[#f8f7f4] p-3">
-          <p className="text-[11px] font-semibold text-[#7c7267]">
-            {t.installModalLinkLabel}
-          </p>
-          <div className="mt-1.5 flex items-center gap-2">
-            <a
-              href={installUrl}
-              onClick={(e) => {
-                e.preventDefault();
-                void handleInstallAction();
-              }}
-              className="min-w-0 flex-1 truncate text-xs font-semibold text-[#ef8606] underline decoration-[#ef8606]/40 underline-offset-2"
-            >
-              {installUrl}
-            </a>
-            <button
-              type="button"
-              onClick={() => void handleCopyInstallLink()}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#dfd9ce] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1c1611] hover:bg-[#f1eee8] cursor-pointer"
-            >
-              {copiedLink ? (
-                <>
-                  <Check size={12} className="text-emerald-600" />
-                  <span className="text-emerald-700">{t.installModalLinkCopied}</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={12} className="text-[#ef8606]" />
-                  <span>{t.installModalCopyLink}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
         {(showBrowserSteps || isIOS) && (
-          <div className="mt-4 rounded-2xl border border-[#ef8606]/25 bg-[#fffaf3] p-3.5">
-            <p className="text-xs font-bold text-[#1c1611]">
+          <div className="mt-4 rounded-2xl border border-[#ef8606]/30 bg-[#fffaf3] p-4">
+            <p className="text-sm font-bold text-[#1c1611]">
               {isIOS ? t.iosModalTitle : t.installModalGuideTitle}
             </p>
-            <ol className="mt-2 space-y-2 text-xs text-[#4a4138]">
-              <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-[11px] font-bold text-[#ef8606]">
+            <ol className="mt-2.5 space-y-2.5 text-sm text-[#3f372f]">
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-xs font-bold text-[#d97704]">
                   1
                 </span>
                 <span className="inline-flex flex-wrap items-center gap-1 leading-snug">
                   {isIOS ? t.iosStep1 : t.installModalAndroidStep1}
-                  {isIOS && <Share size={13} className="text-[#ef8606]" />}
+                  {isIOS && <Share size={15} className="text-[#ef8606]" />}
                 </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-[11px] font-bold text-[#ef8606]">
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ef8606]/15 text-xs font-bold text-[#d97704]">
                   2
                 </span>
                 <span className="leading-snug">
@@ -179,20 +128,20 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
           </div>
         )}
 
-        <div className="mt-5 flex flex-col gap-2">
+        <div className="mt-5 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={() => void handleInstallAction()}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#ef8606] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#d97704] cursor-pointer"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#ef8606] px-5 text-base font-bold text-white transition-colors hover:bg-[#d97704] active:scale-[0.99] cursor-pointer"
           >
-            {isIOS ? <Smartphone size={18} /> : <Download size={18} />}
+            {isIOS ? <Smartphone size={20} /> : <Download size={20} />}
             <span>{isIOS ? t.installIOS : t.installModalCTA}</span>
           </button>
 
           <button
             type="button"
             onClick={handleClose}
-            className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-xs font-semibold text-[#6e655b] transition-colors hover:bg-[#f4f1ea] hover:text-[#1c1611] cursor-pointer"
+            className="flex min-h-[46px] w-full items-center justify-center rounded-xl border border-[#e5e0d8] bg-[#f8f7f4] px-4 text-sm font-semibold text-[#3f372f] transition-colors hover:bg-[#efeae1] hover:text-[#1c1611] cursor-pointer"
           >
             {t.installModalContinueWeb}
           </button>

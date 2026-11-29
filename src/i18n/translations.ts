@@ -23,10 +23,27 @@ export function saveLanguage(lang: Language): void {
 
 export const uiText = {
   es: {
-    welcomeTitle: '¡Bienvenido!',
-    welcomeSubtitle: 'Descubre la maravilla de Motupe en 360°',
-    galleryButton: 'Galería 360',
+    welcomeTitle: '¡Bienvenido a Motupe!',
+    welcomeSubtitle:
+      'Recorre sus plazas, iglesias y paisajes en fotos 360° de forma fácil y con guía de voz.',
+    galleryButton: 'Explorar lugares de Motupe',
     aboutButton: 'Sobre Motupe',
+    welcomeAudioPlay: 'Escuchar bienvenida',
+    welcomeAudioStop: 'Detener voz',
+    welcomeAudioScript:
+      'Bienvenido a Motupe 360. Aquí podrás recorrer los lugares más bonitos de Motupe moviendo la pantalla con tu dedo y escuchar su historia con la audioguía. Toca el botón naranja Explorar lugares de Motupe, o elige abajo entre el mapa o los negocios locales.',
+    welcomeQuickTitle: '¿Qué deseas hacer hoy?',
+    welcomeCard1Title: 'Ver lugares en 360°',
+    welcomeCard1Desc:
+      'Mira plazas, iglesias y miradores moviendo el dedo y con audioguía.',
+    welcomeCard2Title: 'Mapa y cómo llegar',
+    welcomeCard2Desc:
+      'Ubica cada lugar de Motupe y abre la ruta paso a paso.',
+    welcomeCard3Title: 'Negocios y dónde comer',
+    welcomeCard3Desc:
+      'Encuentra restaurantes, hospedajes y escribe directo por WhatsApp.',
+    textSizeLarge: 'Letra grande',
+    textSizeNormal: 'Letra normal',
     tabExplore: 'Explorar',
     tabMap: 'Mapa',
     tabAbout: 'Motupe',
@@ -407,10 +424,27 @@ export const uiText = {
     passportBadgeLocked: 'Pendiente',
   },
   en: {
-    welcomeTitle: 'Welcome!',
-    welcomeSubtitle: 'Discover the wonder of Motupe in 360°',
-    galleryButton: '360° Gallery',
+    welcomeTitle: 'Welcome to Motupe!',
+    welcomeSubtitle:
+      'Explore plazas, churches, and landscapes in interactive 360° views with voice guides.',
+    galleryButton: 'Explore Motupe places',
     aboutButton: 'About Motupe',
+    welcomeAudioPlay: 'Listen to welcome',
+    welcomeAudioStop: 'Stop voice',
+    welcomeAudioScript:
+      'Welcome to Motupe 360. Here you can explore the landmarks of Motupe by dragging the screen with your finger and listening to voice guides. Tap the orange Explore Motupe places button, or pick Map or Businesses below.',
+    welcomeQuickTitle: 'What would you like to do today?',
+    welcomeCard1Title: 'Explore 360° places',
+    welcomeCard1Desc:
+      'Browse squares, churches, and viewpoints with touch and audio guides.',
+    welcomeCard2Title: 'Map & directions',
+    welcomeCard2Desc:
+      'Locate every Motupe landmark and open step-by-step GPS routes.',
+    welcomeCard3Title: 'Dining & local businesses',
+    welcomeCard3Desc:
+      'Discover restaurants, lodges, and message them on WhatsApp.',
+    textSizeLarge: 'Large text',
+    textSizeNormal: 'Normal text',
     tabExplore: 'Explore',
     tabMap: 'Map',
     tabAbout: 'Motupe',

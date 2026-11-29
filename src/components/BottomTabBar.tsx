@@ -36,7 +36,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       aria-label="Navegación principal"
       className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#eae6df] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg shadow-[0_-4px_20px_rgba(28,22,17,0.06)]"
     >
-      <div className="mx-auto flex h-[66px] max-w-3xl items-center justify-around px-2">
+      <div className="mx-auto flex h-[70px] max-w-3xl items-center justify-around px-2">
         {tabs.map((item) => {
           const isActive = activeTab === item.key;
           const isCenterExplore = item.key === 'explore';
@@ -45,16 +45,16 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               key={item.key}
               type="button"
               onClick={() => onSelectTab(item.key)}
-              className={`relative flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors duration-150 cursor-pointer ${
+              className={`relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors duration-150 cursor-pointer ${
                 isActive
-                  ? 'text-[#ef8606]'
-                  : 'text-[#7c7267] hover:text-[#1c1611]'
+                  ? 'text-[#d97704]'
+                  : 'text-[#4a4138] hover:text-[#1c1611]'
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 h-[2.5px] w-7 rounded-full bg-[#ef8606]"
+                  className="absolute top-0 h-[3px] w-8 rounded-full bg-[#ef8606]"
                 />
               )}
               <span
@@ -62,7 +62,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                   isCenterExplore && !isActive
                     ? 'rounded-full bg-[#f8f7f4] p-1 text-[#1c1611]'
                     : isCenterExplore && isActive
-                      ? 'rounded-full bg-[#ef8606]/12 p-1 text-[#ef8606]'
+                      ? 'rounded-full bg-[#ef8606]/14 p-1 text-[#d97704]'
                       : isActive
                         ? 'scale-105'
                         : 'scale-100'
@@ -70,7 +70,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               >
                 {item.icon}
               </span>
-              <span className="truncate text-[10.5px] font-semibold tracking-tight whitespace-nowrap">
+              <span className="truncate text-[11.5px] font-semibold tracking-tight whitespace-nowrap">
                 {item.label}
               </span>
             </button>
