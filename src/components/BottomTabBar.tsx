@@ -36,7 +36,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       aria-label="Navegación principal"
       className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E7E5E4] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md shadow-[0_-8px_24px_rgba(28,25,23,0.06)]"
     >
-      <div className="mx-auto flex h-[68px] max-w-3xl items-center justify-around px-2">
+      <div className="mx-auto flex h-[66px] max-w-3xl items-center justify-around gap-0.5 px-3 sm:gap-1 sm:px-6">
         {tabs.map((item) => {
           const isActive = activeTab === item.key;
 
@@ -45,7 +45,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               key={item.key}
               type="button"
               onClick={() => onSelectTab(item.key)}
-              className={`relative flex min-h-[50px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors duration-150 cursor-pointer ${
+              className={`relative flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 sm:px-1.5 transition-colors duration-150 cursor-pointer ${
                 isActive
                   ? 'text-[#1C1917]'
                   : 'text-[#57534E] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
@@ -65,7 +65,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 {item.icon}
               </span>
               <span
-                className={`truncate text-[11.5px] tracking-tight whitespace-nowrap ${
+                className={`max-w-full truncate text-[10.5px] leading-tight tracking-tight whitespace-nowrap sm:text-[11.5px] ${
                   isActive ? 'font-bold text-[#1C1917]' : 'font-semibold'
                 }`}
               >

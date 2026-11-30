@@ -704,6 +704,63 @@
         "deviceType",
         "createdAt"
       ]
+    },
+    "BusinessInquiry": {
+      "title": "BusinessInquiry",
+      "description": "Local business membership plan request submitted from the Businesses tab, readable by admin only.",
+      "type": "object",
+      "properties": {
+        "planTier": {
+          "type": "string",
+          "enum": ["standard", "featured", "tourist"]
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["restaurant", "lodging", "crafts", "tours", "services"]
+        },
+        "contactName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "desktop"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "planTier",
+        "businessName",
+        "category",
+        "contactName",
+        "whatsapp",
+        "notes",
+        "uid",
+        "deviceType",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -754,6 +811,10 @@
     "/place_suggestions/{suggestionId}": {
       "schema": { "$ref": "#/entities/PlaceSuggestion" },
       "description": "Community suggestions for new 360° spots in Motupe, readable by admin only."
+    },
+    "/business_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/BusinessInquiry" },
+      "description": "Membership plan inquiries from local businesses, readable by admin only."
     }
   }
 }

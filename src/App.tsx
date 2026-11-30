@@ -5,6 +5,7 @@ import {
   LogIn,
   LogOut,
   RefreshCw,
+  SlidersHorizontal,
   Type,
   X,
 } from 'lucide-react';
@@ -85,6 +86,7 @@ function AppContent({
   const [showAppQRModal, setShowAppQRModal] = useState(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [showPrefsMenu, setShowPrefsMenu] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
   const {
     needRefresh,
@@ -131,6 +133,7 @@ function AppContent({
   const navigateToTab = useCallback((tab: TabKey) => {
     setIsTourActive(false);
     setShowAccountMenu(false);
+    setShowPrefsMenu(false);
     window.location.hash = `/${tab}`;
     setRoute({ screen: 'tabs', tab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -138,6 +141,7 @@ function AppContent({
 
   const navigateToPlace = useCallback((placeId: string, returnTab: TabKey) => {
     setShowAccountMenu(false);
+    setShowPrefsMenu(false);
     window.location.hash = `/place/${encodeURIComponent(placeId)}`;
     setRoute({ screen: 'photo360', placeId, returnTab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -169,76 +173,106 @@ function AppContent({
 
       {route.screen === 'tabs' && (
         <div className="min-h-screen bg-[#FAF9F6] text-[#1C1917]">
-          <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white/92 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(28,25,23,0.04)]">
-            <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+          <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(28,25,23,0.04)]">
+            <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => navigateToTab('explore')}
-                className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+                className="flex shrink-0 items-center gap-2 text-left cursor-pointer sm:gap-2.5"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] bg-white p-0.5 sm:h-11 sm:w-11">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] bg-white p-0.5 sm:h-11 sm:w-11">
                   <img
                     src="/assets/logo-icon.png"
                     alt="Motupe360"
                     className="h-full w-full object-contain"
                   />
                 </div>
-                <div className="min-w-0">
-                  <div className="font-display truncate text-lg leading-none font-bold tracking-tight text-[#1C1917] sm:text-xl">
+                <div className="shrink-0">
+                  <div className="font-display text-[17px] leading-none font-bold tracking-tight whitespace-nowrap text-[#1C1917] sm:text-xl">
                     Motupe<span className="text-[#F97316]">360°</span>
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] font-semibold tracking-wide text-[#57534E]">
+                  <div className="mt-0.5 text-[11px] leading-tight font-semibold tracking-wide whitespace-nowrap text-[#57534E]">
                     Lambayeque · Perú
                   </div>
                 </div>
               </button>
 
               <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <div className="flex items-center rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-0.5 text-[11px] font-bold">
+                {/* Desktop / tablet expanded controls */}
+                <div className="hidden sm:flex items-center gap-2">
+                  <div className="flex items-center rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => onChangeLang('es')}
+                      className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
+                        lang === 'es'
+                          ? 'bg-[#1C1917] text-white'
+                          : 'text-[#57534E] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      ES
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChangeLang('en')}
+                      className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
+                        lang === 'en'
+                          ? 'bg-[#1C1917] text-white'
+                          : 'text-[#57534E] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      EN
+                    </button>
+                  </div>
+
+                  <PWAInstallButton variant="compact" lang={lang} />
+
                   <button
                     type="button"
-                    onClick={() => onChangeLang('es')}
-                    className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
-                      lang === 'es'
-                        ? 'bg-[#1C1917] text-white'
-                        : 'text-[#57534E] hover:text-[#1C1917]'
+                    onClick={onToggleLargeText}
+                    aria-pressed={largeText}
+                    aria-label={largeText ? t.textSizeNormal : t.textSizeLarge}
+                    title={largeText ? t.textSizeNormal : t.textSizeLarge}
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                      largeText
+                        ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                        : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
                     }`}
                   >
-                    ES
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeLang('en')}
-                    className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
-                      lang === 'en'
-                        ? 'bg-[#1C1917] text-white'
-                        : 'text-[#57534E] hover:text-[#1C1917]'
-                    }`}
-                  >
-                    EN
+                    <Type size={15} className={largeText ? 'text-[#F97316]' : ''} />
                   </button>
                 </div>
 
-                <PWAInstallButton variant="compact" lang={lang} />
-
+                {/* Mobile grouped preferences button (language, text size, install) */}
                 <button
                   type="button"
-                  onClick={onToggleLargeText}
-                  aria-pressed={largeText}
-                  aria-label={largeText ? t.textSizeNormal : t.textSizeLarge}
-                  title={largeText ? t.textSizeNormal : t.textSizeLarge}
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
-                    largeText
+                  onClick={() => {
+                    setShowAccountMenu(false);
+                    setShowPrefsMenu((prev) => !prev);
+                  }}
+                  aria-expanded={showPrefsMenu}
+                  aria-label={t.headerPrefsAria}
+                  title={t.headerPrefsAria}
+                  className={`flex h-9 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold transition-colors sm:hidden cursor-pointer ${
+                    showPrefsMenu || largeText
                       ? 'border-[#1C1917] bg-[#1C1917] text-white'
                       : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
                   }`}
                 >
-                  <Type size={15} className={largeText ? 'text-[#F97316]' : ''} />
+                  <SlidersHorizontal
+                    size={13}
+                    className={showPrefsMenu || largeText ? 'text-[#F97316]' : 'text-[#F97316]'}
+                  />
+                  <span>{lang.toUpperCase()}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => navigateToTab('gallery')}
+                  onClick={() => {
+                    setShowPrefsMenu(false);
+                    setShowAccountMenu(false);
+                    navigateToTab('gallery');
+                  }}
                   aria-label={t.tabSaved}
                   title={t.tabSaved}
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
@@ -254,10 +288,10 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => setShowAnalyticsModal(true)}
-                    className="flex h-9 items-center gap-1.5 rounded-xl bg-[#1C1917] px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#292524] cursor-pointer"
+                    className="hidden sm:flex h-9 items-center gap-1.5 rounded-xl bg-[#1C1917] px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#292524] cursor-pointer"
                   >
                     <BarChart3 size={14} className="text-[#F97316]" />
-                    <span className="hidden sm:inline">{t.analyticsButton}</span>
+                    <span>{t.analyticsButton}</span>
                   </button>
                 )}
 
@@ -265,8 +299,11 @@ function AppContent({
                   <button
                     type="button"
                     disabled={isSigningIn}
-                    onClick={() => void signInWithGoogle()}
-                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 text-xs font-semibold text-[#1C1917] whitespace-nowrap shrink-0 transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] cursor-pointer"
+                    onClick={() => {
+                      setShowPrefsMenu(false);
+                      void signInWithGoogle();
+                    }}
+                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-2.5 text-xs font-semibold text-[#1C1917] whitespace-nowrap shrink-0 transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] sm:px-3 cursor-pointer"
                   >
                     <LogIn size={13} className="text-[#F97316]" />
                     <span>{t.signInLabel}</span>
@@ -274,7 +311,10 @@ function AppContent({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setShowAccountMenu((prev) => !prev)}
+                    onClick={() => {
+                      setShowPrefsMenu(false);
+                      setShowAccountMenu((prev) => !prev);
+                    }}
                     aria-label={user.displayName || 'Cuenta'}
                     className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#F97316] bg-white cursor-pointer"
                   >
@@ -291,6 +331,76 @@ function AppContent({
                       </span>
                     )}
                   </button>
+                )}
+
+                {showPrefsMenu && (
+                  <div className="absolute top-11 right-0 z-30 w-60 rounded-2xl border border-[#E7E5E4] bg-white p-3.5 shadow-[0_8px_24px_rgba(28,25,23,0.12)] sm:hidden">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#1C1917]">
+                        {t.headerLanguageLabel}
+                      </span>
+                      <div className="flex items-center rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-0.5 text-[11px] font-bold">
+                        <button
+                          type="button"
+                          onClick={() => onChangeLang('es')}
+                          className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                            lang === 'es'
+                              ? 'bg-[#1C1917] text-white'
+                              : 'text-[#57534E] hover:text-[#1C1917]'
+                          }`}
+                        >
+                          ES
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeLang('en')}
+                          className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                            lang === 'en'
+                              ? 'bg-[#1C1917] text-white'
+                              : 'text-[#57534E] hover:text-[#1C1917]'
+                          }`}
+                        >
+                          EN
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#E7E5E4] pt-2.5">
+                      <span className="text-xs font-bold text-[#1C1917]">
+                        {t.headerTextSizeLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onToggleLargeText}
+                        aria-pressed={largeText}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                          largeText
+                            ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                            : 'border-[#E7E5E4] bg-[#FAF9F6] text-[#1C1917] hover:border-[#FDBA74] hover:bg-[#FFF7ED]'
+                        }`}
+                      >
+                        <Type size={13} className="text-[#F97316]" />
+                        <span>{largeText ? t.textSizeLarge : t.textSizeNormal}</span>
+                      </button>
+                    </div>
+
+                    <div className="mt-2.5 flex flex-col gap-2 border-t border-[#E7E5E4] pt-2.5 empty:hidden">
+                      <PWAInstallButton variant="compact" lang={lang} />
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowPrefsMenu(false);
+                            setShowAnalyticsModal(true);
+                          }}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-3 py-2 text-xs font-semibold text-white hover:bg-[#292524] cursor-pointer"
+                        >
+                          <BarChart3 size={14} className="text-[#F97316]" />
+                          <span>{t.analyticsButton}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 )}
 
                 {showAccountMenu && user && (

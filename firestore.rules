@@ -574,6 +574,49 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidBusinessInquiry(data) {
+      return data.keys().hasAll([
+          'planTier',
+          'businessName',
+          'category',
+          'contactName',
+          'whatsapp',
+          'notes',
+          'uid',
+          'deviceType',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'planTier',
+          'businessName',
+          'category',
+          'contactName',
+          'whatsapp',
+          'notes',
+          'uid',
+          'deviceType',
+          'createdAt'
+        ])
+        && data.planTier in ['standard', 'featured', 'tourist']
+        && data.businessName is string
+        && data.businessName.size() >= 2
+        && data.businessName.size() <= 100
+        && data.category in ['restaurant', 'lodging', 'crafts', 'tours', 'services']
+        && data.contactName is string
+        && data.contactName.size() >= 2
+        && data.contactName.size() <= 80
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 6
+        && data.whatsapp.size() <= 30
+        && data.notes is string
+        && data.notes.size() <= 300
+        && data.uid is string
+        && data.uid.size() <= 128
+        && ((isSignedIn() && data.uid == request.auth.uid) || (!isSignedIn() && data.uid == ''))
+        && data.deviceType in ['mobile', 'desktop']
+        && data.createdAt is timestamp;
+    }
+
     match /test/connection {
       allow get: if true;
     }
@@ -833,6 +876,16 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(suggestionId) && isAdmin();
+    }
+
+    match /business_inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidBusinessInquiry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(inquiryId) && isAdmin();
     }
   }
 }

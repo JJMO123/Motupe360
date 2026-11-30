@@ -98,6 +98,17 @@ type AdminReportRecord = {
   createdAtMs: number;
 };
 
+type AdminInquiryRecord = {
+  id: string;
+  planTier: BusinessPlanTier;
+  businessName: string;
+  category: BusinessCategory;
+  contactName: string;
+  whatsapp: string;
+  notes: string;
+  createdAtMs: number;
+};
+
 type AnalyticsModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -137,6 +148,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [reports, setReports] = useState<AdminReportRecord[]>([]);
   const [communityPhotos, setCommunityPhotos] = useState<CommunityPhotoRecord[]>([]);
   const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
+  const [businessInquiries, setBusinessInquiries] = useState<AdminInquiryRecord[]>([]);
   const [customPlaces, setCustomPlaces] = useState<CustomPlaceRecord[]>([]);
   const [previewItem, setPreviewItem] = useState<PanoramaModalItem | null>(null);
   const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
@@ -199,6 +211,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         communitySnap,
         businessesSnap,
         customPlacesSnap,
+        inquiriesSnap,
       ] = await Promise.all([
         getDocs(query(collection(db, 'users'), orderBy('lastSeenAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(500))),
@@ -207,6 +220,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         getDocs(query(collection(db, 'community_photos'), orderBy('createdAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'businesses'), orderBy('createdAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'custom_places'), orderBy('createdAt', 'desc'), limit(100))),
+        getDocs(query(collection(db, 'business_inquiries'), orderBy('createdAt', 'desc'), limit(100))),
       ]);
 
       setUsers(
@@ -309,6 +323,34 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       );
 
       setBusinesses(businessesSnap.docs.map(mapBusinessDoc));
+
+      setBusinessInquiries(
+        inquiriesSnap.docs.map((d) => {
+          const data = d.data();
+          const ts = data.createdAt as Timestamp | undefined;
+          const rawTier = String(data.planTier ?? 'standard');
+          const planTier: BusinessPlanTier =
+            rawTier === 'tourist' || rawTier === 'featured' ? rawTier : 'standard';
+          const rawCat = String(data.category ?? 'restaurant');
+          const category: BusinessCategory =
+            rawCat === 'lodging' ||
+            rawCat === 'crafts' ||
+            rawCat === 'tours' ||
+            rawCat === 'services'
+              ? rawCat
+              : 'restaurant';
+          return {
+            id: d.id,
+            planTier,
+            businessName: String(data.businessName ?? ''),
+            category,
+            contactName: String(data.contactName ?? ''),
+            whatsapp: String(data.whatsapp ?? ''),
+            notes: String(data.notes ?? ''),
+            createdAtMs: ts?.toMillis ? ts.toMillis() : 0,
+          };
+        })
+      );
 
       setCustomPlaces(customPlacesSnap.docs.map(mapCustomPlaceDoc));
     } catch (error) {
@@ -643,6 +685,26 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `businesses/${id}`);
     }
+  };
+
+  const handleDeleteBusinessInquiry = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'business_inquiries', id));
+      setBusinessInquiries((prev) => prev.filter((inq) => inq.id !== id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `business_inquiries/${id}`);
+    }
+  };
+
+  const prefillFromInquiry = (inq: AdminInquiryRecord) => {
+    resetBizForm();
+    setBizName(inq.businessName);
+    setBizCategory(inq.category);
+    setBizWhatsapp(inq.whatsapp);
+    setBizPlanTier(inq.planTier);
+    setBizIs360(inq.planTier !== 'standard');
+    if (inq.notes) setBizDescription(inq.notes);
+    setShowBizForm(true);
   };
 
   const resetPlaceForm = () => {
@@ -1591,6 +1653,75 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                   </div>
                 )}
               </div>
+
+              {businessInquiries.length > 0 && (
+                <div className="rounded-xl border border-[#FDBA74]/60 bg-[#FFF7ED] p-4 shadow-xs">
+                  <h4 className="text-xs font-bold tracking-wide text-[#EA580C] uppercase">
+                    Solicitudes de planes recibidas ({businessInquiries.length})
+                  </h4>
+                  <div className="mt-2.5 divide-y divide-[#FDBA74]/40">
+                    {businessInquiries.map((inq) => {
+                      const cleanWa = inq.whatsapp.replace(/[^0-9]/g, '');
+                      const planName =
+                        inq.planTier === 'tourist'
+                          ? t.businessesTouristBadge
+                          : inq.planTier === 'featured'
+                            ? t.businessesFeaturedBadge
+                            : t.businessesStandardBadge;
+                      return (
+                        <div key={inq.id} className="py-2.5 first:pt-0 last:pb-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <span className="text-xs font-bold text-[#1C1917]">
+                                {inq.businessName}
+                              </span>
+                              <span className="ml-2 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#EA580C]">
+                                {planName}
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-[#57534E]">
+                              {formatDateTime(inq.createdAtMs, lang)}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-[#57534E]">
+                            {inq.contactName} · WhatsApp: {inq.whatsapp}
+                          </p>
+                          {inq.notes && (
+                            <p className="mt-0.5 text-[11px] text-[#292524]">{inq.notes}</p>
+                          )}
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => prefillFromInquiry(inq)}
+                              className="rounded-full bg-[#1C1917] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#292524] cursor-pointer"
+                            >
+                              Registrar ficha
+                            </button>
+                            {cleanWa && (
+                              <a
+                                href={`https://wa.me/${cleanWa}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-full border border-[#FDBA74] bg-white px-3 py-1 text-[11px] font-bold text-[#EA580C] hover:bg-[#FFEDD5]"
+                              >
+                                Abrir WhatsApp
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteBusinessInquiry(inq.id)}
+                              aria-label={t.deleteComment}
+                              className="rounded-full p-1 text-[#78716C] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
