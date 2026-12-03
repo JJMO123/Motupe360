@@ -681,12 +681,6 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         </div>
       )}
 
-      {!isLoading && hotspots.length > 0 && !activeHotspot && !showGestureGuide && !isFullscreen && (
-        <div className="pointer-events-none absolute bottom-4 left-4 z-20 max-w-[240px] rounded-full border border-white/15 bg-[#1C1917]/55 px-3.5 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
-          {t.hotspotHint}
-        </div>
-      )}
-
       {controlNotice && (
         <div className="pointer-events-none absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-[#1C1917]/75 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-md">
           {controlNotice}

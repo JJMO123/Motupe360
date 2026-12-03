@@ -453,6 +453,12 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
               const coords = getCoordinates(item.link);
               const distanceKm =
                 userLocation && coords ? haversineKm(userLocation, coords) : null;
+              const externalAuthor =
+                item.author &&
+                item.author !== 'Junior Mattos' &&
+                item.author !== 'Perú en 360°'
+                  ? item.author
+                  : null;
 
               return (
                 <button
@@ -510,6 +516,12 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
                       <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#57534E] sm:text-sm">
                         {localized.description}
                       </p>
+                      {externalAuthor && (
+                        <p className="mt-2 truncate text-[11px] font-semibold text-[#78716C]">
+                          {lang === 'en' ? '360° by' : '360° por'}{' '}
+                          <span className="text-[#1C1917]">{externalAuthor}</span>
+                        </p>
+                      )}
                     </div>
 
                     {(distanceKm !== null ||

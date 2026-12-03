@@ -86,6 +86,44 @@ export const getCoordinates = (iframe: string | undefined): Coordinates | null =
   return null;
 };
 
+export const extractCoordinatesFromMapsUrl = (raw: string | undefined): Coordinates | null => {
+  if (!raw) return null;
+  const embedMatch = getCoordinates(raw);
+  if (embedMatch) return embedMatch;
+
+  // Match Street View / Maps URLs like !3d-6.7714!4d-79.8409
+  const bang3d4d = raw.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+  if (bang3d4d && bang3d4d[1] && bang3d4d[2]) {
+    const lat = parseFloat(bang3d4d[1]);
+    const lng = parseFloat(bang3d4d[2]);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      return { latitude: lat, longitude: lng };
+    }
+  }
+
+  // Match @lat,lng in Google Maps URLs
+  const atMatch = raw.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if (atMatch && atMatch[1] && atMatch[2]) {
+    const lat = parseFloat(atMatch[1]);
+    const lng = parseFloat(atMatch[2]);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      return { latitude: lat, longitude: lng };
+    }
+  }
+
+  // Match ?q=lat,lng or destination=lat,lng or raw "lat, lng"
+  const pairMatch = raw.match(/(?:[?&](?:q|ll|destination)=|^\s*)(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+  if (pairMatch && pairMatch[1] && pairMatch[2]) {
+    const lat = parseFloat(pairMatch[1]);
+    const lng = parseFloat(pairMatch[2]);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      return { latitude: lat, longitude: lng };
+    }
+  }
+
+  return null;
+};
+
 export const getPlaceText = (place: Place, lang: Language) => ({
   name: lang === 'en' ? place.nameEn : place.name,
   description: lang === 'en' ? place.descriptionEn : place.description,

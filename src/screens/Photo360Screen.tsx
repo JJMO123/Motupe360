@@ -706,6 +706,28 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           </div>
         </div>
 
+        {/* Mobile Compact Creator Credit Chip */}
+        {externalAuthor && !isTourActive && (
+          <div className="pointer-events-auto absolute top-16 left-[max(1rem,env(safe-area-inset-left))] z-20 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full border border-white/15 bg-[#1C1917]/60 px-3 py-1 text-[11px] font-bold text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md sm:hidden">
+            <BadgeCheck size={13} className="shrink-0 text-[#F97316]" />
+            <span className="text-[#FDBA74]">
+              {lang === 'en' ? '360° by' : '360° por'}
+            </span>
+            {place.authorUrl ? (
+              <a
+                href={place.authorUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="truncate underline-offset-2 hover:underline"
+              >
+                {externalAuthor}
+              </a>
+            ) : (
+              <span className="truncate">{externalAuthor}</span>
+            )}
+          </div>
+        )}
+
         {/* Active Guided Tour Banner */}
         {isTourActive && nextPlace && (
           <div className="absolute top-16 left-4 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-[#1C1917]/65 px-3.5 py-1.5 text-xs text-white shadow-[0_8px_24px_rgba(28,25,23,0.25)] backdrop-blur-md">

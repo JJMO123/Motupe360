@@ -37,8 +37,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_CITY_ID, getCityById, PERU_CITIES } from '../data/cities';
 import {
+  extractCoordinatesFromMapsUrl,
   extractGoogleMapsEmbedSrc,
-  getCoordinates,
   getPlaceText,
   PlaceCategory,
   places,
@@ -179,6 +179,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [placeLongitude, setPlaceLongitude] = useState('-79.7140');
   const [placeSourceType, setPlaceSourceType] = useState<'local' | 'google_maps'>('local');
   const [placeGoogleMapsEmbed, setPlaceGoogleMapsEmbed] = useState('');
+  const [placeMapsCoordsLink, setPlaceMapsCoordsLink] = useState('');
   const [placeAuthor, setPlaceAuthor] = useState('');
   const [placeAuthorUrl, setPlaceAuthorUrl] = useState('');
   const [placeStatus, setPlaceStatus] = useState<'active' | 'paused'>('active');
@@ -744,6 +745,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceLongitude(city.center.longitude.toFixed(4));
     setPlaceSourceType('local');
     setPlaceGoogleMapsEmbed('');
+    setPlaceMapsCoordsLink('');
     setPlaceAuthor('');
     setPlaceAuthorUrl('');
     setPlaceStatus('active');
@@ -768,7 +770,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceLongitude(String(item.longitude));
     setPlaceSourceType(item.sourceType === 'google_maps' ? 'google_maps' : 'local');
     setPlaceGoogleMapsEmbed(item.googleMapsEmbedUrl || '');
-    setPlaceAuthor(item.author === 'Junior Mattos' ? '' : item.author || '');
+    setPlaceMapsCoordsLink('');
+    setPlaceAuthor(
+      item.author === 'Junior Mattos' || item.author === 'Perú en 360°'
+        ? ''
+        : item.author || ''
+    );
     setPlaceAuthorUrl(item.authorUrl || '');
     setPlaceStatus(item.status);
     setPlacePanoramaDataUrl(item.panoramaDataUrl);
@@ -1893,32 +1900,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     <select
                       value={placeCategory}
                       onChange={(e) => setPlaceCategory(e.target.value as PlaceCategory)}
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none sm:col-span-2"
                     >
                       <option value="nature">{t.catNature}</option>
                       <option value="culture">{t.catCulture}</option>
                       <option value="religious">{t.catReligious}</option>
                     </select>
-                    <input
-                      type="text"
-                      maxLength={100}
-                      value={placeAuthor}
-                      onChange={(e) => setPlaceAuthor(e.target.value)}
-                      placeholder={
-                        placeSourceType === 'google_maps'
-                          ? 'Crédito / Autor en Google Maps (obligatorio)'
-                          : 'Autor / Crédito de la foto 360° (opcional)'
-                      }
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
-                    />
-                    <input
-                      type="url"
-                      maxLength={300}
-                      value={placeAuthorUrl}
-                      onChange={(e) => setPlaceAuthorUrl(e.target.value)}
-                      placeholder="Link al perfil del creador (https://..., opcional)"
-                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none sm:col-span-2"
-                    />
                     <input
                       type="text"
                       maxLength={100}
@@ -1953,10 +1940,39 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     />
                   </div>
 
-                  {/* Source type toggle: Local 360 photo vs Google Maps 360 embed */}
+                  {/* Creator Credits Section */}
+                  <div className="rounded-xl border border-[#FDBA74]/70 bg-[#FFF7ED]/70 p-3">
+                    <p className="mb-2 text-[11px] font-bold tracking-wide text-[#EA580C] uppercase">
+                      Créditos del creador de la foto 360°
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={placeAuthor}
+                        onChange={(e) => setPlaceAuthor(e.target.value)}
+                        placeholder={
+                          placeSourceType === 'google_maps'
+                            ? 'Nombre del creador (obligatorio)'
+                            : 'Nombre del creador o fotógrafo (opcional)'
+                        }
+                        className="rounded-lg border border-[#e2ddd5] bg-white px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
+                      />
+                      <input
+                        type="url"
+                        maxLength={300}
+                        value={placeAuthorUrl}
+                        onChange={(e) => setPlaceAuthorUrl(e.target.value)}
+                        placeholder="Link al perfil/Instagram del creador (https://...)"
+                        className="rounded-lg border border-[#e2ddd5] bg-white px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Source type toggle: Native app 360 viewer (like Motupe) vs Google Maps embed */}
                   <div className="rounded-xl border border-[#e2ddd5] bg-[#faf9f8] p-3">
                     <p className="mb-2 text-[11px] font-bold tracking-wide text-[#57534E] uppercase">
-                      Origen de la vista 360°
+                      Modo de visualización 360°
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -1964,26 +1980,47 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         onClick={() => setPlaceSourceType('local')}
                         className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                           placeSourceType === 'local'
-                            ? 'bg-[#1C1917] text-white'
+                            ? 'bg-[#EA580C] text-white'
                             : 'border border-[#e2ddd5] bg-white text-[#57534E] hover:border-[#FDBA74]'
                         }`}
                       >
-                        Foto 360° propia
+                        Visor 360° en la app (como Motupe)
                       </button>
                       <button
                         type="button"
                         onClick={() => setPlaceSourceType('google_maps')}
                         className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                           placeSourceType === 'google_maps'
-                            ? 'bg-[#EA580C] text-white'
+                            ? 'bg-[#1C1917] text-white'
                             : 'border border-[#e2ddd5] bg-white text-[#57534E] hover:border-[#FDBA74]'
                         }`}
                       >
-                        Google Maps 360° (con crédito)
+                        Enlace embebido Google Maps
                       </button>
                     </div>
 
-                    {placeSourceType === 'google_maps' && (
+                    {placeSourceType === 'local' ? (
+                      <div className="mt-2.5 space-y-2">
+                        <p className="text-[11px] leading-relaxed text-[#57534E]">
+                          Sube abajo la foto panorámica 360° (tuya o enviada/autorizada por un creador). Se abrirá dentro del visor 360° de la app exactamente igual que Motupe, con créditos y ficha completa.
+                        </p>
+                        <input
+                          type="text"
+                          value={placeMapsCoordsLink}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPlaceMapsCoordsLink(val);
+                            const coords = extractCoordinatesFromMapsUrl(val);
+                            if (coords) {
+                              setPlaceLatitude(coords.latitude.toFixed(6));
+                              setPlaceLongitude(coords.longitude.toFixed(6));
+                            }
+                          }}
+                          placeholder="Opcional: pega un link de Google Maps solo para copiar su GPS aquí..."
+                          className="w-full rounded-lg border border-[#e2ddd5] bg-white px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
+                        />
+                      </div>
+                    ) : (
                       <div className="mt-2.5 space-y-2">
                         <textarea
                           rows={2}
@@ -1991,7 +2028,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                           onChange={(e) => {
                             const val = e.target.value;
                             setPlaceGoogleMapsEmbed(val);
-                            const coords = getCoordinates(val);
+                            const coords = extractCoordinatesFromMapsUrl(val);
                             if (coords) {
                               setPlaceLatitude(coords.latitude.toFixed(6));
                               setPlaceLongitude(coords.longitude.toFixed(6));
@@ -2141,6 +2178,13 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                 >
                                   {item.status === 'active' ? 'Publicado' : t.adminPausedLabel}
                                 </span>
+                                {item.author &&
+                                  item.author !== 'Junior Mattos' &&
+                                  item.author !== 'Perú en 360°' && (
+                                    <span className="ml-1 text-[#EA580C]">
+                                      · Crédito: {item.author}
+                                    </span>
+                                  )}
                               </p>
                             </div>
                           </div>
@@ -2155,6 +2199,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                 subtitle: item.distance,
                                 description: item.descriptionLong,
                                 imageUrl: item.panoramaDataUrl,
+                                authorName:
+                                  item.author &&
+                                  item.author !== 'Junior Mattos' &&
+                                  item.author !== 'Perú en 360°'
+                                    ? item.author
+                                    : undefined,
                                 is360: true,
                                 latitude: item.latitude,
                                 longitude: item.longitude,
