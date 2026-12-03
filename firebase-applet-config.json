@@ -1,12 +1,12 @@
 {
-  "projectId": "gen-lang-client-0870320701",
-  "appId": "1:561811998390:web:f2abff31ccff5bcf7f0817",
-  "apiKey": "AIzaSyBaoji3AEvZX-Bfdf6TciXi6gtUd1K2PpQ",
-  "authDomain": "gen-lang-client-0870320701.firebaseapp.com",
+  "projectId": "peru-en-360",
+  "appId": "1:961166069844:web:861c1c8129cc6143b49dc1",
+  "apiKey": "AIzaSyC1w_whzseKCsn5LEKEaKWFDYQgtlnQinQ",
+  "authDomain": "peru-en-360.firebaseapp.com",
   "firestoreDatabaseId": "ai-studio-motupe360-c3e11964-a35e-40da-8244-78bb79391811",
-  "storageBucket": "gen-lang-client-0870320701.firebasestorage.app",
-  "messagingSenderId": "561811998390",
+  "storageBucket": "peru-en-360.firebasestorage.app",
+  "messagingSenderId": "961166069844",
   "measurementId": "",
-  "oAuthClientId": "561811998390-30tc4emri0ku9v8aqt2l149l8m0nt6kg.apps.googleusercontent.com",
+  "oAuthClientId": "961166069844-v885lc2ectt1npt39r7c0armjsab7np5.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
