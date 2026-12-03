@@ -36,7 +36,13 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_CITY_ID, getCityById, PERU_CITIES } from '../data/cities';
-import { getPlaceText, PlaceCategory, places } from '../data/places';
+import {
+  extractGoogleMapsEmbedSrc,
+  getCoordinates,
+  getPlaceText,
+  PlaceCategory,
+  places,
+} from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
 import {
@@ -171,7 +177,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [placeDistance, setPlaceDistance] = useState('A 5 min de la Plaza de Armas');
   const [placeLatitude, setPlaceLatitude] = useState('-6.1530');
   const [placeLongitude, setPlaceLongitude] = useState('-79.7140');
-  const [placeAuthor, setPlaceAuthor] = useState('Junior Mattos');
+  const [placeSourceType, setPlaceSourceType] = useState<'local' | 'google_maps'>('local');
+  const [placeGoogleMapsEmbed, setPlaceGoogleMapsEmbed] = useState('');
+  const [placeAuthor, setPlaceAuthor] = useState('');
+  const [placeAuthorUrl, setPlaceAuthorUrl] = useState('');
   const [placeStatus, setPlaceStatus] = useState<'active' | 'paused'>('active');
   const [placePanoramaDataUrl, setPlacePanoramaDataUrl] = useState('');
   const [placeThumbnailDataUrl, setPlaceThumbnailDataUrl] = useState('');
@@ -733,7 +742,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceDistance('A 5 min de la Plaza de Armas');
     setPlaceLatitude(city.center.latitude.toFixed(4));
     setPlaceLongitude(city.center.longitude.toFixed(4));
-    setPlaceAuthor('Junior Mattos');
+    setPlaceSourceType('local');
+    setPlaceGoogleMapsEmbed('');
+    setPlaceAuthor('');
+    setPlaceAuthorUrl('');
     setPlaceStatus('active');
     setPlacePanoramaDataUrl('');
     setPlaceThumbnailDataUrl('');
@@ -754,7 +766,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceDistance(item.distance);
     setPlaceLatitude(String(item.latitude));
     setPlaceLongitude(String(item.longitude));
-    setPlaceAuthor(item.author || 'Junior Mattos');
+    setPlaceSourceType(item.sourceType === 'google_maps' ? 'google_maps' : 'local');
+    setPlaceGoogleMapsEmbed(item.googleMapsEmbedUrl || '');
+    setPlaceAuthor(item.author === 'Junior Mattos' ? '' : item.author || '');
+    setPlaceAuthorUrl(item.authorUrl || '');
     setPlaceStatus(item.status);
     setPlacePanoramaDataUrl(item.panoramaDataUrl);
     setPlaceThumbnailDataUrl(item.thumbnailDataUrl);
@@ -815,10 +830,35 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       setPlaceFormError('La descripción detallada debe tener al menos 10 caracteres.');
       return;
     }
-    if (!placePanoramaDataUrl || !placeThumbnailDataUrl) {
+    const parsedEmbedSrc =
+      placeSourceType === 'google_maps'
+        ? extractGoogleMapsEmbedSrc(placeGoogleMapsEmbed)
+        : null;
+
+    if (placeSourceType === 'google_maps') {
+      if (!parsedEmbedSrc || parsedEmbedSrc.length > 700) {
+        setPlaceFormError(
+          'Pega un código iframe o enlace válido de Google Maps Embed (https://www.google.com/maps/embed?...).'
+        );
+        return;
+      }
+      if (placeAuthor.trim().length < 2) {
+        setPlaceFormError(
+          'Ingresa el nombre del creador de la foto 360° en Google Maps para darle sus créditos.'
+        );
+        return;
+      }
+    } else if (!placePanoramaDataUrl || !placeThumbnailDataUrl) {
       setPlaceFormError('Sube una fotografía panorámica 360°.');
       return;
     }
+
+    const cleanAuthorUrl = placeAuthorUrl.trim().slice(0, 300);
+    if (cleanAuthorUrl && !/^https:\/\/.+/i.test(cleanAuthorUrl)) {
+      setPlaceFormError('El enlace del perfil del creador debe iniciar con https://');
+      return;
+    }
+
     if (
       Number.isNaN(lat) ||
       lat < -90 ||
@@ -835,6 +875,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceFormError(null);
 
     const placeCity = getCityById(placeCityId);
+    const resolvedThumb = placeThumbnailDataUrl || placeCity.heroImage;
+    const resolvedPano =
+      placeSourceType === 'google_maps'
+        ? placePanoramaDataUrl || resolvedThumb
+        : placePanoramaDataUrl;
+
     const payload = {
       cityId: placeCity.id,
       name: cleanName.slice(0, 100),
@@ -850,9 +896,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       distance: (placeDistance.trim() || `${placeCity.name}, ${placeCity.department}`).slice(0, 100),
       latitude: lat,
       longitude: lng,
-      panoramaDataUrl: placePanoramaDataUrl,
-      thumbnailDataUrl: placeThumbnailDataUrl,
-      author: (placeAuthor.trim() || 'Junior Mattos').slice(0, 100),
+      panoramaDataUrl: resolvedPano,
+      thumbnailDataUrl: resolvedThumb,
+      sourceType: placeSourceType,
+      googleMapsEmbedUrl: parsedEmbedSrc || '',
+      author: (placeAuthor.trim() || 'Perú en 360°').slice(0, 100),
+      authorUrl: cleanAuthorUrl,
       status: placeStatus,
       updatedAt: serverTimestamp(),
     };
@@ -1855,8 +1904,20 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       maxLength={100}
                       value={placeAuthor}
                       onChange={(e) => setPlaceAuthor(e.target.value)}
-                      placeholder="Autor de la foto 360°"
+                      placeholder={
+                        placeSourceType === 'google_maps'
+                          ? 'Crédito / Autor en Google Maps (obligatorio)'
+                          : 'Autor / Crédito de la foto 360° (opcional)'
+                      }
                       className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
+                    />
+                    <input
+                      type="url"
+                      maxLength={300}
+                      value={placeAuthorUrl}
+                      onChange={(e) => setPlaceAuthorUrl(e.target.value)}
+                      placeholder="Link al perfil del creador (https://..., opcional)"
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none sm:col-span-2"
                     />
                     <input
                       type="text"
@@ -1890,6 +1951,60 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       placeholder="Distancia desde la Plaza"
                       className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d]"
                     />
+                  </div>
+
+                  {/* Source type toggle: Local 360 photo vs Google Maps 360 embed */}
+                  <div className="rounded-xl border border-[#e2ddd5] bg-[#faf9f8] p-3">
+                    <p className="mb-2 text-[11px] font-bold tracking-wide text-[#57534E] uppercase">
+                      Origen de la vista 360°
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPlaceSourceType('local')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          placeSourceType === 'local'
+                            ? 'bg-[#1C1917] text-white'
+                            : 'border border-[#e2ddd5] bg-white text-[#57534E] hover:border-[#FDBA74]'
+                        }`}
+                      >
+                        Foto 360° propia
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPlaceSourceType('google_maps')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          placeSourceType === 'google_maps'
+                            ? 'bg-[#EA580C] text-white'
+                            : 'border border-[#e2ddd5] bg-white text-[#57534E] hover:border-[#FDBA74]'
+                        }`}
+                      >
+                        Google Maps 360° (con crédito)
+                      </button>
+                    </div>
+
+                    {placeSourceType === 'google_maps' && (
+                      <div className="mt-2.5 space-y-2">
+                        <textarea
+                          rows={2}
+                          value={placeGoogleMapsEmbed}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPlaceGoogleMapsEmbed(val);
+                            const coords = getCoordinates(val);
+                            if (coords) {
+                              setPlaceLatitude(coords.latitude.toFixed(6));
+                              setPlaceLongitude(coords.longitude.toFixed(6));
+                            }
+                          }}
+                          placeholder='Pega aquí el <iframe src="https://www.google.com/maps/embed?pb=..."> o la URL embed de Street View en Google Maps...'
+                          className="w-full rounded-lg border border-[#e2ddd5] bg-white p-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
+                        />
+                        <p className="text-[11px] text-[#57534E]">
+                          En Google Maps abre la foto 360°, toca <strong>Compartir o incorporar mapa → Incorporar un mapa</strong> y pega el código aquí.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -1946,9 +2061,13 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       >
                         <ImagePlus size={14} className="text-[#F97316]" />
                         <span>
-                          {placePanoramaDataUrl
-                            ? 'Cambiar foto 360°'
-                            : 'Subir foto panorámica 360°'}
+                          {placeSourceType === 'google_maps'
+                            ? placeThumbnailDataUrl
+                              ? 'Cambiar portada (opcional)'
+                              : 'Subir portada (opcional)'
+                            : placePanoramaDataUrl
+                              ? 'Cambiar foto 360°'
+                              : 'Subir foto panorámica 360°'}
                         </span>
                       </button>
                       {placeThumbnailDataUrl && (

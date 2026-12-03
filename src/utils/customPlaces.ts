@@ -23,6 +23,9 @@ export function mapCustomPlaceDoc(docSnap: {
   const createdAt = data.createdAt as { toMillis?: () => number } | undefined;
 
   const rawCityId = typeof data.cityId === 'string' && data.cityId.trim() ? data.cityId.trim() : 'motupe';
+  const sourceType: 'local' | 'google_maps' =
+    data.sourceType === 'google_maps' ? 'google_maps' : 'local';
+  const rawAuthor = typeof data.author === 'string' ? data.author.trim() : '';
 
   return {
     id: docSnap.id,
@@ -42,7 +45,11 @@ export function mapCustomPlaceDoc(docSnap: {
     longitude: typeof data.longitude === 'number' ? data.longitude : -79.714,
     panoramaDataUrl: String(data.panoramaDataUrl ?? ''),
     thumbnailDataUrl: String(data.thumbnailDataUrl ?? ''),
-    author: String(data.author ?? 'Junior Mattos'),
+    sourceType,
+    googleMapsEmbedUrl:
+      typeof data.googleMapsEmbedUrl === 'string' ? data.googleMapsEmbedUrl : undefined,
+    author: rawAuthor,
+    authorUrl: typeof data.authorUrl === 'string' ? data.authorUrl : undefined,
     status: data.status === 'paused' ? 'paused' : 'active',
     createdAtMs: createdAt?.toMillis ? createdAt.toMillis() : 0,
   };
@@ -51,7 +58,10 @@ export function mapCustomPlaceDoc(docSnap: {
 export function customPlaceToPlace(rec: CustomPlaceRecord): Place {
   const lat = rec.latitude.toFixed(6);
   const lng = rec.longitude.toFixed(6);
-  const link = `https://www.google.com/maps?q=${lat},${lng}&ll=!1d${lat}!2d${lng}`;
+  const link =
+    rec.sourceType === 'google_maps' && rec.googleMapsEmbedUrl
+      ? rec.googleMapsEmbedUrl
+      : `https://www.google.com/maps?q=${lat},${lng}&ll=!1d${lat}!2d${lng}`;
 
   return {
     id: rec.id,
@@ -68,7 +78,10 @@ export function customPlaceToPlace(rec: CustomPlaceRecord): Place {
     panoramaImage: rec.panoramaDataUrl,
     originalPanoramaImage: rec.panoramaDataUrl,
     previewImage: rec.thumbnailDataUrl || rec.panoramaDataUrl,
-    author: rec.author || 'Junior Mattos',
+    sourceType: rec.sourceType || 'local',
+    googleMapsEmbedUrl: rec.googleMapsEmbedUrl,
+    author: rec.author && rec.author !== 'Junior Mattos' ? rec.author : undefined,
+    authorUrl: rec.authorUrl,
     practicalInfo: {
       bestTime: { es: rec.bestTime || 'Todo el día', en: rec.bestTime || 'All day' },
       duration: { es: rec.duration || '20–40 min', en: rec.duration || '20–40 min' },

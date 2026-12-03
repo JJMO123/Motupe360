@@ -35,7 +35,7 @@ import { PlaceRatingCard } from '../components/PlaceRatingCard';
 import { QRCodeModal } from '../components/QRCodeModal';
 import { useAuth } from '../context/AuthContext';
 import { getCityById } from '../data/cities';
-import { getCoordinates, getPlaceText } from '../data/places';
+import { extractGoogleMapsEmbedSrc, getCoordinates, getPlaceText } from '../data/places';
 import { db } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
 import { trackVisit } from '../utils/analytics';
@@ -135,6 +135,18 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     [cityPlaces, placeId]
   );
   const coordinates = useMemo(() => getCoordinates(place?.link), [place]);
+  const googleMapsEmbedSrc = useMemo(
+    () =>
+      place?.sourceType === 'google_maps'
+        ? extractGoogleMapsEmbedSrc(place.googleMapsEmbedUrl || place.link)
+        : null,
+    [place]
+  );
+  const externalAuthor = useMemo(() => {
+    const raw = place?.author?.trim();
+    if (!raw || raw === 'Junior Mattos' || raw === 'Perú en 360°') return null;
+    return raw;
+  }, [place?.author]);
 
   const prevPlace = useMemo(
     () =>
@@ -536,18 +548,29 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             : 'relative h-[56dvh] min-h-[300px] w-full bg-[#1C1917] touch-none overscroll-contain'
         }
       >
-        <PanoramaViewer
-          imageUrl={place.panoramaImage}
-          previewUrl={place.previewImage}
-          thumbnailUrl={place.thumbnail}
-          alt={localized.name}
-          isFullscreen={isFullscreen}
-          hotspots={place.hotspots}
-          lang={lang}
-          externalAutoRotate={isTourActive}
-          lowDataMode={lowDataMode}
-          onToggleLowDataMode={handleToggleLowDataMode}
-        />
+        {googleMapsEmbedSrc ? (
+          <iframe
+            src={googleMapsEmbedSrc}
+            title={localized.name}
+            className="h-full w-full border-0"
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        ) : (
+          <PanoramaViewer
+            imageUrl={place.panoramaImage}
+            previewUrl={place.previewImage}
+            thumbnailUrl={place.thumbnail}
+            alt={localized.name}
+            isFullscreen={isFullscreen}
+            hotspots={place.hotspots}
+            lang={lang}
+            externalAutoRotate={isTourActive}
+            lowDataMode={lowDataMode}
+            onToggleLowDataMode={handleToggleLowDataMode}
+          />
+        )}
 
         {/* Floating Glassmorphic Top Overlay Header */}
         <div className="pointer-events-none absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2">
@@ -569,16 +592,37 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-[#EA580C] to-[#FDBA74] p-[1.5px] shadow-xs">
                 <img
                   src="/assets/logo_junior_mattos.png"
-                  alt={place.author || 'JUNIOR MATTOS'}
+                  alt={externalAuthor || 'Junior Mattos'}
                   className="h-full w-full rounded-full bg-white object-contain p-0.5"
                 />
               </div>
               <div className="min-w-0">
                 <div className="text-[9px] font-bold tracking-[0.14em] text-[#FDBA74] uppercase leading-none">
-                  {lang === 'en' ? '360° Capture' : 'Captura 360°'}
+                  {externalAuthor
+                    ? googleMapsEmbedSrc
+                      ? lang === 'en'
+                        ? '360° Credit · Google Maps'
+                        : 'Crédito 360° · Google Maps'
+                      : lang === 'en'
+                        ? '360° Credit'
+                        : 'Crédito 360°'
+                    : lang === 'en'
+                      ? 'App created by'
+                      : 'App creada por'}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 text-xs font-extrabold tracking-wide text-white leading-tight">
-                  <span className="truncate">{place.author || 'Junior Mattos'}</span>
+                  {externalAuthor && place.authorUrl ? (
+                    <a
+                      href={place.authorUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="truncate underline-offset-2 hover:underline"
+                    >
+                      {externalAuthor}
+                    </a>
+                  ) : (
+                    <span className="truncate">{externalAuthor || 'Junior Mattos'}</span>
+                  )}
                   <BadgeCheck size={13} className="shrink-0 text-[#F97316]" />
                 </div>
               </div>
@@ -799,6 +843,28 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#57534E] sm:text-sm">
                 {localized.descriptionLong}
               </p>
+              {externalAuthor && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#FDBA74]/40 pt-2 text-[11px] font-medium text-[#57534E]">
+                  <span className="font-semibold text-[#1C1917]">
+                    {lang === 'en' ? '360° Photo Credit:' : 'Crédito foto 360°:'} {externalAuthor}
+                  </span>
+                  {googleMapsEmbedSrc && (
+                    <span className="rounded-full border border-[#FDBA74] bg-white px-2 py-0.5 text-[10px] font-bold text-[#EA580C]">
+                      Google Maps
+                    </span>
+                  )}
+                  {place.authorUrl && (
+                    <a
+                      href={place.authorUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#EA580C] hover:underline"
+                    >
+                      {lang === 'en' ? 'Creator profile' : 'Ver perfil del creador'}
+                    </a>
+                  )}
+                </div>
+              )}
               {nearby360Places.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#FDBA74]/40 pt-2 text-[11px]">
                   <span className="font-semibold text-[#57534E]">{t.nearbyPlacesLabel}</span>

@@ -34,10 +34,33 @@ export type Place = {
   panoramaImage: string;
   originalPanoramaImage: string;
   previewImage: string;
+  sourceType?: 'local' | 'google_maps';
+  googleMapsEmbedUrl?: string;
   author?: string;
+  authorUrl?: string;
   practicalInfo: PracticalInfo;
   hotspots: PlaceHotspot[];
 };
+
+export function extractGoogleMapsEmbedSrc(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  const iframeMatch = trimmed.match(/src=["']([^"']+)["']/i);
+  const candidate = (iframeMatch?.[1] ?? trimmed).trim();
+  try {
+    const parsed = new URL(candidate);
+    if (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 'www.google.com' || parsed.hostname === 'google.com') &&
+      parsed.pathname.startsWith('/maps/embed')
+    ) {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 export type SuggestedRoute = {
   id: string;

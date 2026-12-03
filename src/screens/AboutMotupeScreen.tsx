@@ -3,6 +3,7 @@ import {
   Calendar,
   CalendarDays,
   CheckCircle2,
+  Coffee,
   Compass,
   Download,
   Mail,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useEffect, useMemo, useState } from 'react';
+import { SupportCreatorModal } from '../components/SupportCreatorModal';
 import { useAuth } from '../context/AuthContext';
 import { getCityById } from '../data/cities';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
@@ -87,6 +89,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   const [suggestSubmitting, setSuggestSubmitting] = useState(false);
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [suggestSuccess, setSuggestSuccess] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
 
   const handleSubmitSuggestion = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,6 +223,11 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/85 via-[#1C1917]/30 to-transparent md:bg-gradient-to-tr md:from-[#1C1917]/55 md:via-transparent md:to-transparent" />
+              {activeCity.heroCredit && (
+                <span className="absolute top-3 left-3 rounded-md bg-[#1C1917]/60 px-2 py-0.5 text-[10px] font-medium text-white/85 backdrop-blur-xs">
+                  {activeCity.heroCredit}
+                </span>
+              )}
               <div className="absolute right-4 bottom-4 left-4 text-white md:hidden">
                 <p className="text-[11px] font-semibold tracking-wider text-[#FDBA74] uppercase">
                   {lang === 'en' ? 'Cultural Travel Guide' : 'Guía Turística Cultural'}
@@ -488,8 +496,16 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                   {t.aboutCreditsText}
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowSupportModal(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-1 text-[11px] font-bold text-[#EA580C] transition-colors hover:bg-[#FFEDD5] cursor-pointer"
+                  >
+                    <Coffee size={12} className="text-[#EA580C]" />
+                    <span>{t.coffeeBtn}</span>
+                  </button>
                   <a
-                    href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent('Contacto Motupe360°')}`}
+                    href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent('Contacto Perú en 360°')}`}
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-1 text-[11px] font-semibold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#EA580C]"
                   >
                     <Mail size={12} className="text-[#F97316]" />
@@ -502,9 +518,9 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                       setSuggestSuccess(false);
                       setShowSuggestModal(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-1 text-[11px] font-semibold text-[#EA580C] transition-colors hover:bg-[#FFEDD5] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-1 text-[11px] font-semibold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#EA580C] cursor-pointer"
                   >
-                    <MapPin size={12} className="text-[#EA580C]" />
+                    <MapPin size={12} className="text-[#F97316]" />
                     <span>{t.suggestSpotBtn}</span>
                   </button>
                 </div>
@@ -669,6 +685,12 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
           </div>
         </div>
       )}
+
+      <SupportCreatorModal
+        isOpen={showSupportModal}
+        onClose={() => setShowSupportModal(false)}
+        lang={lang}
+      />
     </div>
   );
 };

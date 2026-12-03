@@ -118,6 +118,20 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: /\/assets\/cities\/.*\.jpg$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'peru360-cities-cache',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
             urlPattern: /\/assets\/aistudio\/.*\.mp4$/i,
             handler: 'CacheFirst',
             options: {

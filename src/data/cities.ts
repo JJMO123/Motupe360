@@ -29,6 +29,7 @@ export type CityGuideConfig = {
   radiusKm: number;
   defaultZoom: number;
   heroImage: string;
+  heroCredit?: string;
   tagline: { es: string; en: string };
   heroSubtitle: { es: string; en: string };
   intro: { es: string; en: string };
@@ -179,7 +180,8 @@ export const PERU_CITIES: CityGuideConfig[] = [
     center: { latitude: -6.5096, longitude: -79.8586 },
     radiusKm: 14,
     defaultZoom: 13,
-    heroImage: '/assets/thumbnails/vista_area_apurlec.png',
+    heroImage: '/assets/cities/tucume.jpg',
+    heroCredit: 'Wikimedia Commons',
     tagline: {
       es: 'Valle de las Pirámides',
       en: 'Valley of the Pyramids',
@@ -294,7 +296,8 @@ export const PERU_CITIES: CityGuideConfig[] = [
     center: { latitude: -6.7011, longitude: -79.9061 },
     radiusKm: 12,
     defaultZoom: 13,
-    heroImage: '/assets/thumbnails/plaza_principal.png',
+    heroImage: '/assets/cities/lambayeque.jpg',
+    heroCredit: 'Wikimedia Commons',
     tagline: {
       es: 'Ciudad Evocadora y Cuna de Sipán',
       en: 'Evocative City & Home of Sipán',
@@ -395,7 +398,8 @@ export const PERU_CITIES: CityGuideConfig[] = [
     center: { latitude: -6.6389, longitude: -79.7908 },
     radiusKm: 15,
     defaultZoom: 13,
-    heroImage: '/assets/thumbnails/arbol_milenario.png',
+    heroImage: '/assets/cities/ferrenafe.jpg',
+    heroCredit: 'Wikimedia Commons',
     tagline: {
       es: 'Tierra de la Doble Fe y Bosque de Pómac',
       en: 'Land of Double Faith & Pómac Forest',
@@ -496,7 +500,8 @@ export const PERU_CITIES: CityGuideConfig[] = [
     center: { latitude: -6.7714, longitude: -79.8409 },
     radiusKm: 15,
     defaultZoom: 13,
-    heroImage: '/assets/thumbnails/iglesia_san_julian.png',
+    heroImage: '/assets/cities/chiclayo.jpg',
+    heroCredit: 'Wikimedia Commons',
     tagline: {
       es: 'Capital de la Amistad y Gastronomía',
       en: 'Capital of Friendship & Gastronomy',
@@ -583,7 +588,8 @@ export const PERU_CITIES: CityGuideConfig[] = [
     center: { latitude: -8.1116, longitude: -79.0288 },
     radiusKm: 18,
     defaultZoom: 13,
-    heroImage: '/assets/thumbnails/ruinas_apurlec.png',
+    heroImage: '/assets/cities/trujillo.jpg',
+    heroCredit: 'Wikimedia Commons',
     tagline: {
       es: 'Ciudad de la Eterna Primavera',
       en: 'City of Eternal Spring',
@@ -670,7 +676,8 @@ export const PERU_CITIES: CityGuideConfig[] = [
     center: { latitude: -13.5168, longitude: -71.9785 },
     radiusKm: 22,
     defaultZoom: 13,
-    heroImage: '/assets/thumbnails/cerro_la_vieja.png',
+    heroImage: '/assets/cities/cusco.jpg',
+    heroCredit: 'Wikimedia Commons',
     tagline: {
       es: 'Capital Histórica del Perú',
       en: 'Historic Capital of Peru',

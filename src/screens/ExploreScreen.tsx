@@ -347,14 +347,34 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
         {/* Place Cards Grid or Expansion City Preview Spots */}
         {cityPlaces.length === 0 ? (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#FDBA74] bg-white p-5 shadow-[0_8px_24px_rgba(28,25,23,0.06)] sm:p-6">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="overflow-hidden rounded-2xl border border-[#FDBA74] bg-white shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+              <div className="relative h-44 w-full sm:h-52">
+                <img
+                  src={activeCity.heroImage}
+                  alt={`${activeCity.name}, ${activeCity.department}`}
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/80 via-[#1C1917]/25 to-transparent" />
+                <div className="absolute right-4 bottom-3 left-4 flex items-end justify-between gap-2 text-white">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#1C1917]/60 px-2.5 py-0.5 text-[11px] font-bold text-[#FDBA74] backdrop-blur-md">
+                      <Compass size={12} />
+                      {activeCity.name} · {activeCity.department}
+                    </span>
+                    <p className="font-display mt-1 text-base font-bold sm:text-lg">
+                      {activeCity.tagline[lang]}
+                    </p>
+                  </div>
+                  {activeCity.heroCredit && (
+                    <span className="rounded-md bg-[#1C1917]/55 px-2 py-0.5 text-[10px] font-medium text-white/85 backdrop-blur-xs">
+                      {activeCity.heroCredit}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
                 <div className="max-w-xl">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-bold text-[#EA580C]">
-                    <Compass size={12} />
-                    {activeCity.name} · {activeCity.department}
-                  </span>
-                  <h2 className="font-display mt-2 text-lg font-bold text-[#1C1917] sm:text-xl">
+                  <h2 className="font-display text-lg font-bold text-[#1C1917] sm:text-xl">
                     {t.cityEmptyExploreTitle}
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-[#57534E] sm:text-sm">

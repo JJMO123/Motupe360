@@ -68,7 +68,10 @@ export type CachedCustomPlace = {
   longitude: number;
   panoramaDataUrl: string;
   thumbnailDataUrl: string;
+  sourceType?: 'local' | 'google_maps';
+  googleMapsEmbedUrl?: string;
   author: string;
+  authorUrl?: string;
   status: 'active' | 'paused';
 };
 

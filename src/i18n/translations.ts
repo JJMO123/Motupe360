@@ -178,9 +178,9 @@ export const uiText = {
     aboutFoodTitle: 'Gastronomía y productos del valle',
     aboutFoodText:
       'Prueba el cabrito a la norteña, el arroz con pato, el ceviche lambayecano y los dulces artesanales, además de las frutas frescas del valle como mango, limón y ciruela.',
-    aboutCreditsTitle: 'Fotografía 360° y proyecto',
+    aboutCreditsTitle: 'Creador de la app',
     aboutCreditsText:
-      'Recorridos panorámicos capturados por Junior Mattos para difundir la cultura, historia y turismo del Perú.',
+      'Aplicación web diseñada y desarrollada por Junior Mattos para descubrir ciudades, historia y turismo del Perú en 360°.',
     aboutAppQR: 'Código QR de la app',
     aboutExploreCTA: 'Explorar destinos 360°',
     offlineBanner: 'Sin conexión — usando datos guardados',
@@ -525,6 +525,16 @@ export const uiText = {
     communityLocationModalCoords: 'Coordenadas',
     communityLocationTapHint: 'Ver ubicación en mapa',
     adminCityLabel: 'Ciudad / Destino',
+    coffeeBtn: 'Dona al creador para su café',
+    coffeeTitle: 'Dona al creador para su café',
+    coffeeSubtitle:
+      'Perú en 360° es una app independiente creada por Junior Mattos. Si te ayudó a recorrer o conocer nuevos destinos, puedes apoyar su mantenimiento invitándole un café.',
+    coffeeAmountsHint: 'Un café desde S/ 5 · Yape / Plin / PayPal',
+    coffeeSupportNote:
+      'Escríbele directo para solicitar el QR de Yape, Plin o enlace de apoyo y seguir sumando más ciudades del Perú.',
+    coffeeActionEmail: 'Solicitar Yape / Plin por correo',
+    coffeeCopyEmail: 'Copiar correo: jjunior.mattos23@gmail.com',
+    coffeeCopied: '¡Correo copiado!',
   },
   en: {
     welcomeTitle: 'Explore Peru in 360°!',
@@ -681,9 +691,9 @@ export const uiText = {
     aboutFoodTitle: 'Local Cuisine & Valley Produce',
     aboutFoodText:
       'Try northern cabrito, arroz con pato, Lambayeque ceviche, traditional sweets, and fresh valley fruits including mango, lime, and plum.',
-    aboutCreditsTitle: '360° Photography & Project',
+    aboutCreditsTitle: 'App Creator',
     aboutCreditsText:
-      '360° panoramic captures by Junior Mattos to share Peru’s culture, history, and tourism.',
+      'Web app designed and developed by Junior Mattos to discover cities, history, and tourism across Peru in 360°.',
     aboutAppQR: 'App QR Code',
     aboutExploreCTA: 'Explore 360° places',
     offlineBanner: 'Offline — using cached data',
@@ -1028,5 +1038,15 @@ export const uiText = {
     communityLocationModalCoords: 'Coordinates',
     communityLocationTapHint: 'View location on map',
     adminCityLabel: 'City / Destination',
+    coffeeBtn: 'Buy the creator a coffee',
+    coffeeTitle: 'Buy the creator a coffee',
+    coffeeSubtitle:
+      'Peru in 360° is an independent app created by Junior Mattos. If you enjoyed exploring destinations across Peru, you can support hosting and new cities by buying a coffee.',
+    coffeeAmountsHint: 'Buy a coffee · Yape / Plin / PayPal',
+    coffeeSupportNote:
+      'Send a quick message to request the Yape, Plin QR code, or support link to keep expanding destinations.',
+    coffeeActionEmail: 'Request Yape / Plin via email',
+    coffeeCopyEmail: 'Copy email: jjunior.mattos23@gmail.com',
+    coffeeCopied: 'Email copied!',
   },
 } as const;

@@ -638,10 +638,22 @@
           "minLength": 10,
           "maxLength": 180000
         },
+        "sourceType": {
+          "type": "string",
+          "enum": ["local", "google_maps"]
+        },
+        "googleMapsEmbedUrl": {
+          "type": "string",
+          "maxLength": 700
+        },
         "author": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100
+        },
+        "authorUrl": {
+          "type": "string",
+          "maxLength": 300
         },
         "status": {
           "type": "string",

@@ -1,4 +1,5 @@
 import {
+  Coffee,
   Compass,
   Mail,
   Type,
@@ -7,6 +8,7 @@ import {
 } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
+import { SupportCreatorModal } from '../components/SupportCreatorModal';
 import { Language, uiText } from '../i18n/translations';
 
 const LOGO_VIDEO_SRC = '/assets/aistudio/log_animado_2_560acad4.mp4';
@@ -29,6 +31,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const t = uiText[lang];
   const [videoMuted, setVideoMuted] = useState(true);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
 
@@ -153,15 +156,15 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               />
               <div className="min-w-0 text-left">
                 <p className="text-[11px] font-bold tracking-wider text-[#EA580C] uppercase">
-                  {lang === 'en' ? 'Created by' : 'Creada por'}
+                  {lang === 'en' ? 'App created by' : 'App creada por'}
                 </p>
                 <p className="font-display truncate text-sm font-bold text-[#1C1917]">
                   Junior Mattos
                 </p>
                 <p className="truncate text-xs text-[#57534E]">
                   {lang === 'en'
-                    ? 'Development & 360° photography'
-                    : 'Desarrollo, diseño y fotografía 360°'}
+                    ? 'App design & development'
+                    : 'Diseño y desarrollo de la app'}
                 </p>
               </div>
             </div>
@@ -199,6 +202,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           {lang === 'en' ? 'Cultural & 360° Guide' : 'Guía Cultural e Inmersiva 360°'}
         </span>
         <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowSupportModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-1 font-semibold text-[#EA580C] transition-colors hover:bg-[#FFEDD5] cursor-pointer"
+          >
+            <Coffee size={13} />
+            <span>{t.coffeeBtn}</span>
+          </button>
           <a
             href="mailto:jjunior.mattos23@gmail.com?subject=Peru%20en%20360%20-%20Contacto"
             className="inline-flex items-center gap-1 font-semibold text-[#57534E] transition-colors hover:text-[#EA580C]"
@@ -214,6 +225,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </span>
         </div>
       </footer>
+
+      <SupportCreatorModal
+        isOpen={showSupportModal}
+        onClose={() => setShowSupportModal(false)}
+        lang={lang}
+      />
     </main>
   );
 };

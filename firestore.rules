@@ -493,7 +493,10 @@ service cloud.firestore {
           'longitude',
           'panoramaDataUrl',
           'thumbnailDataUrl',
+          'sourceType',
+          'googleMapsEmbedUrl',
           'author',
+          'authorUrl',
           'status',
           'createdAt',
           'updatedAt'
@@ -538,9 +541,12 @@ service cloud.firestore {
         && data.thumbnailDataUrl is string
         && data.thumbnailDataUrl.size() >= 10
         && data.thumbnailDataUrl.size() <= 180000
+        && (!('sourceType' in data) || data.sourceType in ['local', 'google_maps'])
+        && (!('googleMapsEmbedUrl' in data) || (data.googleMapsEmbedUrl is string && data.googleMapsEmbedUrl.size() <= 700 && (data.googleMapsEmbedUrl == '' || data.googleMapsEmbedUrl.matches('^https://(www\\.)?google\\.com/maps/embed\\?.*$'))))
         && data.author is string
         && data.author.size() >= 1
         && data.author.size() <= 100
+        && (!('authorUrl' in data) || (data.authorUrl is string && data.authorUrl.size() <= 300 && (data.authorUrl == '' || data.authorUrl.matches('^https://.*$'))))
         && data.status in ['active', 'paused']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -876,7 +882,10 @@ service cloud.firestore {
           'longitude',
           'panoramaDataUrl',
           'thumbnailDataUrl',
+          'sourceType',
+          'googleMapsEmbedUrl',
           'author',
+          'authorUrl',
           'status',
           'updatedAt'
         ]);
