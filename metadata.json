@@ -1,4 +1,7 @@
 {
   "name": "Motupe360",
-  "description": "Descubre la maravilla de Motupe en 360° — Galería interactiva de recorridos panorámicos 360° por los lugares turísticos e históricos de Motupe, Lambayeque."
+  "description": "Descubre la maravilla de Motupe en 360° — Galería interactiva de recorridos panorámicos 360° por los lugares turísticos e históricos de Motupe, Lambayeque.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

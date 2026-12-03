@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|vendor/|pwa-|apple-touch-icon|sw\\.js|workbox-|manifest\\.webmanifest).*)",
+      "source": "/((?!api/|assets/|vendor/|pwa-|apple-touch-icon|sw\\.js|workbox-|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ],

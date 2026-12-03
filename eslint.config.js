@@ -23,5 +23,12 @@ export default [
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   }),
+  ...tseslint.config({
+    files: ['server.ts', 'server/**/*.ts', 'api/**/*.ts'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: globals.node,
+    },
+  }),
   firebaseRulesPlugin.configs['flat/recommended'],
 ];

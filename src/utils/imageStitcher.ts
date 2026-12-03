@@ -91,9 +91,12 @@ export async function compressImageFileToDataUrl(
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await loadImageElement(objectUrl);
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    const scale = srcW > 1600 ? 1600 / srcW : 1;
     const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth || img.width;
-    canvas.height = img.naturalHeight || img.height;
+    canvas.width = Math.max(1, Math.round(srcW * scale));
+    canvas.height = Math.max(1, Math.round(srcH * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Canvas 2D context unavailable.');
@@ -122,16 +125,19 @@ export async function compressPanoramaAndThumbnail(
     const img = await loadImageElement(objectUrl);
     const srcW = img.naturalWidth || img.width;
     const srcH = img.naturalHeight || img.height;
+    const scale = srcW > 2048 ? 2048 / srcW : 1;
+    const workW = Math.max(1, Math.round(srcW * scale));
+    const workH = Math.max(1, Math.round(srcH * scale));
     const canvas = document.createElement('canvas');
-    canvas.width = srcW;
-    canvas.height = srcH;
+    canvas.width = workW;
+    canvas.height = workH;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Canvas 2D context unavailable.');
     }
-    ctx.drawImage(img, 0, 0, srcW, srcH);
+    ctx.drawImage(img, 0, 0, workW, workH);
 
-    // Compress 360° panorama under 600KB for Firestore document headroom
+    // Compress 360° panorama under 520KB for Firestore document headroom
     const pano = encodeCanvasUnderLimit(canvas, 2048);
 
     // Create 480x320 center-cropped thumbnail under 140KB
@@ -145,17 +151,17 @@ export async function compressPanoramaAndThumbnail(
       throw new Error('Canvas 2D context unavailable.');
     }
     const targetAspect = thumbW / thumbH;
-    const srcAspect = srcW / Math.max(1, srcH);
+    const srcAspect = workW / Math.max(1, workH);
     let sx = 0;
     let sy = 0;
-    let sw = srcW;
-    let sh = srcH;
+    let sw = workW;
+    let sh = workH;
     if (srcAspect > targetAspect) {
-      sw = Math.round(srcH * targetAspect);
-      sx = Math.round((srcW - sw) / 2);
+      sw = Math.round(workH * targetAspect);
+      sx = Math.round((workW - sw) / 2);
     } else {
-      sh = Math.round(srcW / targetAspect);
-      sy = Math.round((srcH - sh) / 2);
+      sh = Math.round(workW / targetAspect);
+      sy = Math.round((workH - sh) / 2);
     }
     tCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, thumbW, thumbH);
     const thumbnailDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.78);

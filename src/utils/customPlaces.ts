@@ -77,7 +77,7 @@ export function customPlaceToPlace(rec: CustomPlaceRecord): Place {
     link,
     panoramaImage: rec.panoramaDataUrl,
     originalPanoramaImage: rec.panoramaDataUrl,
-    previewImage: rec.thumbnailDataUrl || rec.panoramaDataUrl,
+    previewImage: rec.panoramaDataUrl,
     sourceType: rec.sourceType || 'local',
     googleMapsEmbedUrl: rec.googleMapsEmbedUrl,
     author: rec.author && rec.author !== 'Junior Mattos' ? rec.author : undefined,

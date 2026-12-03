@@ -138,6 +138,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       vaov: number;
       minPitch: number;
       maxPitch: number;
+      minYaw?: number;
+      maxYaw?: number;
     }> => {
       if (panoramaMode === 'spherical') {
         return { haov: 360, vaov: 180, minPitch: -90, maxPitch: 90 };
@@ -159,7 +161,14 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           return { haov: 360, vaov: computedVaov, minPitch: -halfPitch, maxPitch: halfPitch };
         }
         if (ratio < 1.65) {
-          return { haov: 150, vaov: 95, minPitch: -35, maxPitch: 35 };
+          return {
+            haov: 150,
+            vaov: 95,
+            minPitch: -35,
+            maxPitch: 35,
+            minYaw: -72,
+            maxYaw: 72,
+          };
         }
       } catch {
         // default to standard equirectangular
@@ -209,6 +218,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           vaov: angles.vaov,
           minPitch: angles.minPitch,
           maxPitch: angles.maxPitch,
+          ...(angles.minYaw !== undefined ? { minYaw: angles.minYaw, maxYaw: angles.maxYaw } : {}),
           hotSpots: pannellumHotSpots,
           ...(externalAutoRotate ? { autoRotate: -3 } : {}),
         };
