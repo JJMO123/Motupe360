@@ -21,6 +21,7 @@ export type PracticalInfo = {
 
 export type Place = {
   id: string;
+  cityId?: string;
   name: string;
   nameEn: string;
   category: PlaceCategory;

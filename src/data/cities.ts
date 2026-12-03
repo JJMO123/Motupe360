@@ -1,0 +1,826 @@
+import { Language } from '../i18n/translations';
+
+export type CityEvent = {
+  id: string;
+  month: number; // 1-12
+  day: number;
+  dateLabel: { es: string; en: string };
+  title: { es: string; en: string };
+  detail: { es: string; en: string };
+};
+
+export type CityPreviewSpot = {
+  id: string;
+  name: { es: string; en: string };
+  category: { es: string; en: string };
+  summary: { es: string; en: string };
+  latitude: number;
+  longitude: number;
+};
+
+export type CityGuideConfig = {
+  id: string;
+  name: string;
+  shortName: string;
+  department: string;
+  country: string;
+  regionLabel: string;
+  center: { latitude: number; longitude: number };
+  radiusKm: number;
+  defaultZoom: number;
+  heroImage: string;
+  tagline: { es: string; en: string };
+  heroSubtitle: { es: string; en: string };
+  intro: { es: string; en: string };
+  statPlacesFallback: { es: string; en: string };
+  statRoutes: { es: string; en: string };
+  statDistance: { es: string; en: string };
+  transitTitle: { es: string; en: string };
+  transitText: { es: string; en: string };
+  festivitiesTitle: { es: string; en: string };
+  festivitiesText: { es: string; en: string };
+  climateTitle: { es: string; en: string };
+  climateText: { es: string; en: string };
+  foodTitle: { es: string; en: string };
+  foodText: { es: string; en: string };
+  events: CityEvent[];
+  previewSpots: CityPreviewSpot[];
+};
+
+export type PeruLandmarkPreset = {
+  id: string;
+  name: string;
+  subtitle: string;
+  cityId: string;
+  latitude: number;
+  longitude: number;
+};
+
+export const DEFAULT_CITY_ID = 'motupe';
+export const ACTIVE_CITY_STORAGE_KEY = 'peru360_active_city';
+
+export const PERU_CITIES: CityGuideConfig[] = [
+  {
+    id: 'motupe',
+    name: 'Motupe',
+    shortName: 'Motupe',
+    department: 'Lambayeque',
+    country: 'Perú',
+    regionLabel: 'Lambayeque · Perú',
+    center: { latitude: -6.1546, longitude: -79.7169 },
+    radiusKm: 18,
+    defaultZoom: 12,
+    heroImage: '/assets/thumbnails/plaza_frontis_iglesia.png',
+    tagline: {
+      es: 'Tierra de la Santísima Cruz',
+      en: 'Land of the Holy Cross',
+    },
+    heroSubtitle: {
+      es: 'Tierra de la Santísima Cruz, arqueología Lambayeque y bosques secos',
+      en: 'Land of the Holy Cross, Lambayeque heritage & tropical dry forests',
+    },
+    intro: {
+      es: 'Ubicado al norte del departamento de Lambayeque, Perú, Motupe combina devoción religiosa, complejos arqueológicos monumentales y paisajes rurales llenos de algarrobos y frutales.',
+      en: 'Located in northern Lambayeque, Peru, Motupe brings together deep religious tradition, monumental pre-Hispanic adobe architecture, and sunlit rural valleys.',
+    },
+    statPlacesFallback: { es: '11 vistas 360°', en: '11 360° views' },
+    statRoutes: { es: '3 rutas', en: '3 routes' },
+    statDistance: { es: '~1h 15m Chiclayo', en: '~1h 15m Chiclayo' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'Desde Chiclayo se llega en aproximadamente 1 hora y 15 minutos (79 km) por la carretera Panamericana Norte. Dentro de la ciudad, puedes desplazarte a pie por el centro o tomar mototaxis y colectivos hacia Chalpón, Apurlec, el Árbol Milenario y Cerro Rajado.',
+      en: 'From Chiclayo it takes about 1 hour 15 minutes (79 km) north along the Pan-American Highway. Within town you can walk the center or take local mototaxis and buses to Chalpón, Apurlec, the Millennial Tree, and Cerro Rajado.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'Las celebraciones centrales en honor a la Santísima Cruz de Motupe se realizan en febrero (medio año) y agosto (día central: 5 de agosto), con ferias gastronómicas, bandas típicas y peregrinación al cerro Chalpón.',
+      en: 'Major celebrations honoring the Cross of Motupe take place in February and August (main feast day: August 5), featuring traditional music, local fairs, and pilgrimages up Chalpón Hill.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Clima cálido y soleado casi todo el año (22 °C – 32 °C). Para disfrutar mejor los recorridos al aire libre, lleva agua, gorra o sombrero, bloqueador solar y calzado cómodo.',
+      en: 'Warm and sunny year-round (22 °C – 32 °C / 72 °F – 90 °F). For outdoor visits, bring water, a hat, sunscreen, and comfortable walking shoes.',
+    },
+    foodTitle: {
+      es: 'Gastronomía y productos del valle',
+      en: 'Local Cuisine & Valley Produce',
+    },
+    foodText: {
+      es: 'Prueba el cabrito a la norteña, el arroz con pato, el ceviche lambayecano y los dulces artesanales, además de las frutas frescas del valle como mango, limón y ciruela.',
+      en: 'Try northern cabrito, arroz con pato, Lambayeque ceviche, traditional sweets, and fresh valley fruits including mango, lime, and plum.',
+    },
+    events: [
+      {
+        id: 'feb-cruz',
+        month: 2,
+        day: 5,
+        dateLabel: { es: '2 – 14 de febrero · Central: 5 feb', en: 'Feb 2 – 14 · Main: Feb 5' },
+        title: {
+          es: 'Festividad de Medio Año – Cruz de Motupe',
+          en: 'Mid-Year Feast – Cross of Motupe',
+        },
+        detail: {
+          es: 'Peregrinación al cerro Chalpón, misas, ferias y música tradicional.',
+          en: 'Pilgrimage up Chalpón Hill, masses, local fairs, and traditional bands.',
+        },
+      },
+      {
+        id: 'semana-santa',
+        month: 4,
+        day: 5,
+        dateLabel: { es: 'Marzo / Abril · Semana Santa', en: 'March / April · Holy Week' },
+        title: {
+          es: 'Semana Santa y Vía Crucis en Chalpón',
+          en: 'Holy Week & Chalpón Pilgrimage',
+        },
+        detail: {
+          es: 'Recorridos religiosos desde la Iglesia San Julián hacia los miradores.',
+          en: 'Religious processions from San Julián Church toward surrounding viewpoints.',
+        },
+      },
+      {
+        id: 'aug-cruz',
+        month: 8,
+        day: 5,
+        dateLabel: { es: '2 – 14 de agosto · Central: 5 ago', en: 'Aug 2 – 14 · Main: Aug 5' },
+        title: {
+          es: 'Festividad Central de la Santísima Cruz de Motupe',
+          en: 'Main Feast of the Holy Cross of Motupe',
+        },
+        detail: {
+          es: 'La celebración más importante del año: bajada desde Chalpón, procesiones y feria patronal.',
+          en: 'The biggest annual celebration: descent from Chalpón, processions, and town fair.',
+        },
+      },
+      {
+        id: 'oct-aniv',
+        month: 10,
+        day: 11,
+        dateLabel: { es: 'Septiembre / Octubre', en: 'September / October' },
+        title: {
+          es: 'Aniversario y Feria Cultural del Valle',
+          en: 'Anniversary & Valley Cultural Fair',
+        },
+        detail: {
+          es: 'Actividades cívicas, danza marinera, gastronomía y turismo rural.',
+          en: 'Civic festivities, marinera dance, local food, and valley tourism.',
+        },
+      },
+    ],
+    previewSpots: [],
+  },
+  {
+    id: 'tucume',
+    name: 'Túcume',
+    shortName: 'Túcume',
+    department: 'Lambayeque',
+    country: 'Perú',
+    regionLabel: 'Lambayeque · Perú',
+    center: { latitude: -6.5096, longitude: -79.8586 },
+    radiusKm: 14,
+    defaultZoom: 13,
+    heroImage: '/assets/thumbnails/vista_area_apurlec.png',
+    tagline: {
+      es: 'Valle de las Pirámides',
+      en: 'Valley of the Pyramids',
+    },
+    heroSubtitle: {
+      es: 'Valle de las 26 pirámides mochicas, arte vivo y cultura lambayecana',
+      en: 'Valley of 26 pre-Hispanic pyramids, living crafts, and Lambayeque culture',
+    },
+    intro: {
+      es: 'Conocido mundialmente como el Valle de las Pirámides, Túcume resguarda uno de los complejos monumentales de adobe más extensos de América, además de un ecomuseo comunitario premiado internacionalmente.',
+      en: 'Known as the Valley of the Pyramids, Túcume protects one of the largest adobe ceremonial complexes in the Americas alongside an acclaimed community museum.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Zona arqueológica', en: 'Archaeological zone' },
+    statDistance: { es: '~35 min Chiclayo', en: '~35 min Chiclayo' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'A solo 33 km al norte de Chiclayo (35 min) y a unos 40 minutos al sur de Motupe por la Panamericana Norte. Desde la plaza de Túcume salen mototaxis directos al Museo de Sitio y Huaca Larga en 5 minutos.',
+      en: 'Located 33 km north of Chiclayo (35 min) and about 40 minutes south of Motupe along the Pan-American Highway. Mototaxis reach the Site Museum in 5 minutes.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'Destacan las fiestas en honor a la Virgen Purísima Concepción (febrero y septiembre), con danzas tradicionales como los Diablicos de Túcume y ferias de textilería en algodón nativo.',
+      en: 'Famous for feasts honoring the Immaculate Conception (February & September), featuring traditional Diablicos dances and native cotton weaving fairs.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Clima seco y cálido (21 °C – 31 °C). Se recomienda subir al mirador Cerro Purgatorio por la mañana o al atardecer con sombrero, agua y zapatillas cómodas.',
+      en: 'Dry warm weather (21 °C – 31 °C). Best to climb Cerro Purgatorio overlook in the morning or late afternoon with sun protection and water.',
+    },
+    foodTitle: {
+      es: 'Gastronomía y gastronomía rural',
+      en: 'Local Cuisine & Valley Flavors',
+    },
+    foodText: {
+      es: 'Disfruta del espesado lambayecano de los lunes, cabrito con frejoles, causa ferreñafana, chicha de jora en poto y miel de bosque seco.',
+      en: 'Enjoy traditional Monday espesado soup, slow-cooked cabrito, chicha de jora corn drink, and local dry-forest honey.',
+    },
+    events: [
+      {
+        id: 'tucume-virgen-feb',
+        month: 2,
+        day: 12,
+        dateLabel: { es: 'Febrero · Fiesta Patronal', en: 'February · Patron Feast' },
+        title: {
+          es: 'Virgen Purísima Concepción y Diablicos de Túcume',
+          en: 'Virgin Purísima Concepción & Diablicos Dance',
+        },
+        detail: {
+          es: 'Danzas tradicionales declaradas Patrimonio Cultural, procesiones y feria artesanal.',
+          en: 'Traditional cultural-heritage dances, processions, and craft fairs.',
+        },
+      },
+      {
+        id: 'tucume-museo',
+        month: 8,
+        day: 20,
+        dateLabel: { es: 'Agosto · Aniversario del Museo', en: 'August · Museum Anniversary' },
+        title: {
+          es: 'Festival Cultural Valle de las Pirámides',
+          en: 'Valley of the Pyramids Cultural Festival',
+        },
+        detail: {
+          es: 'Talleres de barro, algodón nativo, gastronomía tradicional y recorridos guiados.',
+          en: 'Adobe workshops, native cotton crafts, regional cuisine, and guided tours.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'tucume-piramides',
+        name: { es: 'Complejo Arqueológico y Huaca Las Balsas', en: 'Túcume Pyramids & Huaca Las Balsas' },
+        category: { es: 'Cultura e Historia', en: 'Culture & Heritage' },
+        summary: {
+          es: '26 pirámides monumentales de adobe edificadas por la cultura Lambayeque e Inca.',
+          en: '26 monumental adobe pyramids built by the Lambayeque and Inca civilizations.',
+        },
+        latitude: -6.5161,
+        longitude: -79.8442,
+      },
+      {
+        id: 'tucume-mirador',
+        name: { es: 'Mirador Cerro Purgatorio', en: 'Cerro Purgatorio Overlook' },
+        category: { es: 'Naturaleza y Mirador', en: 'Nature & Overlook' },
+        summary: {
+          es: 'Vista panorámica de 360° sobre todo el conjunto arqueológico y los bosques de La Raya.',
+          en: 'Full 360° overlook facing the pyramids and surrounding dry forests.',
+        },
+        latitude: -6.5152,
+        longitude: -79.8458,
+      },
+      {
+        id: 'tucume-plaza',
+        name: { es: 'Plaza Principal de Túcume', en: 'Túcume Main Square' },
+        category: { es: 'Centro Urbano', en: 'Town Center' },
+        summary: {
+          es: 'Punto de encuentro frente al templo local con picanterías y talleres artesanales.',
+          en: 'Central square facing the parish church, traditional eateries, and artisan shops.',
+        },
+        latitude: -6.5096,
+        longitude: -79.8586,
+      },
+    ],
+  },
+  {
+    id: 'lambayeque',
+    name: 'Lambayeque',
+    shortName: 'Lambayeque',
+    department: 'Lambayeque',
+    country: 'Perú',
+    regionLabel: 'Lambayeque · Perú',
+    center: { latitude: -6.7011, longitude: -79.9061 },
+    radiusKm: 12,
+    defaultZoom: 13,
+    heroImage: '/assets/thumbnails/plaza_principal.png',
+    tagline: {
+      es: 'Ciudad Evocadora y Cuna de Sipán',
+      en: 'Evocative City & Home of Sipán',
+    },
+    heroSubtitle: {
+      es: 'Museos de talla mundial, casonas coloniales y tradición del dulce King Kong',
+      en: 'World-class museums, colonial mansions, and traditional King Kong sweets',
+    },
+    intro: {
+      es: 'La histórica Ciudad Evocadora alberga el Museo Tumbas Reales de Sipán, el Museo Nacional Brüning y casonas virreinales con balcones emblemáticos como la Casa Montjoy.',
+      en: 'Historic Lambayeque houses the Royal Tombs of Sipán Museum, the Brüning National Museum, and landmark colonial balconies.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Ruta Museos', en: 'Museum Route' },
+    statDistance: { es: '~15 min Chiclayo', en: '~15 min Chiclayo' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'A solo 11 km al norte de Chiclayo por la Panamericana Norte (15 min en combi o taxi). El centro histórico y sus principales museos se recorren fácilmente a pie o en mototaxi.',
+      en: 'Just 11 km north of Chiclayo along the Pan-American Highway (15 min). The historic core and museums are easily walkable.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'La Feria Tradicional del King Kong y el aniversario de proclamación de la Independencia en Lambayeque (27 de diciembre) reúnen historia, música criolla y dulces típicos.',
+      en: 'Known for the Traditional King Kong Pastry Fair and historic Independence celebrations in late December.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Clima templado-cálido todo el año (20 °C – 29 °C). Lleva calzado cómodo para recorrer sus museos y calles históricas.',
+      en: 'Mild to warm weather year-round (20 °C – 29 °C). Bring comfortable walking shoes for museum and historic-district visits.',
+    },
+    foodTitle: { es: 'Gastronomía y dulces típicos', en: 'Cuisine & Traditional Sweets' },
+    foodText: {
+      es: 'Capital nacional del King Kong de manjarblanco y frutas, arroz con pato a la chiclayana, chinguirito y tortitas de choclo.',
+      en: 'Home to Peru’s famous King Kong layered pastry, arroz con pato, dried-fish ceviche, and fresh corn pancakes.',
+    },
+    events: [
+      {
+        id: 'lamb-kingkong',
+        month: 7,
+        day: 25,
+        dateLabel: { es: 'Julio · Fiestas Patrias', en: 'July · National Holidays' },
+        title: {
+          es: 'Feria Tradicional del King Kong',
+          en: 'Traditional King Kong Pastry Fair',
+        },
+        detail: {
+          es: 'Degustación de dulces norteños, música tradicional y presentaciones culturales.',
+          en: 'Northern sweet tastings, live folk music, and cultural showcases.',
+        },
+      },
+      {
+        id: 'lamb-indep',
+        month: 12,
+        day: 27,
+        dateLabel: { es: '27 de diciembre', en: 'December 27' },
+        title: {
+          es: 'Grito Libertario de Lambayeque',
+          en: 'Lambayeque Historic Independence Day',
+        },
+        detail: {
+          es: 'Actos cívicos y culturales en la Plaza 27 de Diciembre y Casa Montjoy.',
+          en: 'Civic and cultural ceremonies across Plaza 27 de Diciembre.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'lamb-sipan',
+        name: { es: 'Museo Tumbas Reales de Sipán', en: 'Royal Tombs of Sipán Museum' },
+        category: { es: 'Museo Internacional', en: 'World Museum' },
+        summary: {
+          es: 'Sede del impresionante ajuar de oro y turquesa del Señor de Sipán.',
+          en: 'Houses the gold and turquoise funerary treasures of the Lord of Sipán.',
+        },
+        latitude: -6.7077,
+        longitude: -79.8989,
+      },
+      {
+        id: 'lamb-plaza',
+        name: { es: 'Plaza 27 de Diciembre y Casa Montjoy', en: 'Plaza 27 de Diciembre & Montjoy House' },
+        category: { es: 'Patrimonio Colonial', en: 'Colonial Heritage' },
+        summary: {
+          es: 'Centro monumental con la Iglesia San Pedro y el balcón más largo del Perú.',
+          en: 'Monumental historic square featuring San Pedro Church and Peru’s longest balcony.',
+        },
+        latitude: -6.7011,
+        longitude: -79.9061,
+      },
+    ],
+  },
+  {
+    id: 'ferrenafe',
+    name: 'Ferreñafe',
+    shortName: 'Ferreñafe',
+    department: 'Lambayeque',
+    country: 'Perú',
+    regionLabel: 'Lambayeque · Perú',
+    center: { latitude: -6.6389, longitude: -79.7908 },
+    radiusKm: 15,
+    defaultZoom: 13,
+    heroImage: '/assets/thumbnails/arbol_milenario.png',
+    tagline: {
+      es: 'Tierra de la Doble Fe y Bosque de Pómac',
+      en: 'Land of Double Faith & Pómac Forest',
+    },
+    heroSubtitle: {
+      es: 'Puerta al Santuario Histórico Bosque de Pómac y al Museo Nacional Sicán',
+      en: 'Gateway to Pómac Historical Sanctuary & Sicán National Museum',
+    },
+    intro: {
+      es: 'Ferreñafe une tradición viva, arquitectura republicana y naturaleza protegida. A pocos minutos en Pítipo espera el Santuario Histórico Bosque de Pómac con más de 20 pirámides Sicán entre algarrobos centenarios.',
+      en: 'Ferreñafe pairs living tradition with the protected Pómac Historical Sanctuary and the Sicán National Museum.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Ruta Sicán', en: 'Sicán Route' },
+    statDistance: { es: '~25 min Chiclayo', en: '~25 min Chiclayo' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'A 18 km al noreste de Chiclayo (25 minutos por carretera asfaltada). Desde Ferreñafe puedes visitar el Museo Sicán y continuar hacia Batán Grande y el Bosque de Pómac.',
+      en: '18 km northeast of Chiclayo (25-minute drive). Continue easily to Sicán Museum and the Pómac dry-forest reserve.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'Famosa por la festividad del Señor de la Justicia, la Feria de Santa Lucía en diciembre y el encuentro folclórico de Inkawasi en la sierra cercana.',
+      en: 'Known for the Lord of Justice celebration and December’s Santa Lucía Fair.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Cálido y soleado en el valle (21 °C – 31 °C). Ideal para avistamiento de aves en Pómac muy temprano por la mañana.',
+      en: 'Warm sunny valley weather (21 °C – 31 °C), ideal for early-morning birdwatching in Pómac.',
+    },
+    foodTitle: { es: 'Gastronomía ferreñafana', en: 'Local Cuisine' },
+    foodText: {
+      es: 'Cuna de la auténtica causa ferreñafana con pescado salpreso, camote y aceitunas, además de chirimpico y pan artesanal.',
+      en: 'Birthplace of causa ferreñafana with cured fish and sweet potato, plus traditional stews.',
+    },
+    events: [
+      {
+        id: 'ferr-justicia',
+        month: 4,
+        day: 25,
+        dateLabel: { es: 'Abril / Octubre · Señor de la Justicia', en: 'Apr / Oct · Lord of Justice' },
+        title: {
+          es: 'Feria del Señor de la Justicia',
+          en: 'Feast of the Lord of Justice',
+        },
+        detail: {
+          es: 'Celebración religiosa y feria gastronómica tradicional de Ferreñafe.',
+          en: 'Iconic religious procession and local gastronomic fair.',
+        },
+      },
+      {
+        id: 'ferr-aniv',
+        month: 12,
+        day: 13,
+        dateLabel: { es: '13 de diciembre', en: 'December 13' },
+        title: {
+          es: 'Santa Lucía y Aniversario de Ferreñafe',
+          en: 'Santa Lucía & City Anniversary',
+        },
+        detail: {
+          es: 'Festividades cívicas y culturales en la Plaza de Armas.',
+          en: 'Civic parades, music, and cultural activities at the main plaza.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'ferr-pomac',
+        name: { es: 'Santuario Histórico Bosque de Pómac', en: 'Pómac Historical Sanctuary' },
+        category: { es: 'Naturaleza y Arqueología', en: 'Nature & Archaeology' },
+        summary: {
+          es: 'Algarrobales milenarios, Huaca Las Ventanas y el famoso Árbol Milenario de Pómac.',
+          en: 'Ancient carob forest, Huaca Las Ventanas, and the iconic Millennial Tree of Pómac.',
+        },
+        latitude: -6.4739,
+        longitude: -79.7711,
+      },
+      {
+        id: 'ferr-sican',
+        name: { es: 'Museo Nacional Sicán', en: 'Sicán National Museum' },
+        category: { es: 'Museo', en: 'Museum' },
+        summary: {
+          es: 'Exhibición de máscaras funerarias doradas y metalurgia de la cultura Sicán.',
+          en: 'Showcases golden funerary masks and advanced Sicán metallurgy.',
+        },
+        latitude: -6.6343,
+        longitude: -79.7764,
+      },
+    ],
+  },
+  {
+    id: 'chiclayo',
+    name: 'Chiclayo',
+    shortName: 'Chiclayo',
+    department: 'Lambayeque',
+    country: 'Perú',
+    regionLabel: 'Lambayeque · Perú',
+    center: { latitude: -6.7714, longitude: -79.8409 },
+    radiusKm: 15,
+    defaultZoom: 13,
+    heroImage: '/assets/thumbnails/iglesia_san_julian.png',
+    tagline: {
+      es: 'Capital de la Amistad y Gastronomía',
+      en: 'Capital of Friendship & Gastronomy',
+    },
+    heroSubtitle: {
+      es: 'Centro comercial, gastronómico y puerta aérea hacia toda la ruta norteña',
+      en: 'Vibrant gastronomic capital and gateway to northern Peru’s cultural circuit',
+    },
+    intro: {
+      es: 'Chiclayo es el punto neurálgico de Lambayeque: punto de partida hacia Motupe, Túcume, Sipán y las playas de Pimentel y Santa Rosa, reconocido en todo el Perú por su cocina regional.',
+      en: 'Chiclayo is Lambayeque’s energetic hub connecting Motupe, Túcume, Sipán, and Pacific beaches, celebrated nationwide for its regional cuisine.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Circuito Urbano', en: 'City Circuit' },
+    statDistance: { es: 'Punto central norte', en: 'Regional hub' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'Cuenta con aeropuerto internacional (FAP Cap. José A. Quiñones) y terminales terrestres hacia todo el Perú. Desde aquí parten colectivos diarios a Motupe (1h 15m), Lambayeque, Pimentel y Túcume.',
+      en: 'Served by an international airport and interprovincial terminals connecting Motupe, Pimentel, Túcume, and coastal Peru.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'El aniversario de Chiclayo (18 de abril) y el Festival Gastronómico Norteño reúnen conciertos, concursos de marinera y los mejores platos de la región.',
+      en: 'Chiclayo’s anniversary (April 18) and the Northern Food Festival celebrate marinera dance and regional gastronomy.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Clima primaveral seco la mayor parte del año (19 °C – 28 °C), con brisa marina hacia el atardecer.',
+      en: 'Dry coastal sunshine most of the year (19 °C – 28 °C) with a pleasant evening ocean breeze.',
+    },
+    foodTitle: { es: 'Paraíso gastronómico del norte', en: 'Northern Culinary Paradise' },
+    foodText: {
+      es: 'Arroz con pato, ceviche con tortita de choclo, seco de cabrito, chirimpico y picanterías tradicionales con historia.',
+      en: 'Signature dishes include arroz con pato, ceviche with corn fritters, cabrito stew, and historic picanterías.',
+    },
+    events: [
+      {
+        id: 'cix-aniv',
+        month: 4,
+        day: 18,
+        dateLabel: { es: '18 de abril', en: 'April 18' },
+        title: {
+          es: 'Aniversario de la Ciudad de Chiclayo',
+          en: 'Chiclayo City Anniversary',
+        },
+        detail: {
+          es: 'Festivales gastronómicos, pasacalles y actividades en el Parque Principal.',
+          en: 'Food festivals, parades, and live cultural events at the Main Park.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'cix-parque',
+        name: { es: 'Parque Principal y Catedral de Chiclayo', en: 'Main Park & Chiclayo Cathedral' },
+        category: { es: 'Centro Histórico', en: 'Historic Center' },
+        summary: {
+          es: 'Catedral neoclásica de Santa María y corazón urbano de la ciudad.',
+          en: 'Neoclassical Cathedral of Santa María and bustling city center.',
+        },
+        latitude: -6.7714,
+        longitude: -79.8388,
+      },
+      {
+        id: 'cix-pimentel',
+        name: { es: 'Muelle y Malecón de Pimentel', en: 'Pimentel Pier & Boardwalk' },
+        category: { es: 'Playa y Tradición', en: 'Coast & Heritage' },
+        summary: {
+          es: 'Balneario tradicional a 15 minutos con caballitos de totora y atardeceres.',
+          en: 'Historic ocean pier 15 minutes from downtown with reed fishing boats.',
+        },
+        latitude: -6.8367,
+        longitude: -79.9347,
+      },
+    ],
+  },
+  {
+    id: 'trujillo',
+    name: 'Trujillo',
+    shortName: 'Trujillo',
+    department: 'La Libertad',
+    country: 'Perú',
+    regionLabel: 'La Libertad · Perú',
+    center: { latitude: -8.1116, longitude: -79.0288 },
+    radiusKm: 18,
+    defaultZoom: 13,
+    heroImage: '/assets/thumbnails/ruinas_apurlec.png',
+    tagline: {
+      es: 'Ciudad de la Eterna Primavera',
+      en: 'City of Eternal Spring',
+    },
+    heroSubtitle: {
+      es: 'Capital de la Marinera, Chan Chan, Huacas Moche y Balneario de Huanchaco',
+      en: 'Capital of Marinera dance, Chan Chan adobe city, Moche pyramids & Huanchaco',
+    },
+    intro: {
+      es: 'Trujillo destaca por su centro histórico colorido, el complejo arqueológico de adobe más grande del mundo en Chan Chan, las Huacas del Sol y la Luna y las olas de Huanchaco.',
+      en: 'Trujillo shines with its colorful colonial center, the ancient adobe metropolis of Chan Chan, the Moche pyramids, and Huanchaco beach.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Ruta Moche', en: 'Moche Route' },
+    statDistance: { es: '~3h de Chiclayo', en: '~3h from Chiclayo' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'A 3 horas al sur de Chiclayo por la Panamericana Norte o por vía aérea. El centro monumental se recorre caminando y Chan Chan / Huanchaco están a 15–20 minutos en movilidad.',
+      en: 'About 3 hours south of Chiclayo along the Pan-American Highway or by direct flight.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'Sede del Concurso Nacional de Marinera en enero y del Festival Internacional de la Primavera en septiembre.',
+      en: 'Hosts the National Marinera Contest in January and the International Spring Festival in September.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Templado primaveral (18 °C – 26 °C). Lleva cortaviento ligero para la tarde frente al mar en Huanchaco.',
+      en: 'Spring-like coastal climate (18 °C – 26 °C); bring a light jacket for the ocean breeze at Huanchaco.',
+    },
+    foodTitle: { es: 'Gastronomía liberteña', en: 'La Libertad Gastronomy' },
+    foodText: {
+      es: 'Prueba el shambar de los lunes, frito trujillano, ceviche con yuyo y el clásico cabrito a la norteña.',
+      en: 'Try Monday shambar soup, northern ceviche, cabrito, and traditional Trujillo breakfasts.',
+    },
+    events: [
+      {
+        id: 'tru-marinera',
+        month: 1,
+        day: 25,
+        dateLabel: { es: 'Enero · Gran Concurso', en: 'January · National Finals' },
+        title: {
+          es: 'Concurso Nacional de Marinera Norteña',
+          en: 'National Marinera Dance Competition',
+        },
+        detail: {
+          es: 'El evento de danza tradicional más emblemático del norte del Perú.',
+          en: 'Northern Peru’s signature celebration of elegance, rhythm, and heritage.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'tru-chanchan',
+        name: { es: 'Ciudadela de Chan Chan', en: 'Chan Chan Archaeological Complex' },
+        category: { es: 'Patrimonio Mundial UNESCO', en: 'UNESCO World Heritage' },
+        summary: {
+          es: 'Antigua capital del reino Chimú construida en barro con frisos marinos.',
+          en: 'Ancient Chimú capital built of carved adobe mud bricks.',
+        },
+        latitude: -8.1069,
+        longitude: -79.0749,
+      },
+      {
+        id: 'tru-huanchaco',
+        name: { es: 'Balneario de Huanchaco', en: 'Huanchaco Beach' },
+        category: { es: 'Costa Histórica', en: 'Historic Coastline' },
+        summary: {
+          es: 'Muelle artesanal, surf y caballitos de totora milenarios.',
+          en: 'Iconic reed fishing boats, ocean pier, and northern surf culture.',
+        },
+        latitude: -8.0804,
+        longitude: -79.1205,
+      },
+    ],
+  },
+  {
+    id: 'cusco',
+    name: 'Cusco',
+    shortName: 'Cusco',
+    department: 'Cusco',
+    country: 'Perú',
+    regionLabel: 'Cusco · Perú',
+    center: { latitude: -13.5168, longitude: -71.9785 },
+    radiusKm: 22,
+    defaultZoom: 13,
+    heroImage: '/assets/thumbnails/cerro_la_vieja.png',
+    tagline: {
+      es: 'Capital Histórica del Perú',
+      en: 'Historic Capital of Peru',
+    },
+    heroSubtitle: {
+      es: 'Arquitectura inca y colonial, Sacsayhuamán, San Blas y Valle Sagrado',
+      en: 'Inca & colonial stone architecture, Sacsayhuamán, San Blas & Sacred Valley',
+    },
+    intro: {
+      es: 'Cusco combina muros incas perfectamente ensamblados con plazuelas andinas, miradores de altura y la ruta hacia el Valle Sagrado y Machu Picchu.',
+      en: 'Cusco blends precision Inca stonework, vibrant Andean plazas, hillside overlooks, and the gateway to the Sacred Valley.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Ciudad Imperial', en: 'Imperial City' },
+    statDistance: { es: '3,399 m s. n. m.', en: '3,399 m elevation' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'Conexión aérea diaria desde Lima y varias ciudades del país. El centro histórico y barrios como San Blas o San Cristóbal se disfrutan caminando con calma por la altura.',
+      en: 'Daily flights from Lima; its historic center, San Blas, and plazas are best explored at an unhurried walking pace.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'Inti Raymi cada 24 de junio en Sacsayhuamán, Corpus Christi cusqueño y la feria tradicional de Santurantikuy en diciembre.',
+      en: 'Highlights include Inti Raymi on June 24, Corpus Christi, and December’s Santurantikuy artisan fair.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Días soleados y noches frescas (5 °C – 20 °C). Vestirse en capas, hidratarse bien y usar bloqueador solar por la altitud.',
+      en: 'Crisp sunny days and chilly nights (5 °C – 20 °C). Layer up, stay hydrated, and wear high-altitude sunscreen.',
+    },
+    foodTitle: { es: 'Gastronomía andina', en: 'Andean Cuisine' },
+    foodText: {
+      es: 'Chiri uchu, choclo con queso del Valle Sagrado, trucha serrana, kapchi de setas y mate de coca o muña.',
+      en: 'Savor chiri uchu, giant Sacred Valley corn with cheese, Andean trout, and herbal muña infusions.',
+    },
+    events: [
+      {
+        id: 'cusco-intiraymi',
+        month: 6,
+        day: 24,
+        dateLabel: { es: '24 de junio', en: 'June 24' },
+        title: {
+          es: 'Inti Raymi – Fiesta del Sol',
+          en: 'Inti Raymi – Festival of the Sun',
+        },
+        detail: {
+          es: 'Ceremonia ancestral en el Qorikancha, Plaza Mayor y explanada de Sacsayhuamán.',
+          en: 'Ancestral ceremony held across Qorikancha, the Main Square, and Sacsayhuamán.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'cusco-plaza',
+        name: { es: 'Plaza Mayor y Catedral del Cusco', en: 'Cusco Main Square & Cathedral' },
+        category: { es: 'Patrimonio Mundial UNESCO', en: 'UNESCO Heritage' },
+        summary: {
+          es: 'Corazón monumental rodeado de portales coloniales y bases incas.',
+          en: 'Monumental heart surrounded by colonial arcades and Inca stone foundations.',
+        },
+        latitude: -13.5168,
+        longitude: -71.9785,
+      },
+      {
+        id: 'cusco-sacsayhuaman',
+        name: { es: 'Parque Arqueológico Sacsayhuamán', en: 'Sacsayhuamán Archaeological Park' },
+        category: { es: 'Fortaleza Inca', en: 'Inca Monument' },
+        summary: {
+          es: 'Enormes murallas megalíticas con vista panorámica sobre toda la ciudad.',
+          en: 'Colossal megalithic walls overlooking the entire city of Cusco.',
+        },
+        latitude: -13.5097,
+        longitude: -71.9817,
+      },
+    ],
+  },
+];
+
+export function getCityById(cityId: string | undefined | null): CityGuideConfig {
+  const matched = PERU_CITIES.find((c) => c.id === cityId);
+  return matched ?? PERU_CITIES[0];
+}
+
+export function getCitySubtitle(city: CityGuideConfig, lang: Language): string {
+  return lang === 'en'
+    ? `${city.department} · Peru`
+    : city.regionLabel;
+}
+
+export function getSavedActiveCityId(): string {
+  try {
+    const saved = window.localStorage.getItem(ACTIVE_CITY_STORAGE_KEY);
+    if (saved && PERU_CITIES.some((c) => c.id === saved)) {
+      return saved;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_CITY_ID;
+}
+
+export function saveActiveCityId(cityId: string): void {
+  try {
+    window.localStorage.setItem(ACTIVE_CITY_STORAGE_KEY, cityId);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export const PERU_LANDMARK_PRESETS: PeruLandmarkPreset[] = [
+  ...PERU_CITIES.map((city) => ({
+    id: `city-${city.id}`,
+    name: `${city.name}, ${city.department}`,
+    subtitle: `${city.tagline.es} · ${city.country}`,
+    cityId: city.id,
+    latitude: city.center.latitude,
+    longitude: city.center.longitude,
+  })),
+  ...PERU_CITIES.flatMap((city) =>
+    city.previewSpots.map((spot) => ({
+      id: `spot-${spot.id}`,
+      name: `${spot.name.es}, ${city.name}`,
+      subtitle: `${spot.category.es} · ${city.department}`,
+      cityId: city.id,
+      latitude: spot.latitude,
+      longitude: spot.longitude,
+    }))
+  ),
+  {
+    id: 'peru-lima-centro',
+    name: 'Centro Histórico de Lima',
+    subtitle: 'Plaza Mayor y Catedral · Lima',
+    cityId: 'motupe',
+    latitude: -12.0464,
+    longitude: -77.0428,
+  },
+  {
+    id: 'peru-arequipa',
+    name: 'Plaza de Armas de Arequipa',
+    subtitle: 'Ciudad Blanca · Arequipa',
+    cityId: 'motupe',
+    latitude: -16.3988,
+    longitude: -71.5369,
+  },
+  {
+    id: 'peru-machupicchu',
+    name: 'Santuario Histórico Machu Picchu',
+    subtitle: 'Maravilla del Mundo · Cusco',
+    cityId: 'cusco',
+    latitude: -13.1631,
+    longitude: -72.545,
+  },
+];

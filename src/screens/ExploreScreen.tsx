@@ -1,9 +1,11 @@
 import {
   CheckCircle2,
   Clock,
+  Compass,
   LocateFixed,
   MapPin,
   MessageSquare,
+  Navigation,
   Route,
   Search,
   Star,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { VisitorPassport } from '../components/VisitorPassport';
+import { getCityById } from '../data/cities';
 import {
   getCoordinates,
   getPlaceText,
@@ -31,11 +34,20 @@ import { getVisitedPlaceIds, STORAGE_UPDATED_EVENT } from '../utils/storage';
 type ExploreScreenProps = {
   onSelectPlace: (place: Place) => void;
   lang: Language;
+  activeCityId: string;
+  onSelectCity: (cityId: string) => void;
+  onDetectedLocation?: (coords: GeoCoords) => void;
 };
 
 type CategoryFilter = 'all' | PlaceCategory;
 
-export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lang }) => {
+export const ExploreScreen: React.FC<ExploreScreenProps> = ({
+  onSelectPlace,
+  lang,
+  activeCityId,
+  onSelectCity,
+  onDetectedLocation,
+}) => {
   const { allPlaces } = useAllPlaces();
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -47,6 +59,13 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
   const [geoError, setGeoError] = useState<string | null>(null);
   const [showPassportModal, setShowPassportModal] = useState(false);
   const t = uiText[lang];
+  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+
+  useEffect(() => {
+    setSelectedRouteId(null);
+    setSelectedCategory('all');
+    setSearchQuery('');
+  }, [activeCityId]);
 
   useEffect(() => {
     const onStorageUpdated = () => {
@@ -79,9 +98,17 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
     religious: t.catReligious,
   };
 
+  const cityPlaces = useMemo(
+    () => allPlaces.filter((p) => (p.cityId || 'motupe') === activeCityId),
+    [allPlaces, activeCityId]
+  );
+
   const activeRoute = useMemo(
-    () => suggestedRoutes.find((r) => r.id === selectedRouteId) ?? null,
-    [selectedRouteId]
+    () =>
+      activeCityId === 'motupe'
+        ? suggestedRoutes.find((r) => r.id === selectedRouteId) ?? null
+        : null,
+    [activeCityId, selectedRouteId]
   );
 
   const handleToggleNearMe = () => {
@@ -98,11 +125,13 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setUserLocation({
+        const nextCoords = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-        });
+        };
+        setUserLocation(nextCoords);
         setLocating(false);
+        onDetectedLocation?.(nextCoords);
       },
       () => {
         setLocating(false);
@@ -115,10 +144,10 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
   const filteredPlaces = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    let baseList = allPlaces;
+    let baseList = cityPlaces;
     if (activeRoute) {
       baseList = activeRoute.placeIds
-        .map((id) => allPlaces.find((p) => p.id === id))
+        .map((id) => cityPlaces.find((p) => p.id === id))
         .filter((p): p is Place => Boolean(p));
     }
 
@@ -147,7 +176,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
     }
 
     return filtered;
-  }, [allPlaces, selectedCategory, activeRoute, searchQuery, lang, userLocation]);
+  }, [cityPlaces, selectedCategory, activeRoute, searchQuery, lang, userLocation]);
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] px-4 pt-5 pb-24 text-[#1C1917] sm:px-6">
@@ -173,7 +202,11 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.searchPlaceholder}
+              placeholder={
+                lang === 'en'
+                  ? `Search 360° places in ${activeCity.shortName}...`
+                  : `Buscar en ${activeCity.shortName}...`
+              }
               className="w-full rounded-2xl border border-[#E7E5E4] bg-white py-3.5 pr-10 pl-11 text-sm text-[#1C1917] shadow-[0_8px_24px_rgba(28,25,23,0.06)] placeholder:text-[#78716C] focus:border-[#F97316] focus:outline-none"
             />
             {searchQuery && (
@@ -189,56 +222,58 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           </div>
         </div>
 
-        {/* Suggested 1-Day Routes */}
-        <div className="mb-4">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#1C1917] uppercase">
-              <Route size={14} className="text-[#F97316]" />
-              {t.suggestedRoutes}
-            </span>
-            {activeRoute && (
-              <button
-                type="button"
-                onClick={() => setSelectedRouteId(null)}
-                className="text-xs font-bold text-[#EA580C] hover:underline cursor-pointer"
-              >
-                {t.clearRoute}
-              </button>
-            )}
-          </div>
-          <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
-            {suggestedRoutes.map((route) => {
-              const isSelected = selectedRouteId === route.id;
-              return (
+        {/* Suggested 1-Day Routes (Motupe circuit) */}
+        {activeCityId === 'motupe' && cityPlaces.length > 0 && (
+          <div className="mb-4">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#1C1917] uppercase">
+                <Route size={14} className="text-[#F97316]" />
+                {t.suggestedRoutes}
+              </span>
+              {activeRoute && (
                 <button
-                  key={route.id}
                   type="button"
-                  onClick={() => setSelectedRouteId(isSelected ? null : route.id)}
-                  className={`flex shrink-0 flex-col items-start rounded-xl px-3.5 py-2.5 text-left transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#1C1917] text-white'
-                      : 'border border-[#E7E5E4] bg-white text-[#1C1917] hover:border-[#FDBA74] hover:bg-[#FFF7ED]'
-                  }`}
+                  onClick={() => setSelectedRouteId(null)}
+                  className="text-xs font-bold text-[#EA580C] hover:underline cursor-pointer"
                 >
-                  <span className="text-xs font-semibold whitespace-nowrap">
-                    {route.title[lang]}
-                  </span>
-                  <span
-                    className={`mt-0.5 flex items-center gap-1 text-[11px] tabular-nums ${
-                      isSelected ? 'text-[#FDBA74]' : 'text-[#57534E]'
+                  {t.clearRoute}
+                </button>
+              )}
+            </div>
+            <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+              {suggestedRoutes.map((route) => {
+                const isSelected = selectedRouteId === route.id;
+                return (
+                  <button
+                    key={route.id}
+                    type="button"
+                    onClick={() => setSelectedRouteId(isSelected ? null : route.id)}
+                    className={`flex shrink-0 flex-col items-start rounded-xl px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1C1917] text-white'
+                        : 'border border-[#E7E5E4] bg-white text-[#1C1917] hover:border-[#FDBA74] hover:bg-[#FFF7ED]'
                     }`}
                   >
-                    <Clock size={11} />
-                    {route.duration[lang]} · {route.placeIds.length}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="text-xs font-semibold whitespace-nowrap">
+                      {route.title[lang]}
+                    </span>
+                    <span
+                      className={`mt-0.5 flex items-center gap-1 text-[11px] tabular-nums ${
+                        isSelected ? 'text-[#FDBA74]' : 'text-[#57534E]'
+                      }`}
+                    >
+                      <Clock size={11} />
+                      {route.duration[lang]} · {route.placeIds.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Category Filter + Near Me GPS Strip */}
-        {!activeRoute && (
+        {!activeRoute && cityPlaces.length > 0 && (
           <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1">
             <button
               type="button"
@@ -302,15 +337,90 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ onSelectPlace, lan
           </div>
         )}
 
-        {userLocation && !activeRoute && (
+        {userLocation && !activeRoute && cityPlaces.length > 0 && (
           <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#1C1917]">
             <MapPin size={13} className="text-[#F97316]" />
             <span>{t.nearMeSortedHint}</span>
           </p>
         )}
 
-        {/* Place Cards Grid */}
-        {filteredPlaces.length === 0 ? (
+        {/* Place Cards Grid or Expansion City Preview Spots */}
+        {cityPlaces.length === 0 ? (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[#FDBA74] bg-white p-5 shadow-[0_8px_24px_rgba(28,25,23,0.06)] sm:p-6">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="max-w-xl">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-bold text-[#EA580C]">
+                    <Compass size={12} />
+                    {activeCity.name} · {activeCity.department}
+                  </span>
+                  <h2 className="font-display mt-2 text-lg font-bold text-[#1C1917] sm:text-xl">
+                    {t.cityEmptyExploreTitle}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#57534E] sm:text-sm">
+                    {t.cityEmptyExploreDesc}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onSelectCity('motupe')}
+                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-4 text-xs font-bold text-white transition-colors hover:bg-[#C2410C] cursor-pointer"
+                >
+                  <Compass size={14} />
+                  <span>{t.cityJumpToMotupe}</span>
+                </button>
+              </div>
+            </div>
+
+            {activeCity.previewSpots.length > 0 && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {activeCity.previewSpots
+                  .filter((spot) => {
+                    const q = searchQuery.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      spot.name[lang].toLowerCase().includes(q) ||
+                      spot.summary[lang].toLowerCase().includes(q)
+                    );
+                  })
+                  .map((spot) => (
+                    <div
+                      key={spot.id}
+                      className="flex flex-col justify-between rounded-2xl border border-[#E7E5E4] bg-white p-4 shadow-[0_8px_24px_rgba(28,25,23,0.06)]"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold tracking-wide text-[#EA580C]">
+                            {spot.category[lang]}
+                          </span>
+                          <span className="rounded-full border border-[#E7E5E4] bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-bold text-[#57534E]">
+                            {t.cityPreviewBadge}
+                          </span>
+                        </div>
+                        <h3 className="font-display mt-1.5 text-base font-bold text-[#1C1917]">
+                          {spot.name[lang]}
+                        </h3>
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
+                          {spot.summary[lang]}
+                        </p>
+                      </div>
+
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 text-xs font-bold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED]"
+                      >
+                        <Navigation size={13} className="text-[#F97316]" />
+                        <span>{t.directions}</span>
+                      </a>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        ) : filteredPlaces.length === 0 ? (
           <div className="rounded-2xl border border-[#E7E5E4] bg-white p-10 text-center text-sm text-[#57534E] shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
             {t.noSearchResults}
           </div>

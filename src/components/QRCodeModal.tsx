@@ -56,7 +56,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     if (!dataUrl) return;
     const link = document.createElement('a');
     link.href = dataUrl;
-    link.download = `motupe360-qr-${slug || 'app'}.png`;
+    link.download = `peru360-qr-${slug || 'app'}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

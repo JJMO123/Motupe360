@@ -83,7 +83,7 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#E7E5E4] bg-white p-1.5 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
             <img
               src="/assets/logo-icon.png"
-              alt="Motupe360"
+              alt="Perú en 360°"
               className="h-full w-full object-contain"
             />
           </div>

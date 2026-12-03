@@ -40,18 +40,25 @@ import {
   parseBusinessPlanTier,
 } from '../utils/businesses';
 import { loadBusinessesCache, saveBusinessesCache } from '../utils/offlineCache';
+import { getCityById } from '../data/cities';
 
 type BusinessesScreenProps = {
   lang: Language;
+  activeCityId: string;
 };
 
-export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
+export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, activeCityId }) => {
   const { user } = useAuth();
   const t = uiText[lang];
+  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
   const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<'all' | BusinessCategory>('all');
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
+
+  useEffect(() => {
+    setCategoryFilter('all');
+  }, [activeCityId]);
 
   // Quick plan request modal state
   const [selectedPlanTier, setSelectedPlanTier] = useState<BusinessPlanTier | null>(null);
@@ -125,10 +132,15 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
     [t]
   );
 
+  const cityBusinesses = useMemo(
+    () => businesses.filter((b) => (b.cityId || 'motupe') === activeCityId),
+    [businesses, activeCityId]
+  );
+
   const filteredBusinesses = useMemo(() => {
-    if (categoryFilter === 'all') return businesses;
-    return businesses.filter((b) => b.category === categoryFilter);
-  }, [businesses, categoryFilter]);
+    if (categoryFilter === 'all') return cityBusinesses;
+    return cityBusinesses.filter((b) => b.category === categoryFilter);
+  }, [cityBusinesses, categoryFilter]);
 
   const membershipPlans = useMemo(
     () => [
@@ -191,9 +203,9 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
     const wa = reqWhatsapp.trim() || '-';
     const notes = reqNotes.trim();
     if (lang === 'en') {
-      return `Hi Junior, I would like to request the ${selectedPlanObj.title} on Motupe360°.\n• Business: ${biz} (${cat})\n• Contact: ${contact}\n• WhatsApp: ${wa}${notes ? `\n• Notes: ${notes}` : ''}`;
+      return `Hi Junior, I would like to request the ${selectedPlanObj.title} on Peru in 360° (${activeCity.name}).\n• Business: ${biz} (${cat})\n• Contact: ${contact}\n• WhatsApp: ${wa}${notes ? `\n• Notes: ${notes}` : ''}`;
     }
-    return `Hola Junior, quiero solicitar el ${selectedPlanObj.title} en Motupe360°.\n• Negocio: ${biz} (${cat})\n• Contacto: ${contact}\n• WhatsApp: ${wa}${notes ? `\n• Detalle: ${notes}` : ''}`;
+    return `Hola Junior, quiero solicitar el ${selectedPlanObj.title} en Perú en 360° (${activeCity.name}).\n• Negocio: ${biz} (${cat})\n• Contacto: ${contact}\n• WhatsApp: ${wa}${notes ? `\n• Detalle: ${notes}` : ''}`;
   }, [
     reqBizName,
     reqCategory,
@@ -202,14 +214,17 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
     reqNotes,
     selectedPlanObj.title,
     categoryLabels,
+    activeCity.name,
     lang,
   ]);
 
   const inquiryMailtoUrl = useMemo(() => {
-    const subject = encodeURIComponent(`Membresía Motupe360° – ${selectedPlanObj.title}`);
+    const subject = encodeURIComponent(
+      `Membresía Perú en 360° (${activeCity.name}) – ${selectedPlanObj.title}`
+    );
     const body = encodeURIComponent(prefilledInquiryMessage);
     return `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${body}`;
-  }, [selectedPlanObj.title, prefilledInquiryMessage]);
+  }, [activeCity.name, selectedPlanObj.title, prefilledInquiryMessage]);
 
   const handleSubmitPlanRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -313,7 +328,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
       <div className="mx-auto max-w-5xl">
         <header className="mb-5">
           <p className="text-xs font-bold tracking-[0.14em] text-[#F97316] uppercase">
-            Motupe360 · Directorio Local
+            Perú en 360° · {activeCity.name}
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#1C1917] sm:text-3xl">
             {t.businessesTitle}
@@ -324,7 +339,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
         </header>
 
         {/* Category Filter Strip: shown once there is at least 1 active business */}
-        {!loading && businesses.length > 0 && (
+        {!loading && cityBusinesses.length > 0 && (
           <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
             {(
               ['all', 'restaurant', 'lodging', 'crafts', 'tours', 'services'] as const
@@ -350,7 +365,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
           <div className="mb-8 rounded-2xl border border-[#E7E5E4] bg-white p-8 text-center text-sm text-[#57534E] shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
             {t.loading360}
           </div>
-        ) : businesses.length === 0 ? (
+        ) : cityBusinesses.length === 0 ? (
           <section className="mb-7 overflow-hidden rounded-2xl border border-[#FDBA74] bg-white shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
             <div className="border-b border-[#E7E5E4] bg-[#FFF7ED] px-4 py-2.5 sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -404,7 +419,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
                   </h2>
                   <p className="mt-1 flex items-center gap-1 text-xs text-[#57534E]">
                     <MapPin size={13} className="shrink-0 text-[#F97316]" />
-                    <span>{t.businessesDemoAddress}</span>
+                    <span>{t.businessesDemoAddress} · {activeCity.name}</span>
                   </p>
                   <p className="mt-2.5 text-[13px] leading-relaxed text-[#292524]">
                     {t.businessesDemoDesc}

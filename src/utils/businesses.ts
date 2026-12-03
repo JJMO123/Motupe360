@@ -9,6 +9,7 @@ export type BusinessPlanTier = 'standard' | 'featured' | 'tourist';
 
 export type BusinessRecord = {
   id: string;
+  cityId?: string;
   name: string;
   category: BusinessCategory;
   description: string;
@@ -57,8 +58,12 @@ export function mapBusinessDoc(docSnap: {
   const passportBenefit =
     typeof data.passportBenefit === 'string' ? data.passportBenefit.trim() : '';
 
+  const cityId =
+    typeof data.cityId === 'string' && data.cityId.trim() ? data.cityId.trim() : 'motupe';
+
   return {
     id: docSnap.id,
+    cityId,
     name: String(data.name ?? ''),
     category,
     description: String(data.description ?? ''),

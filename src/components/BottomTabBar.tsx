@@ -14,17 +14,23 @@ type BottomTabBarProps = {
   activeTab: TabKey;
   onSelectTab: (tab: TabKey) => void;
   lang: Language;
+  cityLabel?: string;
 };
 
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   activeTab,
   onSelectTab,
   lang,
+  cityLabel,
 }) => {
   const t = uiText[lang];
 
   const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-    { key: 'about', label: t.tabAbout, icon: <Building2 size={20} strokeWidth={2} /> },
+    {
+      key: 'about',
+      label: cityLabel || t.tabAbout,
+      icon: <Building2 size={20} strokeWidth={2} />,
+    },
     { key: 'map', label: t.tabMap, icon: <MapIcon size={20} strokeWidth={2} /> },
     { key: 'explore', label: t.tabExplore, icon: <Compass size={20} strokeWidth={2} /> },
     { key: 'businesses', label: t.tabBusinesses, icon: <Store size={20} strokeWidth={2} /> },

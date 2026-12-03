@@ -22,8 +22,11 @@ export function mapCustomPlaceDoc(docSnap: {
     rawCat === 'culture' || rawCat === 'religious' ? rawCat : 'nature';
   const createdAt = data.createdAt as { toMillis?: () => number } | undefined;
 
+  const rawCityId = typeof data.cityId === 'string' && data.cityId.trim() ? data.cityId.trim() : 'motupe';
+
   return {
     id: docSnap.id,
+    cityId: rawCityId,
     name: String(data.name ?? ''),
     nameEn: String(data.nameEn ?? data.name ?? ''),
     category,
@@ -52,6 +55,7 @@ export function customPlaceToPlace(rec: CustomPlaceRecord): Place {
 
   return {
     id: rec.id,
+    cityId: rec.cityId || 'motupe',
     name: rec.name,
     nameEn: rec.nameEn || rec.name,
     category: rec.category,

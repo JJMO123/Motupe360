@@ -39,11 +39,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         <div className="flex items-center gap-2.5">
           <img
             src="/assets/logo-icon.png"
-            alt="Motupe360"
+            alt="Perú en 360°"
             className="h-8 w-8 shrink-0 rounded-lg border border-[#E7E5E4] bg-white p-0.5 object-contain"
           />
           <span className="font-display text-xl font-bold tracking-tight text-[#1C1917] whitespace-nowrap">
-            Motupe<span className="text-[#F97316]">360°</span>
+            Perú en <span className="text-[#F97316]">360°</span>
           </span>
         </div>
 
@@ -138,7 +138,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               ) : (
                 <img
                   src="/assets/aistudio/motupe360_logo_c2386012.png"
-                  alt="Motupe en 360°"
+                  alt="Perú en 360°"
                   className="aspect-video w-56 object-contain"
                 />
               )}
@@ -195,12 +195,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       {/* Clear Editorial Footer */}
       <footer className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 border-t border-[#E7E5E4] pt-4 text-center text-xs font-medium text-[#78716C] sm:flex-row sm:text-left">
         <span>
-          Motupe<strong className="font-bold text-[#1C1917]">360°</strong> ·{' '}
+          Perú en <strong className="font-bold text-[#1C1917]">360°</strong> ·{' '}
           {lang === 'en' ? 'Cultural & 360° Guide' : 'Guía Cultural e Inmersiva 360°'}
         </span>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <a
-            href="mailto:jjunior.mattos23@gmail.com?subject=Motupe360%C2%B0%20-%20Contacto"
+            href="mailto:jjunior.mattos23@gmail.com?subject=Peru%20en%20360%20-%20Contacto"
             className="inline-flex items-center gap-1 font-semibold text-[#57534E] transition-colors hover:text-[#EA580C]"
           >
             <Mail size={13} className="text-[#F97316]" />

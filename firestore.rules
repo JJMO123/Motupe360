@@ -278,6 +278,9 @@ service cloud.firestore {
           'title',
           'description',
           'locationName',
+          'cityId',
+          'latitude',
+          'longitude',
           'category',
           'imageDataUrl',
           'is360',
@@ -298,6 +301,9 @@ service cloud.firestore {
         && data.locationName is string
         && data.locationName.size() >= 2
         && data.locationName.size() <= 120
+        && (!('cityId' in data) || (data.cityId is string && data.cityId.size() <= 40 && data.cityId.matches('^[a-z0-9_\\-]+$')))
+        && (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90))
+        && (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
         && data.category in ['nature', 'culture', 'religious', 'viewpoint']
         && data.imageDataUrl is string
         && data.imageDataUrl.size() >= 30
@@ -338,6 +344,7 @@ service cloud.firestore {
           'updatedAt'
         ])
         && data.keys().hasOnly([
+          'cityId',
           'name',
           'category',
           'description',
@@ -356,6 +363,7 @@ service cloud.firestore {
           'passportBenefit',
           'is360'
         ])
+        && (!('cityId' in data) || (data.cityId is string && data.cityId.size() <= 40 && data.cityId.matches('^[a-z0-9_\\-]+$')))
         && data.name is string
         && data.name.size() >= 2
         && data.name.size() <= 100
@@ -469,6 +477,7 @@ service cloud.firestore {
           'updatedAt'
         ])
         && data.keys().hasOnly([
+          'cityId',
           'name',
           'nameEn',
           'category',
@@ -489,6 +498,7 @@ service cloud.firestore {
           'createdAt',
           'updatedAt'
         ])
+        && (!('cityId' in data) || (data.cityId is string && data.cityId.size() <= 40 && data.cityId.matches('^[a-z0-9_\\-]+$')))
         && data.name is string
         && data.name.size() >= 2
         && data.name.size() <= 100
@@ -761,6 +771,9 @@ service cloud.firestore {
           'title',
           'description',
           'locationName',
+          'cityId',
+          'latitude',
+          'longitude',
           'category',
           'is360'
         ]);
@@ -783,6 +796,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cityId',
           'name',
           'category',
           'description',
@@ -846,6 +860,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cityId',
           'name',
           'nameEn',
           'category',

@@ -18,8 +18,10 @@ import {
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { getCityById } from '../data/cities';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import { useAllPlaces } from '../utils/customPlaces';
 import {
   downloadAllOfflineAssets,
   getOfflineAssetUrls,
@@ -31,75 +33,8 @@ type AboutMotupeScreenProps = {
   onExplore: () => void;
   onOpenAppQR: () => void;
   lang: Language;
+  activeCityId: string;
 };
-
-type MotupeEvent = {
-  id: string;
-  month: number; // 1-12
-  day: number;
-  dateLabel: { es: string; en: string };
-  title: { es: string; en: string };
-  detail: { es: string; en: string };
-};
-
-const MOTUPE_FESTIVITIES: MotupeEvent[] = [
-  {
-    id: 'feb-cruz',
-    month: 2,
-    day: 5,
-    dateLabel: { es: '2 – 14 de febrero · Central: 5 feb', en: 'Feb 2 – 14 · Main: Feb 5' },
-    title: {
-      es: 'Festividad de Medio Año – Cruz de Motupe',
-      en: 'Mid-Year Feast – Cross of Motupe',
-    },
-    detail: {
-      es: 'Peregrinación al cerro Chalpón, misas, ferias y música tradicional.',
-      en: 'Pilgrimage up Chalpón Hill, masses, local fairs, and traditional bands.',
-    },
-  },
-  {
-    id: 'semana-santa',
-    month: 4,
-    day: 5,
-    dateLabel: { es: 'Marzo / Abril · Semana Santa', en: 'March / April · Holy Week' },
-    title: {
-      es: 'Semana Santa y Vía Crucis en Chalpón',
-      en: 'Holy Week & Chalpón Pilgrimage',
-    },
-    detail: {
-      es: 'Recorridos religiosos desde la Iglesia San Julián hacia los miradores.',
-      en: 'Religious processions from San Julián Church toward surrounding viewpoints.',
-    },
-  },
-  {
-    id: 'aug-cruz',
-    month: 8,
-    day: 5,
-    dateLabel: { es: '2 – 14 de agosto · Central: 5 ago', en: 'Aug 2 – 14 · Main: Aug 5' },
-    title: {
-      es: 'Festividad Central de la Santísima Cruz de Motupe',
-      en: 'Main Feast of the Holy Cross of Motupe',
-    },
-    detail: {
-      es: 'La celebración más importante del año: bajada desde Chalpón, procesiones y feria patronal.',
-      en: 'The biggest annual celebration: descent from Chalpón, processions, and town fair.',
-    },
-  },
-  {
-    id: 'oct-aniv',
-    month: 10,
-    day: 11,
-    dateLabel: { es: 'Septiembre / Octubre', en: 'September / October' },
-    title: {
-      es: 'Aniversario y Feria Cultural del Valle',
-      en: 'Anniversary & Valley Cultural Fair',
-    },
-    detail: {
-      es: 'Actividades cívicas, danza marinera, gastronomía y turismo rural.',
-      en: 'Civic festivities, marinera dance, local food, and valley tourism.',
-    },
-  },
-];
 
 function daysUntilNextOccurrence(month: number, day: number): number {
   const now = new Date();
@@ -116,8 +51,16 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   onExplore,
   onOpenAppQR,
   lang,
+  activeCityId,
 }) => {
   const t = uiText[lang];
+  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+  const { allPlaces } = useAllPlaces();
+  const cityPlacesCount = useMemo(
+    () => allPlaces.filter((p) => (p.cityId || 'motupe') === activeCityId).length,
+    [allPlaces, activeCityId]
+  );
+
   const {
     needRefresh,
     checking,
@@ -151,7 +94,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
     const cleanSector = suggestSector.trim().slice(0, 120);
     const cleanReason = suggestReason.trim().slice(0, 400);
     const cleanAuthor =
-      (suggestAuthor.trim() || user?.displayName || 'Visitante de Motupe').slice(0, 80);
+      (suggestAuthor.trim() || user?.displayName || `Visitante de ${activeCity.name}`).slice(0, 80);
 
     if (cleanName.length < 2 || cleanSector.length < 2 || cleanReason.length < 3) {
       setSuggestError(t.suggestErrorFields);
@@ -165,7 +108,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
       const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
       await setDoc(doc(db, 'place_suggestions', suggestionId), {
         placeName: cleanName,
-        sector: cleanSector,
+        sector: `${activeCity.name} · ${cleanSector}`.slice(0, 120),
         reason: cleanReason,
         suggesterName: cleanAuthor,
         uid: user?.uid || '',
@@ -180,7 +123,6 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
       try {
         handleFirestoreError(err, OperationType.CREATE, 'place_suggestions');
       } catch {
-        // fallback cleanly by informing user or letting them email directly
         setSuggestError(t.suggestErrorFields);
       }
     } finally {
@@ -190,13 +132,13 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
 
   const suggestMailtoUrl = useMemo(() => {
     const subject = encodeURIComponent(
-      `Motupe360° - Sugerencia de lugar${suggestPlaceName ? `: ${suggestPlaceName.trim()}` : ''}`
+      `Perú en 360° (${activeCity.name}) - Sugerencia de lugar${suggestPlaceName ? `: ${suggestPlaceName.trim()}` : ''}`
     );
     const body = encodeURIComponent(
-      `Lugar sugerido: ${suggestPlaceName.trim()}\nSector / referencia: ${suggestSector.trim()}\nDetalles: ${suggestReason.trim()}`
+      `Ciudad: ${activeCity.name}, ${activeCity.department}\nLugar sugerido: ${suggestPlaceName.trim()}\nSector / referencia: ${suggestSector.trim()}\nDetalles: ${suggestReason.trim()}`
     );
     return `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${body}`;
-  }, [suggestPlaceName, suggestSector, suggestReason]);
+  }, [activeCity.name, activeCity.department, suggestPlaceName, suggestSector, suggestReason]);
 
   useEffect(() => {
     void getOfflinePackStatus().then(setOfflineStatus);
@@ -218,11 +160,13 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   };
 
   const sortedFestivities = useMemo(() => {
-    return MOTUPE_FESTIVITIES.map((ev) => ({
-      ...ev,
-      daysUntil: daysUntilNextOccurrence(ev.month, ev.day),
-    })).sort((a, b) => a.daysUntil - b.daysUntil);
-  }, []);
+    return activeCity.events
+      .map((ev) => ({
+        ...ev,
+        daysUntil: daysUntilNextOccurrence(ev.month, ev.day),
+      }))
+      .sort((a, b) => a.daysUntil - b.daysUntil);
+  }, [activeCity.events]);
 
   const formatCountdown = (days: number) => {
     if (days === 0) return t.calendarToday;
@@ -233,29 +177,35 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   const guideCards = [
     {
       num: '01',
-      title: t.aboutTransitTitle,
-      text: t.aboutTransitText,
+      title: activeCity.transitTitle[lang],
+      text: activeCity.transitText[lang],
       icon: <Bus size={19} />,
     },
     {
       num: '02',
-      title: t.aboutFestivitiesTitle,
-      text: t.aboutFestivitiesText,
+      title: activeCity.festivitiesTitle[lang],
+      text: activeCity.festivitiesText[lang],
       icon: <Calendar size={19} />,
     },
     {
       num: '03',
-      title: t.aboutClimateTitle,
-      text: t.aboutClimateText,
+      title: activeCity.climateTitle[lang],
+      text: activeCity.climateText[lang],
       icon: <Sun size={19} />,
     },
     {
       num: '04',
-      title: t.aboutFoodTitle,
-      text: t.aboutFoodText,
+      title: activeCity.foodTitle[lang],
+      text: activeCity.foodText[lang],
       icon: <Utensils size={19} />,
     },
   ];
+
+  const cityDisplayTitle = `${activeCity.name}, ${activeCity.department}`;
+  const statPlacesLabel =
+    cityPlacesCount > 0
+      ? `${cityPlacesCount} ${lang === 'en' ? '360° views' : 'vistas 360°'}`
+      : activeCity.statPlacesFallback[lang];
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] px-4 pt-5 pb-24 text-[#1C1917] sm:px-6">
@@ -265,17 +215,17 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12">
             <div className="relative h-56 w-full md:col-span-6 md:h-auto md:min-h-[280px]">
               <img
-                src="/assets/thumbnails/plaza_frontis_iglesia.png"
-                alt={t.aboutTitle}
+                src={activeCity.heroImage}
+                alt={cityDisplayTitle}
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/85 via-[#1C1917]/30 to-transparent md:bg-gradient-to-tr md:from-[#1C1917]/55 md:via-transparent md:to-transparent" />
               <div className="absolute right-4 bottom-4 left-4 text-white md:hidden">
                 <p className="text-[11px] font-semibold tracking-wider text-[#FDBA74] uppercase">
-                  Guía Turística Cultural
+                  {lang === 'en' ? 'Cultural Travel Guide' : 'Guía Turística Cultural'}
                 </p>
                 <h1 className="font-display mt-0.5 text-2xl font-bold">
-                  {t.aboutTitle}
+                  {cityDisplayTitle}
                 </h1>
               </div>
             </div>
@@ -284,17 +234,17 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
               <div>
                 <div className="hidden md:block">
                   <p className="text-xs font-bold tracking-wider text-[#EA580C] uppercase">
-                    Guía Turística Cultural
+                    {lang === 'en' ? 'Cultural Travel Guide' : 'Guía Turística Cultural'}
                   </p>
                   <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[#1C1917]">
-                    {t.aboutTitle}
+                    {cityDisplayTitle}
                   </h1>
                 </div>
                 <p className="text-xs font-semibold text-[#1C1917] md:mt-1 md:text-sm">
-                  {t.aboutHeroSubtitle}
+                  {activeCity.heroSubtitle[lang]}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-[#57534E]">
-                  {t.aboutIntro}
+                  {activeCity.intro[lang]}
                 </p>
               </div>
 
@@ -302,19 +252,23 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                 <div className="px-2">
                   <div className="text-base font-bold tabular-nums text-[#EA580C]">360°</div>
                   <div className="mt-0.5 text-[11px] font-semibold text-[#57534E]">
-                    {t.aboutStatPlaces}
+                    {statPlacesLabel}
                   </div>
                 </div>
                 <div className="px-2">
-                  <div className="text-base font-bold tabular-nums text-[#1C1917]">1 Día</div>
+                  <div className="text-base font-bold tabular-nums text-[#1C1917]">
+                    {lang === 'en' ? 'Guide' : 'Guía'}
+                  </div>
                   <div className="mt-0.5 text-[11px] font-semibold text-[#57534E]">
-                    {t.aboutStatRoutes}
+                    {activeCity.statRoutes[lang]}
                   </div>
                 </div>
                 <div className="px-2">
-                  <div className="text-base font-bold tabular-nums text-[#EA580C]">79 km</div>
+                  <div className="text-base font-bold text-[#EA580C]">
+                    {activeCity.department}
+                  </div>
                   <div className="mt-0.5 text-[11px] font-semibold text-[#57534E]">
-                    {t.aboutStatDrive}
+                    {activeCity.statDistance[lang]}
                   </div>
                 </div>
               </div>
@@ -328,7 +282,9 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
             <div className="flex items-center gap-2">
               <CalendarDays size={19} className="text-[#F97316]" />
               <h2 className="font-display text-lg font-bold text-[#1C1917]">
-                {t.calendarTitle}
+                {lang === 'en'
+                  ? `${activeCity.name} Festivities Calendar`
+                  : `Calendario de Festividades · ${activeCity.name}`}
               </h2>
             </div>
           </div>

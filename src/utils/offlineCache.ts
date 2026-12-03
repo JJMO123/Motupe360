@@ -13,9 +13,12 @@ const OFFLINE_CACHE_NAME = 'motupe360-panoramas-cache';
 
 export type CachedCommunityPhoto = {
   id: string;
+  cityId?: string;
   title: string;
   description: string;
   locationName: string;
+  latitude?: number;
+  longitude?: number;
   category: 'nature' | 'culture' | 'religious' | 'viewpoint';
   imageDataUrl: string;
   is360: boolean;
@@ -29,6 +32,7 @@ export type CachedCommunityPhoto = {
 
 export type CachedBusinessListing = {
   id: string;
+  cityId?: string;
   name: string;
   category: 'restaurant' | 'lodging' | 'crafts' | 'tours' | 'services';
   description: string;
@@ -48,6 +52,7 @@ export type CachedBusinessListing = {
 
 export type CachedCustomPlace = {
   id: string;
+  cityId?: string;
   name: string;
   nameEn: string;
   category: 'culture' | 'nature' | 'religious';
@@ -69,9 +74,12 @@ export type CachedCustomPlace = {
 
 export type QueuedCommunitySubmission = {
   id: string;
+  cityId?: string;
   title: string;
   description: string;
   locationName: string;
+  latitude?: number;
+  longitude?: number;
   category: 'nature' | 'culture' | 'religious' | 'viewpoint';
   imageDataUrl: string;
   is360: boolean;

@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<
         <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-6 text-center">
           <div className="max-w-md rounded-2xl border border-[#E7E5E4] bg-white p-6 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
             <h1 className="font-display text-lg font-bold text-[#1C1917]">
-              Algo salió mal en Motupe360
+              Algo salió mal en Perú en 360°
             </h1>
             <p className="mt-2 text-sm text-[#57534E]">
               Ocurrió un problema temporal al conectar con los servicios. Por favor, recarga la página.

@@ -34,6 +34,7 @@ import { PlaceComments } from '../components/PlaceComments';
 import { PlaceRatingCard } from '../components/PlaceRatingCard';
 import { QRCodeModal } from '../components/QRCodeModal';
 import { useAuth } from '../context/AuthContext';
+import { getCityById } from '../data/cities';
 import { getCoordinates, getPlaceText } from '../data/places';
 import { db } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
@@ -119,26 +120,35 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 }) => {
   const { allPlaces, loadingCustom } = useAllPlaces();
 
-  const placeIndex = useMemo(
-    () => allPlaces.findIndex((p) => p.id === placeId),
+  const place = useMemo(
+    () => allPlaces.find((p) => p.id === placeId),
     [allPlaces, placeId]
   );
-  const place = placeIndex >= 0 ? allPlaces[placeIndex] : undefined;
+  const placeCityId = place?.cityId || 'motupe';
+  const placeCity = useMemo(() => getCityById(placeCityId), [placeCityId]);
+  const cityPlaces = useMemo(
+    () => allPlaces.filter((p) => (p.cityId || 'motupe') === placeCityId),
+    [allPlaces, placeCityId]
+  );
+  const placeIndex = useMemo(
+    () => cityPlaces.findIndex((p) => p.id === placeId),
+    [cityPlaces, placeId]
+  );
   const coordinates = useMemo(() => getCoordinates(place?.link), [place]);
 
   const prevPlace = useMemo(
     () =>
-      placeIndex >= 0 && allPlaces.length > 0
-        ? allPlaces[(placeIndex - 1 + allPlaces.length) % allPlaces.length]
+      placeIndex >= 0 && cityPlaces.length > 0
+        ? cityPlaces[(placeIndex - 1 + cityPlaces.length) % cityPlaces.length]
         : null,
-    [allPlaces, placeIndex]
+    [cityPlaces, placeIndex]
   );
   const nextPlace = useMemo(
     () =>
-      placeIndex >= 0 && allPlaces.length > 0
-        ? allPlaces[(placeIndex + 1) % allPlaces.length]
+      placeIndex >= 0 && cityPlaces.length > 0
+        ? cityPlaces[(placeIndex + 1) % cityPlaces.length]
         : null,
-    [allPlaces, placeIndex]
+    [cityPlaces, placeIndex]
   );
 
   const [isSaved, setIsSaved] = useState(false);
@@ -172,7 +182,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
   const nearby360Places = useMemo(() => {
     if (!place || !coordinates) return [];
-    return allPlaces
+    return cityPlaces
       .filter((p) => p.id !== place.id)
       .map((p) => {
         const coords = getCoordinates(p.link);
@@ -182,7 +192,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       .filter((entry) => entry.distKm < 900)
       .sort((a, b) => a.distKm - b.distKm)
       .slice(0, 2);
-  }, [allPlaces, place, coordinates]);
+  }, [cityPlaces, place, coordinates]);
 
   useEffect(() => {
     let active = true;
@@ -232,8 +242,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   }, []);
 
   const nearbyTouristBusinesses = useMemo(() => {
-    const baseCoords = coordinates ?? { latitude: -6.153, longitude: -79.714 };
+    const baseCoords = coordinates ?? placeCity.center;
     return touristBusinesses
+      .filter((biz) => (biz.cityId || 'motupe') === placeCityId)
       .map((biz) => ({
         biz,
         distKm: haversineKm(baseCoords, {
@@ -243,7 +254,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       }))
       .sort((a, b) => a.distKm - b.distKm)
       .slice(0, 3);
-  }, [touristBusinesses, coordinates]);
+  }, [touristBusinesses, coordinates, placeCity.center, placeCityId]);
   const speechSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window;
 
@@ -348,7 +359,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       if (el) el.setAttribute('content', value);
     };
 
-    const pageTitle = `${loc.name} · Motupe360°`;
+    const pageTitle = `${loc.name} · ${placeCity.name} | Perú en 360°`;
     const absImage = resolveAbsUrl(place.thumbnail);
     const absUrl = `${window.location.origin}/#/place/${encodeURIComponent(place.id)}`;
     document.title = pageTitle;
@@ -364,9 +375,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
     return () => {
       document.title = prevTitle;
-      const defaultTitle = 'Motupe360 – Descubre Motupe en Recorridos 360°';
+      const defaultTitle = 'Perú en 360° – Descubre el Perú en Recorridos 360°';
       const defaultDesc =
-        'Explora los lugares turísticos e históricos de Motupe, Lambayeque con fotografías panorámicas 360°, mapas interactivos y audioguía.';
+        'Explora los lugares turísticos e históricos de Motupe, Lambayeque y el Perú con fotografías panorámicas 360°, mapas interactivos y audioguía.';
       const defaultImg = resolveAbsUrl('/assets/thumbnails/plaza_frontis_iglesia.png');
       setMeta('name', 'description', defaultDesc);
       setMeta('property', 'og:url', `${window.location.origin}/`);
@@ -378,7 +389,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       setMeta('name', 'twitter:description', defaultDesc);
       setMeta('name', 'twitter:image', defaultImg);
     };
-  }, [place, lang]);
+  }, [place, placeCity.name, lang]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -448,7 +459,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${localized.name} – Motupe360`,
+          title: `${localized.name} – Perú en 360°`,
           text: shareText,
           url: directUrl,
         });
@@ -675,7 +686,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               <h2 className="font-display truncate text-base font-bold text-white sm:text-lg">
                 {localized.name}
               </h2>
-              <p className="text-xs text-white/85">Motupe, Lambayeque</p>
+              <p className="text-xs text-white/85">
+                {placeCity.name}, {placeCity.department}
+              </p>
             </div>
             <button
               type="button"
@@ -702,19 +715,19 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       {!isFullscreen && (
         <div className="mx-auto w-full max-w-4xl flex-1 pb-12">
           {/* Quick Key Locations Jump Bar */}
-          {allPlaces.length > 1 && (
+          {cityPlaces.length > 1 && (
             <div className="border-b border-[#E7E5E4] bg-[#FAF9F6] px-4 py-3 sm:px-6">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#57534E] uppercase">
                   <Compass size={13} className="text-[#F97316]" />
-                  <span>{t.quickAccessTitle}</span>
+                  <span>{t.quickAccessTitle} · {placeCity.shortName}</span>
                 </div>
                 <span className="text-[11px] font-bold tabular-nums text-[#78716C]">
-                  {placeIndex + 1} / {allPlaces.length}
+                  {placeIndex + 1} / {cityPlaces.length}
                 </span>
               </div>
               <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-                {allPlaces.map((item) => {
+                {cityPlaces.map((item) => {
                   const isCurrent = item.id === place.id;
                   const itemText = getPlaceText(item, lang);
                   return (
@@ -742,7 +755,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           )}
 
           {/* Quick Previous / Next Place Bar */}
-          {prevPlace && nextPlace && allPlaces.length > 1 && (
+          {prevPlace && nextPlace && cityPlaces.length > 1 && (
             <div className="flex items-center justify-between border-b border-[#E7E5E4] bg-white px-4 py-2.5 text-xs sm:px-6">
               <button
                 type="button"

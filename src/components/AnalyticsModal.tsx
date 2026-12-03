@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { DEFAULT_CITY_ID, getCityById, PERU_CITIES } from '../data/cities';
 import { getPlaceText, PlaceCategory, places } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
@@ -113,6 +114,7 @@ type AnalyticsModalProps = {
   isOpen: boolean;
   onClose: () => void;
   lang: Language;
+  activeCityId?: string;
 };
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -135,6 +137,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   isOpen,
   onClose,
   lang,
+  activeCityId = DEFAULT_CITY_ID,
 }) => {
   const { isAdmin } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -156,6 +159,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   // Custom 360° place form state
   const [showPlaceForm, setShowPlaceForm] = useState(false);
   const [editingPlaceId, setEditingPlaceId] = useState<string | null>(null);
+  const [placeCityId, setPlaceCityId] = useState(activeCityId || DEFAULT_CITY_ID);
   const [placeName, setPlaceName] = useState('');
   const [placeNameEn, setPlaceNameEn] = useState('');
   const [placeCategory, setPlaceCategory] = useState<PlaceCategory>('nature');
@@ -178,6 +182,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   // Business form state
   const [showBizForm, setShowBizForm] = useState(false);
   const [editingBizId, setEditingBizId] = useState<string | null>(null);
+  const [bizCityId, setBizCityId] = useState(activeCityId || DEFAULT_CITY_ID);
   const [bizName, setBizName] = useState('');
   const [bizCategory, setBizCategory] = useState<BusinessCategory>('restaurant');
   const [bizDescription, setBizDescription] = useState('');
@@ -498,16 +503,18 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   };
 
   const resetBizForm = () => {
+    const city = getCityById(activeCityId || DEFAULT_CITY_ID);
     setShowBizForm(false);
     setEditingBizId(null);
+    setBizCityId(city.id);
     setBizName('');
     setBizCategory('restaurant');
     setBizDescription('');
     setBizAddress('');
     setBizWhatsapp('51');
     setBizSchedule('');
-    setBizLatitude('-6.1530');
-    setBizLongitude('-79.7140');
+    setBizLatitude(city.center.latitude.toFixed(4));
+    setBizLongitude(city.center.longitude.toFixed(4));
     setBizPlanTier('featured');
     setBizIs360(true);
     setBizPromoText('');
@@ -520,6 +527,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
   const startEditBusiness = (biz: BusinessRecord) => {
     setEditingBizId(biz.id);
+    setBizCityId(biz.cityId || DEFAULT_CITY_ID);
     setBizName(biz.name);
     setBizCategory(biz.category);
     setBizDescription(biz.description);
@@ -589,6 +597,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         const existingBiz = businesses.find((b) => b.id === editingBizId);
         const expiresAt = existingBiz?.membershipExpiresAtMs || Date.now() + THIRTY_DAYS_MS;
         await updateDoc(doc(db, 'businesses', editingBizId), {
+          cityId: bizCityId,
           name: cleanName.slice(0, 100),
           category: bizCategory,
           description: cleanDesc.slice(0, 500),
@@ -610,6 +619,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         const newId = `biz_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const expiresAt = Math.round(Date.now() + Math.max(1, bizMonths) * THIRTY_DAYS_MS);
         await setDoc(doc(db, 'businesses', newId), {
+          cityId: bizCityId,
           name: cleanName.slice(0, 100),
           category: bizCategory,
           description: cleanDesc.slice(0, 500),
@@ -708,8 +718,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   };
 
   const resetPlaceForm = () => {
+    const city = getCityById(activeCityId || DEFAULT_CITY_ID);
     setShowPlaceForm(false);
     setEditingPlaceId(null);
+    setPlaceCityId(city.id);
     setPlaceName('');
     setPlaceNameEn('');
     setPlaceCategory('nature');
@@ -719,8 +731,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceDuration('25–40 min');
     setPlaceAccess('Acceso libre · Mototaxi o a pie');
     setPlaceDistance('A 5 min de la Plaza de Armas');
-    setPlaceLatitude('-6.1530');
-    setPlaceLongitude('-79.7140');
+    setPlaceLatitude(city.center.latitude.toFixed(4));
+    setPlaceLongitude(city.center.longitude.toFixed(4));
     setPlaceAuthor('Junior Mattos');
     setPlaceStatus('active');
     setPlacePanoramaDataUrl('');
@@ -730,6 +742,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
   const startEditCustomPlace = (item: CustomPlaceRecord) => {
     setEditingPlaceId(item.id);
+    setPlaceCityId(item.cityId || DEFAULT_CITY_ID);
     setPlaceName(item.name);
     setPlaceNameEn(item.nameEn);
     setPlaceCategory(item.category);
@@ -821,7 +834,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setSavingPlace(true);
     setPlaceFormError(null);
 
+    const placeCity = getCityById(placeCityId);
     const payload = {
+      cityId: placeCity.id,
       name: cleanName.slice(0, 100),
       nameEn: cleanNameEn,
       category: placeCategory,
@@ -832,7 +847,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       bestTime: (placeBestTime.trim() || 'Todo el día').slice(0, 100),
       duration: (placeDuration.trim() || '25–40 min').slice(0, 80),
       access: (placeAccess.trim() || 'Acceso libre').slice(0, 120),
-      distance: (placeDistance.trim() || 'Motupe, Lambayeque').slice(0, 100),
+      distance: (placeDistance.trim() || `${placeCity.name}, ${placeCity.department}`).slice(0, 100),
       latitude: lat,
       longitude: lng,
       panoramaDataUrl: placePanoramaDataUrl,
@@ -1373,6 +1388,25 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <select
+                      aria-label={t.adminCityLabel}
+                      value={bizCityId}
+                      onChange={(e) => {
+                        const nextCity = getCityById(e.target.value);
+                        setBizCityId(nextCity.id);
+                        if (!editingBizId) {
+                          setBizLatitude(nextCity.center.latitude.toFixed(4));
+                          setBizLongitude(nextCity.center.longitude.toFixed(4));
+                        }
+                      }}
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs font-semibold text-[#1d1d1d] focus:border-[#F97316] focus:outline-none sm:col-span-2"
+                    >
+                      {PERU_CITIES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {t.adminCityLabel}: {c.name} ({c.department})
+                        </option>
+                      ))}
+                    </select>
                     <input
                       type="text"
                       required
@@ -1401,7 +1435,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       maxLength={160}
                       value={bizAddress}
                       onChange={(e) => setBizAddress(e.target.value)}
-                      placeholder="Dirección en Motupe"
+                      placeholder="Dirección del negocio"
                       className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs text-[#1d1d1d] focus:border-[#F97316] focus:outline-none"
                     />
                     <input
@@ -1576,6 +1610,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                   <p className="truncate text-sm font-bold text-[#231a0f]">
                                     {biz.name}
                                   </p>
+                                  <span className="rounded-md bg-[#FFF7ED] px-1.5 py-0.5 text-[10px] font-bold text-[#EA580C]">
+                                    {getCityById(biz.cityId).shortName}
+                                  </span>
                                   <span className="rounded-md bg-[#f3efe8] px-1.5 py-0.5 text-[10px] font-bold text-[#6e522d]">
                                     {planLabel}
                                   </span>
@@ -1768,6 +1805,25 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <select
+                      aria-label={t.adminCityLabel}
+                      value={placeCityId}
+                      onChange={(e) => {
+                        const nextCity = getCityById(e.target.value);
+                        setPlaceCityId(nextCity.id);
+                        if (!editingPlaceId) {
+                          setPlaceLatitude(nextCity.center.latitude.toFixed(4));
+                          setPlaceLongitude(nextCity.center.longitude.toFixed(4));
+                        }
+                      }}
+                      className="rounded-lg border border-[#e2ddd5] bg-[#faf9f8] px-3 py-2 text-xs font-semibold text-[#1d1d1d] focus:border-[#F97316] focus:outline-none sm:col-span-2"
+                    >
+                      {PERU_CITIES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {t.adminCityLabel}: {c.name} ({c.department})
+                        </option>
+                      ))}
+                    </select>
                     <input
                       type="text"
                       required
@@ -1947,9 +2003,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                               className="h-12 w-16 shrink-0 rounded-lg object-cover"
                             />
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-bold text-[#231a0f]">
-                                {item.name}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-sm font-bold text-[#231a0f]">
+                                  {item.name}
+                                </p>
+                                <span className="rounded-md bg-[#FFF7ED] px-1.5 py-0.5 text-[10px] font-bold text-[#EA580C]">
+                                  {getCityById(item.cityId).shortName}
+                                </span>
+                              </div>
                               <p className="truncate text-[11px] text-[#666666]">
                                 {item.category} ·{' '}
                                 <span

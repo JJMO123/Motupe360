@@ -321,6 +321,17 @@
           "minLength": 2,
           "maxLength": 120
         },
+        "cityId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
         "category": {
           "type": "string",
           "enum": ["nature", "culture", "religious", "viewpoint"]
@@ -386,6 +397,11 @@
       "description": "Paid monthly local business showcase in Motupe managed by the app administrator.",
       "type": "object",
       "properties": {
+        "cityId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
         "name": {
           "type": "string",
           "minLength": 2,
@@ -551,6 +567,11 @@
       "description": "Admin-managed 360° tourist destination or park in Motupe displayed in Explore, Map, and 360° Viewer.",
       "type": "object",
       "properties": {
+        "cityId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
         "name": {
           "type": "string",
           "minLength": 2,

@@ -22,10 +22,10 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'Motupe360 – Galería Panorámica 360°',
-        short_name: 'Motupe360',
+        name: 'Perú en 360° – Turismo Panorámico',
+        short_name: 'Perú en 360°',
         description:
-          'Explora los lugares turísticos e históricos de Motupe, Lambayeque con recorridos panorámicos 360°, mapas interactivos y notas personales.',
+          'Explora los lugares turísticos e históricos de Lambayeque y el Perú con recorridos panorámicos 360°, mapas interactivos y comunidad.',
         theme_color: '#FAF9F6',
         background_color: '#FAF9F6',
         display: 'standalone',
@@ -43,7 +43,7 @@ export default defineConfig({
             icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
-            name: 'Mapa de Motupe',
+            name: 'Mapa del destino',
             short_name: 'Mapa',
             url: '/#/map',
             icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],

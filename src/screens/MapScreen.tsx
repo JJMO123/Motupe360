@@ -1,8 +1,9 @@
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import L from 'leaflet';
-import { LocateFixed, MessageCircle, Navigation, Store, View, X } from 'lucide-react';
+import { Compass, LocateFixed, MessageCircle, Navigation, Store, View, X } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
+import { CityPreviewSpot, getCityById } from '../data/cities';
 import {
   getCoordinates,
   getPlaceText,
@@ -29,12 +30,14 @@ import {
 type MapScreenProps = {
   onSelectPlace: (place: Place) => void;
   lang: Language;
+  activeCityId: string;
+  onDetectedLocation?: (coords: GeoCoords) => void;
 };
 
 type CategoryFilter = 'all' | PlaceCategory | 'businesses';
 
-function createPinIcon(indexLabel: string, selected: boolean, isBusiness = false) {
-  const fill = selected ? '#1C1917' : isBusiness ? '#1C1917' : '#F97316';
+function createPinIcon(indexLabel: string, selected: boolean, isBusiness = false, isPreview = false) {
+  const fill = selected ? '#1C1917' : isBusiness ? '#1C1917' : isPreview ? '#78716C' : '#F97316';
   const ring = selected ? '0 0 0 4px rgba(249,115,22,0.42), 0 4px 14px rgba(28,25,23,0.28)' : '0 3px 10px rgba(28,25,23,0.28)';
   const size = selected ? 38 : 32;
   return L.divIcon({
@@ -75,7 +78,12 @@ function createUserLocationIcon() {
   });
 }
 
-export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => {
+export const MapScreen: React.FC<MapScreenProps> = ({
+  onSelectPlace,
+  lang,
+  activeCityId,
+  onDetectedLocation,
+}) => {
   const { user } = useAuth();
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -87,17 +95,45 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [selectedBusiness, setSelectedBusiness] = useState<BusinessRecord | null>(null);
+  const [selectedPreviewSpot, setSelectedPreviewSpot] = useState<CityPreviewSpot | null>(null);
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
   const [userLocation, setUserLocation] = useState<GeoCoords | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const t = uiText[lang];
+  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+
+  const cityPlaces = useMemo(
+    () => allPlaces.filter((p) => (p.cityId || 'motupe') === activeCityId),
+    [allPlaces, activeCityId]
+  );
+
+  const cityBusinesses = useMemo(
+    () => businesses.filter((b) => (b.cityId || 'motupe') === activeCityId),
+    [businesses, activeCityId]
+  );
 
   useEffect(() => {
-    if (!selectedPlace && !selectedBusiness && allPlaces.length > 0) {
-      setSelectedPlace(allPlaces[0]);
+    setSelectedPlace(null);
+    setSelectedBusiness(null);
+    setSelectedPreviewSpot(null);
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.setView(
+        [activeCity.center.latitude, activeCity.center.longitude],
+        activeCity.defaultZoom
+      );
     }
-  }, [allPlaces, selectedPlace, selectedBusiness]);
+  }, [activeCity]);
+
+  useEffect(() => {
+    if (!selectedPlace && !selectedBusiness && !selectedPreviewSpot) {
+      if (cityPlaces.length > 0) {
+        setSelectedPlace(cityPlaces[0]);
+      } else if (activeCity.previewSpots.length > 0) {
+        setSelectedPreviewSpot(activeCity.previewSpots[0]);
+      }
+    }
+  }, [cityPlaces, activeCity.previewSpots, selectedPlace, selectedBusiness, selectedPreviewSpot]);
 
   useEffect(() => {
     let active = true;
@@ -150,15 +186,20 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
 
   const visiblePlaces = useMemo(() => {
     if (selectedCategory === 'businesses') return [];
-    return allPlaces.filter(
+    return cityPlaces.filter(
       (p) => selectedCategory === 'all' || p.category === selectedCategory
     );
-  }, [allPlaces, selectedCategory]);
+  }, [cityPlaces, selectedCategory]);
 
   const visibleBusinesses = useMemo(() => {
     if (selectedCategory !== 'all' && selectedCategory !== 'businesses') return [];
-    return businesses;
-  }, [businesses, selectedCategory]);
+    return cityBusinesses;
+  }, [cityBusinesses, selectedCategory]);
+
+  const visiblePreviewSpots = useMemo(() => {
+    if (cityPlaces.length > 0 || selectedCategory === 'businesses') return [];
+    return activeCity.previewSpots;
+  }, [cityPlaces.length, selectedCategory, activeCity.previewSpots]);
 
   const nearestPlaces = useMemo(() => {
     if (!userLocation) return [];
@@ -180,7 +221,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
 
     const map = L.map(mapContainerRef.current, {
       zoomControl: true,
-    }).setView([-6.165, -79.735], 12);
+    }).setView([activeCity.center.latitude, activeCity.center.longitude], activeCity.defaultZoom);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
@@ -196,7 +237,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
       markersLayerRef.current = null;
       userMarkerRef.current = null;
     };
-  }, []);
+  }, [activeCity.center.latitude, activeCity.center.longitude, activeCity.defaultZoom]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -214,12 +255,29 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
       const isSelected = selectedPlace?.id === place.id;
       const pinText = /^\d+$/.test(place.id) ? place.id : `P${idx + 1}`;
       const marker = L.marker([coords.latitude, coords.longitude], {
-        icon: createPinIcon(pinText, isSelected, false),
+        icon: createPinIcon(pinText, isSelected, false, false),
       });
 
       marker.on('click', () => {
         setSelectedBusiness(null);
+        setSelectedPreviewSpot(null);
         setSelectedPlace(place);
+      });
+
+      marker.addTo(layerGroup);
+    });
+
+    visiblePreviewSpots.forEach((spot, idx) => {
+      bounds.push([spot.latitude, spot.longitude]);
+      const isSelected = selectedPreviewSpot?.id === spot.id;
+      const marker = L.marker([spot.latitude, spot.longitude], {
+        icon: createPinIcon(`•${idx + 1}`, isSelected, false, true),
+      });
+
+      marker.on('click', () => {
+        setSelectedPlace(null);
+        setSelectedBusiness(null);
+        setSelectedPreviewSpot(spot);
       });
 
       marker.addTo(layerGroup);
@@ -229,21 +287,37 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
       bounds.push([biz.latitude, biz.longitude]);
       const isSelected = selectedBusiness?.id === biz.id;
       const marker = L.marker([biz.latitude, biz.longitude], {
-        icon: createPinIcon('★', isSelected, true),
+        icon: createPinIcon('★', isSelected, true, false),
       });
 
       marker.on('click', () => {
         setSelectedPlace(null);
+        setSelectedPreviewSpot(null);
         setSelectedBusiness(biz);
       });
 
       marker.addTo(layerGroup);
     });
 
-    if (bounds.length > 0 && !selectedPlace && !selectedBusiness && !userLocation) {
-      map.fitBounds(bounds, { padding: [36, 36] });
+    if (
+      bounds.length > 0 &&
+      !selectedPlace &&
+      !selectedBusiness &&
+      !selectedPreviewSpot &&
+      !userLocation
+    ) {
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: activeCity.defaultZoom + 1 });
     }
-  }, [visiblePlaces, visibleBusinesses, selectedPlace, selectedBusiness, userLocation]);
+  }, [
+    visiblePlaces,
+    visibleBusinesses,
+    visiblePreviewSpots,
+    selectedPlace,
+    selectedBusiness,
+    selectedPreviewSpot,
+    userLocation,
+    activeCity.defaultZoom,
+  ]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -275,6 +349,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
         };
         setUserLocation(nextLoc);
         setLocating(false);
+        onDetectedLocation?.(nextLoc);
 
         const closest = visiblePlaces
           .map((p) => {
@@ -286,6 +361,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
 
         if (closest) {
           setSelectedBusiness(null);
+          setSelectedPreviewSpot(null);
           setSelectedPlace(closest.place);
           const map = mapInstanceRef.current;
           const closestCoords = getCoordinates(closest.place.link);
@@ -298,6 +374,8 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
               { padding: [50, 50], maxZoom: 14 }
             );
           }
+        } else if (mapInstanceRef.current) {
+          mapInstanceRef.current.setView([nextLoc.latitude, nextLoc.longitude], 13);
         }
       },
       () => {
@@ -358,6 +436,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 setSelectedCategory(cat.key);
                 setSelectedPlace(null);
                 setSelectedBusiness(null);
+                setSelectedPreviewSpot(null);
               }}
               className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 active
@@ -397,6 +476,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
                 type="button"
                 onClick={() => {
                   setSelectedBusiness(null);
+                  setSelectedPreviewSpot(null);
                   setSelectedPlace(place);
                   const c = getCoordinates(place.link);
                   if (c && mapInstanceRef.current) {
@@ -418,6 +498,15 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
               </button>
             );
           })}
+        </div>
+      )}
+
+      {/* Subtle expansion notice when a city has preview reference pins */}
+      {visiblePreviewSpots.length > 0 && (
+        <div className="mx-auto mb-2 w-full max-w-5xl px-4 sm:px-6">
+          <div className="rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2 text-[11px] font-medium text-[#57534E]">
+            {t.cityMapPreviewNotice}
+          </div>
         </div>
       )}
 
@@ -582,6 +671,42 @@ export const MapScreen: React.FC<MapScreenProps> = ({ onSelectPlace, lang }) => 
               >
                 <Navigation size={14} className="text-[#F97316]" />
                 <span>GPS</span>
+              </a>
+            </div>
+          </div>
+        ) : selectedPreviewSpot ? (
+          <div className="absolute right-7 bottom-6 left-7 z-20 mx-auto max-w-md rounded-2xl border border-[#E7E5E4] bg-white/95 p-4 shadow-[0_8px_24px_rgba(28,25,23,0.12)] backdrop-blur-md sm:left-10 sm:right-auto sm:w-full">
+            <button
+              type="button"
+              onClick={() => setSelectedPreviewSpot(null)}
+              aria-label="Cerrar tarjeta"
+              className="absolute top-3 right-3 rounded-lg p-1.5 text-[#78716C] hover:bg-[#F5F5F4] cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="pr-7">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-[#EA580C] uppercase">
+                <Compass size={11} />
+                {t.cityPreviewBadge} · {selectedPreviewSpot.category[lang]}
+              </span>
+              <h3 className="font-display mt-1 truncate text-base font-bold text-[#1C1917]">
+                {selectedPreviewSpot.name[lang]}
+              </h3>
+              <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">
+                {selectedPreviewSpot.summary[lang]}
+              </p>
+            </div>
+
+            <div className="mt-3">
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedPreviewSpot.latitude},${selectedPreviewSpot.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-4 text-xs font-bold text-white transition-colors hover:bg-[#292524]"
+              >
+                <Navigation size={14} className="text-[#F97316]" />
+                <span>{t.directions}</span>
               </a>
             </div>
           </div>

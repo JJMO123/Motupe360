@@ -17,6 +17,8 @@ import {
   Compass,
   Heart,
   ImagePlus,
+  LocateFixed,
+  Map as MapIcon,
   MapPin,
   MessageCircle,
   Send,
@@ -25,12 +27,25 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CommunityLocationModalTarget,
+  CommunityLocationViewerModal,
+  LocationPickerMap,
+} from '../components/LocationPickerMap';
 import { PanoramicCameraModal } from '../components/PanoramicCameraModal';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { useAuth } from '../context/AuthContext';
+import {
+  DEFAULT_CITY_ID,
+  getCityById,
+  PERU_CITIES,
+  PERU_LANDMARK_PRESETS,
+} from '../data/cities';
+import { getCoordinates } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { Language, uiText } from '../i18n/translations';
+import { haversineKm, useAllPlaces } from '../utils/customPlaces';
 import {
   compressImageFileToDataUrl,
   ProcessedPanorama,
@@ -49,9 +64,12 @@ export type CommunityCategory = 'nature' | 'culture' | 'religious' | 'viewpoint'
 
 export type CommunityPhotoRecord = {
   id: string;
+  cityId?: string;
   title: string;
   description: string;
   locationName: string;
+  latitude?: number;
+  longitude?: number;
   category: CommunityCategory;
   imageDataUrl: string;
   is360: boolean;
@@ -83,7 +101,30 @@ type CommunityCommentRecord = {
 type CommunityScreenProps = {
   lang: Language;
   highlightedPhotoId?: string;
+  activeCityId?: string;
 };
+
+type LocationSuggestion = {
+  id: string;
+  label: string;
+  subtitle: string;
+  latitude: number;
+  longitude: number;
+  cityId?: string;
+};
+
+function findNearestCityId(lat: number, lng: number): string | undefined {
+  let bestCityId: string | undefined;
+  let bestKm = Infinity;
+  for (const city of PERU_CITIES) {
+    const dist = haversineKm({ latitude: lat, longitude: lng }, city.center);
+    if (dist <= city.radiusKm * 1.5 && dist < bestKm) {
+      bestKm = dist;
+      bestCityId = city.id;
+    }
+  }
+  return bestCityId;
+}
 
 function chunkArray<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -110,11 +151,27 @@ function mapCommunityDoc(docSnap: {
   const status: CommunityPhotoRecord['status'] =
     rawStatus === 'approved' || rawStatus === 'rejected' ? rawStatus : 'pending';
 
+  const cityId =
+    typeof data.cityId === 'string' && data.cityId.trim()
+      ? data.cityId.trim()
+      : undefined;
+  const latitude =
+    typeof data.latitude === 'number' && Number.isFinite(data.latitude)
+      ? data.latitude
+      : undefined;
+  const longitude =
+    typeof data.longitude === 'number' && Number.isFinite(data.longitude)
+      ? data.longitude
+      : undefined;
+
   return {
     id: docSnap.id,
+    cityId,
     title: String(data.title ?? ''),
     description: String(data.description ?? ''),
     locationName: String(data.locationName ?? ''),
+    latitude,
+    longitude,
     category,
     imageDataUrl: String(data.imageDataUrl ?? ''),
     is360: Boolean(data.is360),
@@ -143,9 +200,12 @@ function formatDate(ms: number, lang: Language): string {
 export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   lang,
   highlightedPhotoId,
+  activeCityId = DEFAULT_CITY_ID,
 }) => {
   const { user, isAdmin, authReady, isSigningIn, authError, signInWithGoogle } = useAuth();
   const isOnline = useOnlineStatus();
+  const { allPlaces } = useAllPlaces();
+  const activeCity = getCityById(activeCityId);
   const t = uiText[lang];
 
   const [approvedPhotos, setApprovedPhotos] = useState<CommunityPhotoRecord[]>([]);
@@ -155,7 +215,10 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   );
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<'all' | CommunityCategory>('all');
+  const [cityFilter, setCityFilter] = useState<'all' | 'active'>('all');
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [locationViewerTarget, setLocationViewerTarget] =
+    useState<CommunityLocationModalTarget | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Social state: likes & comments keyed by photoId
@@ -175,6 +238,16 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const [capturedMedia, setCapturedMedia] = useState<ProcessedPanorama | null>(null);
   const [title, setTitle] = useState('');
   const [locationName, setLocationName] = useState('');
+  const [selectedCoords, setSelectedCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+  const [selectedCityId, setSelectedCityId] = useState<string | undefined>(activeCityId);
+  const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+  const [showMapPicker, setShowMapPicker] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [remoteSuggestions, setRemoteSuggestions] = useState<LocationSuggestion[]>([]);
+  const [searchingRemote, setSearchingRemote] = useState(false);
   const [category, setCategory] = useState<CommunityCategory>('viewpoint');
   const [description, setDescription] = useState('');
   const [confirmedTouristOnly, setConfirmedTouristOnly] = useState(false);
@@ -183,6 +256,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const openedHighlightRef = useRef<string | null>(null);
+  const locationBoxRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -385,7 +459,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
       for (const item of queuedSubmissions) {
         if (cancelled) break;
         try {
-          await setDoc(doc(db, 'community_photos', item.id), {
+          const docPayload: Record<string, unknown> = {
             title: item.title,
             description: item.description,
             locationName: item.locationName,
@@ -399,7 +473,18 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
             rejectionReason: '',
             createdAt: serverTimestamp(),
             reviewedAt: serverTimestamp(),
-          });
+          };
+          if (item.cityId) {
+            docPayload.cityId = item.cityId;
+          }
+          if (
+            typeof item.latitude === 'number' &&
+            typeof item.longitude === 'number'
+          ) {
+            docPayload.latitude = item.latitude;
+            docPayload.longitude = item.longitude;
+          }
+          await setDoc(doc(db, 'community_photos', item.id), docPayload);
           await removeQueuedCommunitySubmission(item.id);
           uploadedAny = true;
         } catch {
@@ -453,15 +538,279 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     });
   }, [highlightedPhotoId, approvedPhotos, categoryLabels]);
 
+  // Offline instant Peru + places catalog for Facebook/Instagram-style location autocomplete
+  const localSuggestions = useMemo<LocationSuggestion[]>(() => {
+    const placeItems: LocationSuggestion[] = [];
+    for (const p of allPlaces) {
+      const coords = getCoordinates(p.link);
+      if (!coords) continue;
+      const pCity = getCityById(p.cityId || DEFAULT_CITY_ID);
+      placeItems.push({
+        id: `place-${p.id}`,
+        label: lang === 'en' ? p.nameEn : p.name,
+        subtitle: `${pCity.name}, ${pCity.department}`,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        cityId: pCity.id,
+      });
+    }
+    const presetItems: LocationSuggestion[] = PERU_LANDMARK_PRESETS.map((preset) => ({
+      id: preset.id,
+      label: preset.name,
+      subtitle: preset.subtitle,
+      latitude: preset.latitude,
+      longitude: preset.longitude,
+      cityId: preset.cityId,
+    }));
+    return [...placeItems, ...presetItems];
+  }, [allPlaces, lang]);
+
+  const matchingLocalSuggestions = useMemo(() => {
+    const q = locationName.trim().toLowerCase();
+    if (!q) {
+      return localSuggestions.slice(0, 7);
+    }
+    return localSuggestions
+      .filter(
+        (item) =>
+          item.label.toLowerCase().includes(q) ||
+          item.subtitle.toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [localSuggestions, locationName]);
+
+  // Debounced OpenStreetMap Nominatim search across Peru when typing online
+  useEffect(() => {
+    const q = locationName.trim();
+    if (!showLocationDropdown || !isOnline || q.length < 3) {
+      setRemoteSuggestions([]);
+      setSearchingRemote(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearchingRemote(true);
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=pe&limit=5&addressdetails=1&q=${encodeURIComponent(
+            q
+          )}`,
+          {
+            signal: controller.signal,
+            headers: {
+              'Accept-Language': lang === 'en' ? 'en' : 'es',
+            },
+          }
+        );
+        if (!res.ok) {
+          setRemoteSuggestions([]);
+          return;
+        }
+        const rows = (await res.json()) as Array<{
+          place_id?: number;
+          name?: string;
+          display_name?: string;
+          lat?: string;
+          lon?: string;
+        }>;
+        const mapped: LocationSuggestion[] = rows
+          .map((row): LocationSuggestion | null => {
+            const lat = Number(row.lat);
+            const lng = Number(row.lon);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+            const parts = String(row.display_name || '')
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const primary = row.name?.trim() || parts[0] || q;
+            const secondary = parts.slice(1, 4).join(', ') || 'Perú';
+            return {
+              id: `osm-${row.place_id ?? `${lat}_${lng}`}`,
+              label: primary.slice(0, 90),
+              subtitle: secondary.slice(0, 90),
+              latitude: lat,
+              longitude: lng,
+              cityId: findNearestCityId(lat, lng),
+            };
+          })
+          .filter((item): item is LocationSuggestion => item !== null);
+        setRemoteSuggestions(mapped);
+      } catch {
+        setRemoteSuggestions([]);
+      } finally {
+        setSearchingRemote(false);
+      }
+    }, 450);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [locationName, showLocationDropdown, isOnline, lang]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    if (!showLocationDropdown) return;
+    const onPointerDown = (ev: MouseEvent) => {
+      if (
+        locationBoxRef.current &&
+        !locationBoxRef.current.contains(ev.target as Node)
+      ) {
+        setShowLocationDropdown(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [showLocationDropdown]);
+
   const filteredPhotos = useMemo(() => {
-    if (categoryFilter === 'all') return approvedPhotos;
-    return approvedPhotos.filter((item) => item.category === categoryFilter);
-  }, [approvedPhotos, categoryFilter]);
+    return approvedPhotos.filter((item) => {
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) {
+        return false;
+      }
+      if (cityFilter === 'active') {
+        const itemCity = item.cityId || DEFAULT_CITY_ID;
+        if (itemCity !== activeCityId) return false;
+      }
+      return true;
+    });
+  }, [approvedPhotos, categoryFilter, cityFilter, activeCityId]);
 
   const pendingOrRejectedMine = useMemo(
     () => mySubmissions.filter((item) => item.status !== 'approved'),
     [mySubmissions]
   );
+
+  const handleSelectLocationSuggestion = (item: LocationSuggestion) => {
+    setLocationName(item.label);
+    setSelectedCoords({ latitude: item.latitude, longitude: item.longitude });
+    setSelectedCityId(item.cityId || findNearestCityId(item.latitude, item.longitude));
+    setShowLocationDropdown(false);
+  };
+
+  const resolvePlaceLabelFromCoords = async (
+    lat: number,
+    lng: number,
+    fallbackLabel: string
+  ): Promise<string> => {
+    let bestPreset: { item: LocationSuggestion; km: number } | null = null;
+    for (const s of localSuggestions) {
+      const km = haversineKm(
+        { latitude: lat, longitude: lng },
+        { latitude: s.latitude, longitude: s.longitude }
+      );
+      if (km <= 3.5 && (!bestPreset || km < bestPreset.km)) {
+        bestPreset = { item: s, km };
+      }
+    }
+    if (bestPreset) {
+      return bestPreset.item.label;
+    }
+
+    if (navigator.onLine) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(
+            6
+          )}&lon=${lng.toFixed(6)}`,
+          {
+            headers: {
+              'Accept-Language': lang === 'en' ? 'en' : 'es',
+            },
+          }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            name?: string;
+            display_name?: string;
+            address?: {
+              attraction?: string;
+              village?: string;
+              town?: string;
+              city?: string;
+              suburb?: string;
+              state?: string;
+            };
+          };
+          const area =
+            data.name?.trim() ||
+            data.address?.attraction ||
+            data.address?.suburb ||
+            data.address?.town ||
+            data.address?.village ||
+            data.address?.city;
+          const region = data.address?.city || data.address?.town || data.address?.state;
+          if (area && region && area !== region) {
+            return `${area}, ${region}`.slice(0, 120);
+          }
+          if (area) return area.slice(0, 120);
+          if (data.display_name) {
+            return data.display_name
+              .split(',')
+              .slice(0, 2)
+              .map((s) => s.trim())
+              .join(', ')
+              .slice(0, 120);
+          }
+        }
+      } catch {
+        // fallback below
+      }
+    }
+    return fallbackLabel;
+  };
+
+  const handleUseMyGps = () => {
+    if (!navigator.geolocation) {
+      setToastMsg(t.nearMeErrorUnavailable);
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setSelectedCoords({ latitude, longitude });
+        const nearCityId = findNearestCityId(latitude, longitude);
+        if (nearCityId) {
+          setSelectedCityId(nearCityId);
+        }
+        setShowLocationDropdown(false);
+        const fallback = `${activeCity.name} (${latitude.toFixed(4)}, ${longitude.toFixed(
+          4
+        )})`;
+        void resolvePlaceLabelFromCoords(latitude, longitude, fallback).then(
+          (resolved) => {
+            setLocationName(resolved);
+            setLocatingGps(false);
+          }
+        );
+      },
+      () => {
+        setLocatingGps(false);
+        setToastMsg(t.nearMeErrorDenied);
+      },
+      { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }
+    );
+  };
+
+  const handleMapCoordinatesPicked = (lat: number, lng: number) => {
+    setSelectedCoords({ latitude: lat, longitude: lng });
+    const nearCityId = findNearestCityId(lat, lng);
+    if (nearCityId) {
+      setSelectedCityId(nearCityId);
+    }
+    if (!locationName.trim() || /\(-?\d+\.\d+,\s*-?\d+\.\d+\)/.test(locationName)) {
+      const fallback = `${getCityById(nearCityId || activeCityId).name} (${lat.toFixed(
+        4
+      )}, ${lng.toFixed(4)})`;
+      void resolvePlaceLabelFromCoords(lat, lng, fallback).then((resolved) => {
+        setLocationName((curr) =>
+          !curr.trim() || /\(-?\d+\.\d+,\s*-?\d+\.\d+\)/.test(curr) ? resolved : curr
+        );
+      });
+    }
+  };
 
   const handleOpenCamera = async () => {
     if (!user) {
@@ -541,11 +890,25 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     setIsSubmitting(true);
     const photoId = `cp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
+    const derivedCityId =
+      selectedCityId ||
+      (selectedCoords
+        ? findNearestCityId(selectedCoords.latitude, selectedCoords.longitude)
+        : undefined) ||
+      activeCityId;
+
     const payload: QueuedCommunitySubmission = {
       id: photoId,
+      cityId: derivedCityId,
       title: cleanTitle.slice(0, 90),
       description: modDesc.cleanText.slice(0, 500),
       locationName: cleanLocation.slice(0, 120),
+      ...(selectedCoords
+        ? {
+            latitude: selectedCoords.latitude,
+            longitude: selectedCoords.longitude,
+          }
+        : {}),
       category,
       imageDataUrl: capturedMedia.dataUrl,
       is360: capturedMedia.is360,
@@ -562,6 +925,10 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
       setCapturedMedia(null);
       setTitle('');
       setLocationName('');
+      setSelectedCoords(null);
+      setSelectedCityId(activeCityId);
+      setShowMapPicker(false);
+      setShowLocationDropdown(false);
       setDescription('');
       setConfirmedTouristOnly(false);
       setShowComposer(false);
@@ -582,7 +949,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     }
 
     try {
-      await setDoc(doc(db, 'community_photos', photoId), {
+      const docPayload: Record<string, unknown> = {
         title: payload.title,
         description: payload.description,
         locationName: payload.locationName,
@@ -596,7 +963,19 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
         rejectionReason: '',
         createdAt: serverTimestamp(),
         reviewedAt: serverTimestamp(),
-      });
+      };
+      if (payload.cityId) {
+        docPayload.cityId = payload.cityId;
+      }
+      if (
+        typeof payload.latitude === 'number' &&
+        typeof payload.longitude === 'number'
+      ) {
+        docPayload.latitude = payload.latitude;
+        docPayload.longitude = payload.longitude;
+      }
+
+      await setDoc(doc(db, 'community_photos', photoId), docPayload);
 
       resetComposer();
       setToastMsg(t.communityToastSubmitted);
@@ -722,12 +1101,12 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     const shareUrl = `${window.location.origin}/#/community?photo=${encodeURIComponent(
       item.id
     )}`;
-    const shareText = `${item.title} (${item.locationName}) — Motupe360°`;
+    const shareText = `${item.title} (${item.locationName}) — Perú en 360°`;
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${item.title} – Motupe360`,
+          title: `${item.title} – Perú en 360°`,
           text: shareText,
           url: shareUrl,
         });
@@ -769,7 +1148,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
         <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold tracking-wider text-[#F97316] uppercase">
-              Motupe360 · Red de viajeros
+              Perú en 360° · Red de viajeros
             </p>
             <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#1C1917] sm:text-3xl">
               {t.communityTitle}
@@ -898,21 +1277,168 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                       className="w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
                     />
                   </div>
-                  <div>
+                  <div ref={locationBoxRef} className="relative">
                     <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
                       {t.communityLocationLabel}
                     </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={120}
-                      value={locationName}
-                      onChange={(e) => setLocationName(e.target.value)}
-                      placeholder={t.communityLocationPlaceholder}
-                      className="w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
-                    />
+                    <div className="relative">
+                      <MapPin
+                        size={15}
+                        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#F97316]"
+                      />
+                      <input
+                        type="text"
+                        required
+                        maxLength={120}
+                        value={locationName}
+                        onFocus={() => setShowLocationDropdown(true)}
+                        onChange={(e) => {
+                          setLocationName(e.target.value);
+                          setShowLocationDropdown(true);
+                        }}
+                        placeholder={t.communityLocationPlaceholder}
+                        className="w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] py-2.5 pr-9 pl-9 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                      />
+                      {locationName && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLocationName('');
+                            setSelectedCoords(null);
+                            setShowLocationDropdown(true);
+                          }}
+                          aria-label={t.communityClearLocationPin}
+                          className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-[#78716C] hover:bg-[#E7E5E4]/60 hover:text-[#1C1917] cursor-pointer"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+
+                    {showLocationDropdown &&
+                      (matchingLocalSuggestions.length > 0 ||
+                        remoteSuggestions.length > 0 ||
+                        searchingRemote) && (
+                        <div className="absolute right-0 left-0 z-30 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#E7E5E4] bg-white p-1.5 shadow-[0_12px_28px_rgba(28,25,23,0.14)]">
+                          {matchingLocalSuggestions.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleSelectLocationSuggestion(item)}
+                              className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#FFF7ED] cursor-pointer"
+                            >
+                              <MapPin
+                                size={15}
+                                className="mt-0.5 shrink-0 text-[#EA580C]"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-bold text-[#1C1917]">
+                                  {item.label}
+                                </p>
+                                <p className="truncate text-[11px] text-[#78716C]">
+                                  {item.subtitle}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+
+                          {remoteSuggestions.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleSelectLocationSuggestion(item)}
+                              className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#FFF7ED] cursor-pointer"
+                            >
+                              <MapPin
+                                size={15}
+                                className="mt-0.5 shrink-0 text-[#78716C]"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-bold text-[#1C1917]">
+                                  {item.label}
+                                </p>
+                                <p className="truncate text-[11px] text-[#78716C]">
+                                  {item.subtitle}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+
+                          {searchingRemote && (
+                            <div className="px-3 py-2 text-[11px] font-medium text-[#78716C]">
+                              {t.communitySearchingPlaces}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={locatingGps}
+                        onClick={handleUseMyGps}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] px-2.5 text-[11px] font-bold text-[#EA580C] transition-colors hover:bg-[#FFEDD5] disabled:opacity-60 cursor-pointer"
+                      >
+                        <LocateFixed size={13} />
+                        <span>
+                          {locatingGps
+                            ? t.communityLocatingGps
+                            : t.communityUseMyGps}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowLocationDropdown(false);
+                          if (!selectedCoords) {
+                            setSelectedCoords(activeCity.center);
+                          }
+                          setShowMapPicker((prev) => !prev);
+                        }}
+                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                          showMapPicker
+                            ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                            : 'border-[#E7E5E4] bg-[#FAF9F6] text-[#1C1917] hover:border-[#FDBA74] hover:bg-[#FFF7ED]'
+                        }`}
+                      >
+                        <MapIcon size={13} className="text-[#F97316]" />
+                        <span>
+                          {showMapPicker
+                            ? t.communityHideMap
+                            : t.communityPickOnMap}
+                        </span>
+                      </button>
+
+                      {selectedCoords && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCoords(null)}
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#E7E5E4] bg-white px-2 text-[11px] font-semibold text-[#57534E] hover:bg-[#F5F5F4] cursor-pointer"
+                        >
+                          <span className="tabular-nums">
+                            {t.communityPinAttachedLabel} ({selectedCoords.latitude.toFixed(3)},{' '}
+                            {selectedCoords.longitude.toFixed(3)})
+                          </span>
+                          <X size={12} className="text-[#78716C]" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
+
+                {showMapPicker && (
+                  <div className="rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-3">
+                    <p className="mb-2 text-xs font-medium text-[#57534E]">
+                      {t.communityMapPinHint}
+                    </p>
+                    <LocationPickerMap
+                      latitude={selectedCoords?.latitude ?? activeCity.center.latitude}
+                      longitude={selectedCoords?.longitude ?? activeCity.center.longitude}
+                      onChangeCoords={handleMapCoordinatesPicked}
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
@@ -1080,24 +1606,53 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
           </section>
         )}
 
-        {/* Category Filter Segmented Strip */}
-        <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
-          {(
-            ['all', 'viewpoint', 'nature', 'culture', 'religious'] as const
-          ).map((cat) => (
+        {/* Unified Peru vs Active City + Category Filter Strip */}
+        <div className="mb-5 flex flex-col gap-2.5">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             <button
-              key={cat}
               type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className={`min-h-[40px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                categoryFilter === cat
-                  ? 'bg-[#1C1917] text-white'
+              onClick={() => setCityFilter('all')}
+              className={`min-h-[38px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                cityFilter === 'all'
+                  ? 'bg-[#EA580C] text-white'
                   : 'border border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:text-[#1C1917]'
               }`}
             >
-              {cat === 'all' ? t.communityCatAll : categoryLabels[cat]}
+              {t.communityFilterAllPeru}
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setCityFilter('active')}
+              className={`flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                cityFilter === 'active'
+                  ? 'bg-[#EA580C] text-white'
+                  : 'border border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:text-[#1C1917]'
+              }`}
+            >
+              <MapPin
+                size={13}
+                className={cityFilter === 'active' ? 'text-white' : 'text-[#F97316]'}
+              />
+              <span>{activeCity.shortName}</span>
+            </button>
+            <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-[#E7E5E4]" />
+            {(
+              ['all', 'viewpoint', 'nature', 'culture', 'religious'] as const
+            ).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`min-h-[38px] shrink-0 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  categoryFilter === cat
+                    ? 'bg-[#1C1917] text-white'
+                    : 'border border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:text-[#1C1917]'
+                }`}
+              >
+                {cat === 'all' ? t.communityCatAll : categoryLabels[cat]}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Social Photo Feed */}
@@ -1124,6 +1679,9 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
               const isCommentsOpen = Boolean(openCommentsIds[item.id]);
               const draftText = commentDrafts[item.id] ?? '';
               const draftErr = commentErrors[item.id];
+              const hasPinnedCoords =
+                typeof item.latitude === 'number' &&
+                typeof item.longitude === 'number';
 
               return (
                 <article
@@ -1149,12 +1707,33 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         <p className="truncate text-sm font-bold text-[#1C1917]">
                           {item.authorName}
                         </p>
-                        <p className="flex items-center gap-1 truncate text-[11px] text-[#78716C]">
-                          <MapPin size={11} className="shrink-0 text-[#F97316]" />
-                          <span className="truncate">{item.locationName}</span>
+                        <div className="flex items-center gap-1 truncate text-[11px] text-[#78716C]">
+                          {hasPinnedCoords ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLocationViewerTarget({
+                                  title: item.title,
+                                  locationName: item.locationName,
+                                  latitude: item.latitude as number,
+                                  longitude: item.longitude as number,
+                                })
+                              }
+                              title={t.communityLocationTapHint}
+                              className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-[#EA580C] underline-offset-2 hover:underline cursor-pointer"
+                            >
+                              <MapPin size={11} className="shrink-0 text-[#F97316]" />
+                              <span className="truncate">{item.locationName}</span>
+                            </button>
+                          ) : (
+                            <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                              <MapPin size={11} className="shrink-0 text-[#F97316]" />
+                              <span className="truncate">{item.locationName}</span>
+                            </span>
+                          )}
                           <span aria-hidden="true">·</span>
                           <span className="shrink-0">{formatDate(item.createdAtMs, lang)}</span>
-                        </p>
+                        </div>
                       </div>
                     </div>
 
@@ -1439,6 +2018,14 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
         item={viewerItem}
         onClose={() => setViewerItem(null)}
         lang={lang}
+      />
+
+      <CommunityLocationViewerModal
+        target={locationViewerTarget}
+        onClose={() => setLocationViewerTarget(null)}
+        closeLabel={t.closeLabel}
+        directionsLabel={t.directions}
+        coordsLabel={t.communityLocationModalCoords}
       />
 
       {toastMsg && (

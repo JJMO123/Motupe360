@@ -86,7 +86,7 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
       },
       {
         id: 'motupe-ambassador',
-        title: lang === 'en' ? 'Motupe Ambassador' : 'Embajador Motupe360',
+        title: lang === 'en' ? 'Peru 360° Ambassador' : 'Embajador Perú 360°',
         requirement:
           lang === 'en'
             ? `Explore ${ambassadorTarget}+ places`
@@ -111,8 +111,8 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
       .join(', ');
     const summaryText =
       lang === 'en'
-        ? `My Motupe360 Passport: ${visitedPlaces.length}/${allPlaces.length} places explored and ${unlockedCount}/${badges.length} badges unlocked${unlockedNames ? ` (${unlockedNames})` : ''}!`
-        : `Mi Pasaporte Motupe360: ¡${visitedPlaces.length}/${allPlaces.length} lugares explorados y ${unlockedCount}/${badges.length} insignias desbloqueadas${unlockedNames ? ` (${unlockedNames})` : ''}!`;
+        ? `My Peru 360° Passport: ${visitedPlaces.length}/${allPlaces.length} places explored and ${unlockedCount}/${badges.length} badges unlocked${unlockedNames ? ` (${unlockedNames})` : ''}!`
+        : `Mi Pasaporte Perú 360°: ¡${visitedPlaces.length}/${allPlaces.length} lugares explorados y ${unlockedCount}/${badges.length} insignias desbloqueadas${unlockedNames ? ` (${unlockedNames})` : ''}!`;
     const shareUrl = `${window.location.origin}/#/explore`;
 
     if (navigator.share) {

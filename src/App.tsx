@@ -2,14 +2,18 @@ import { Analytics } from '@vercel/analytics/react';
 import {
   BarChart3,
   Bookmark,
+  Check,
+  ChevronDown,
+  LocateFixed,
   LogIn,
   LogOut,
+  MapPin,
   RefreshCw,
   SlidersHorizontal,
   Type,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -18,6 +22,13 @@ import { PWAInstallPromptModal } from './components/PWAInstallPromptModal';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { QRCodeModal } from './components/QRCodeModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import {
+  getCityById,
+  getCitySubtitle,
+  getSavedActiveCityId,
+  PERU_CITIES,
+  saveActiveCityId,
+} from './data/cities';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
 import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
 import { BusinessesScreen } from './screens/BusinessesScreen';
@@ -28,6 +39,7 @@ import { MapScreen } from './screens/MapScreen';
 import { Photo360Screen } from './screens/Photo360Screen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { trackVisit, VisitScreen } from './utils/analytics';
+import { GeoCoords, haversineKm } from './utils/customPlaces';
 import { usePWAUpdate } from './utils/pwaUpdates';
 
 type AppRoute =
@@ -83,6 +95,11 @@ function AppContent({
   onToggleLargeText: () => void;
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
+  const [activeCityId, setActiveCityId] = useState<string>(() => getSavedActiveCityId());
+  const [showCityMenu, setShowCityMenu] = useState(false);
+  const [suggestedCityId, setSuggestedCityId] = useState<string | null>(null);
+  const [detectingCityGps, setDetectingCityGps] = useState(false);
+  const [cityToast, setCityToast] = useState<string | null>(null);
   const [showAppQRModal, setShowAppQRModal] = useState(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
@@ -108,6 +125,112 @@ function AppContent({
     signOutUser,
   } = useAuth();
   const t = uiText[lang];
+  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+  const suggestedCity = useMemo(
+    () => (suggestedCityId ? getCityById(suggestedCityId) : null),
+    [suggestedCityId]
+  );
+
+  const showBriefCityToast = useCallback((msg: string) => {
+    setCityToast(msg);
+    window.setTimeout(() => {
+      setCityToast((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  }, []);
+
+  const handleSelectCity = useCallback((nextCityId: string) => {
+    setActiveCityId(nextCityId);
+    saveActiveCityId(nextCityId);
+    setShowCityMenu(false);
+    setSuggestedCityId(null);
+  }, []);
+
+  const checkCoordsForCitySwitch = useCallback(
+    (coords: GeoCoords, manual = false) => {
+      const closestMatch = PERU_CITIES.map((city) => ({
+        city,
+        distKm: haversineKm(coords, city.center),
+      }))
+        .filter((entry) => entry.distKm <= entry.city.radiusKm)
+        .sort((a, b) => a.distKm - b.distKm)[0];
+
+      if (closestMatch && closestMatch.city.id !== activeCityId) {
+        setSuggestedCityId(closestMatch.city.id);
+        setShowCityMenu(false);
+        return;
+      }
+
+      if (manual) {
+        setShowCityMenu(false);
+        showBriefCityToast(t.cityNoDetectedChange);
+      }
+    },
+    [activeCityId, showBriefCityToast, t.cityNoDetectedChange]
+  );
+
+  const handleManualDetectCity = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      showBriefCityToast(t.nearMeErrorUnavailable);
+      return;
+    }
+    setDetectingCityGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDetectingCityGps(false);
+        checkCoordsForCitySwitch(
+          {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          },
+          true
+        );
+      },
+      () => {
+        setDetectingCityGps(false);
+        showBriefCityToast(t.nearMeErrorDenied);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [checkCoordsForCitySwitch, showBriefCityToast, t.nearMeErrorDenied, t.nearMeErrorUnavailable]);
+
+  // Silent proximity check only if geolocation permission was already granted
+  useEffect(() => {
+    if (
+      route.screen !== 'tabs' ||
+      !('geolocation' in navigator) ||
+      !('permissions' in navigator)
+    ) {
+      return;
+    }
+    let cancelled = false;
+    void navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((status) => {
+        if (cancelled || status.state !== 'granted') return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (cancelled) return;
+            checkCoordsForCitySwitch(
+              {
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+              },
+              false
+            );
+          },
+          () => {
+            // ignore silent background errors
+          },
+          { maximumAge: 180000, timeout: 8000 }
+        );
+      })
+      .catch(() => {
+        // ignore permissions API errors on unsupported browsers
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [route.screen, checkCoordsForCitySwitch]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -134,6 +257,7 @@ function AppContent({
     setIsTourActive(false);
     setShowAccountMenu(false);
     setShowPrefsMenu(false);
+    setShowCityMenu(false);
     window.location.hash = `/${tab}`;
     setRoute({ screen: 'tabs', tab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -142,6 +266,7 @@ function AppContent({
   const navigateToPlace = useCallback((placeId: string, returnTab: TabKey) => {
     setShowAccountMenu(false);
     setShowPrefsMenu(false);
+    setShowCityMenu(false);
     window.location.hash = `/place/${encodeURIComponent(placeId)}`;
     setRoute({ screen: 'photo360', placeId, returnTab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -175,27 +300,122 @@ function AppContent({
         <div className="min-h-[100dvh] bg-[#FAF9F6] text-[#1C1917] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
           <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(28,25,23,0.04)]">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
-              <button
-                type="button"
-                onClick={() => navigateToTab('explore')}
-                className="flex shrink-0 items-center gap-2 text-left cursor-pointer sm:gap-2.5"
-              >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] bg-white p-0.5 sm:h-11 sm:w-11">
+              <div className="relative flex min-w-0 items-center gap-2 sm:gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigateToTab('explore')}
+                  aria-label="Perú en 360°"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] bg-white p-0.5 sm:h-11 sm:w-11 cursor-pointer"
+                >
                   <img
                     src="/assets/logo-icon.png"
-                    alt="Motupe360"
+                    alt="Perú en 360°"
                     className="h-full w-full object-contain"
                   />
+                </button>
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => navigateToTab('explore')}
+                    className="block text-left font-display text-[15px] leading-none font-bold tracking-tight whitespace-nowrap text-[#1C1917] sm:text-xl cursor-pointer"
+                  >
+                    Perú en <span className="text-[#F97316]">360°</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPrefsMenu(false);
+                      setShowAccountMenu(false);
+                      setShowCityMenu((prev) => !prev);
+                    }}
+                    aria-expanded={showCityMenu}
+                    aria-label={t.citySelectorTitle}
+                    className="mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5 -ml-1 text-[11px] leading-tight font-semibold tracking-wide whitespace-nowrap text-[#57534E] transition-colors hover:bg-[#FFF7ED] hover:text-[#EA580C] cursor-pointer"
+                  >
+                    <MapPin size={11} className="shrink-0 text-[#F97316]" />
+                    <span>{activeCity.shortName}</span>
+                    <span className="hidden sm:inline text-[#78716C]">
+                      · {getCitySubtitle(activeCity, lang)}
+                    </span>
+                    <ChevronDown
+                      size={12}
+                      className={`shrink-0 transition-transform ${showCityMenu ? 'rotate-180 text-[#EA580C]' : ''}`}
+                    />
+                  </button>
                 </div>
-                <div className="shrink-0">
-                  <div className="font-display text-[17px] leading-none font-bold tracking-tight whitespace-nowrap text-[#1C1917] sm:text-xl">
-                    Motupe<span className="text-[#F97316]">360°</span>
+
+                {showCityMenu && (
+                  <div className="absolute top-12 left-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E7E5E4] bg-white p-2.5 shadow-[0_12px_32px_rgba(28,25,23,0.16)]">
+                    <div className="flex items-center justify-between px-2 py-1">
+                      <span className="text-[11px] font-bold tracking-wide text-[#78716C] uppercase">
+                        {t.citySelectorTitle}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowCityMenu(false)}
+                        aria-label={t.closeLabel}
+                        className="rounded-lg p-1 text-[#78716C] hover:bg-[#FAF9F6] cursor-pointer"
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+
+                    <div className="mt-1 max-h-64 space-y-1 overflow-y-auto pr-0.5">
+                      {PERU_CITIES.map((city) => {
+                        const selected = city.id === activeCityId;
+                        return (
+                          <button
+                            key={city.id}
+                            type="button"
+                            onClick={() => handleSelectCity(city.id)}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                              selected
+                                ? 'border border-[#FDBA74] bg-[#FFF7ED]'
+                                : 'border border-transparent hover:bg-[#FAF9F6]'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-[#1C1917]">
+                                  {city.name}
+                                </span>
+                                <span className="text-[10px] font-semibold text-[#78716C]">
+                                  · {city.department}
+                                </span>
+                              </div>
+                              <p className="truncate text-[11px] text-[#57534E]">
+                                {city.tagline[lang]}
+                              </p>
+                            </div>
+                            {selected && (
+                              <Check size={14} className="shrink-0 text-[#EA580C]" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-2 border-t border-[#E7E5E4] pt-2">
+                      <button
+                        type="button"
+                        disabled={detectingCityGps}
+                        onClick={handleManualDetectCity}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#292524] disabled:opacity-60 cursor-pointer"
+                      >
+                        <LocateFixed
+                          size={14}
+                          className={
+                            detectingCityGps ? 'animate-spin text-[#F97316]' : 'text-[#F97316]'
+                          }
+                        />
+                        <span>
+                          {detectingCityGps ? t.cityDetectingGps : t.cityDetectGpsBtn}
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="mt-0.5 text-[11px] leading-tight font-semibold tracking-wide whitespace-nowrap text-[#57534E]">
-                    Lambayeque · Perú
-                  </div>
-                </div>
-              </button>
+                )}
+              </div>
 
               <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {/* Desktop / tablet expanded controls */}
@@ -247,6 +467,7 @@ function AppContent({
                 <button
                   type="button"
                   onClick={() => {
+                    setShowCityMenu(false);
                     setShowAccountMenu(false);
                     setShowPrefsMenu((prev) => !prev);
                   }}
@@ -269,6 +490,7 @@ function AppContent({
                 <button
                   type="button"
                   onClick={() => {
+                    setShowCityMenu(false);
                     setShowPrefsMenu(false);
                     setShowAccountMenu(false);
                     navigateToTab('gallery');
@@ -300,6 +522,7 @@ function AppContent({
                     type="button"
                     disabled={isSigningIn}
                     onClick={() => {
+                      setShowCityMenu(false);
                       setShowPrefsMenu(false);
                       void signInWithGoogle();
                     }}
@@ -312,6 +535,7 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => {
+                      setShowCityMenu(false);
                       setShowPrefsMenu(false);
                       setShowAccountMenu((prev) => !prev);
                     }}
@@ -476,30 +700,82 @@ function AppContent({
             </div>
           </header>
 
+          {/* GPS City Proximity Suggestion Banner */}
+          {suggestedCity && suggestedCity.id !== activeCityId && (
+            <div className="border-b border-[#FDBA74] bg-[#FFF7ED] px-3.5 py-2.5 sm:px-6">
+              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#1C1917]">
+                  <LocateFixed size={15} className="shrink-0 text-[#EA580C]" />
+                  <span>
+                    {t.cityDetectPromptPrefix}{' '}
+                    <strong className="font-bold text-[#EA580C]">
+                      {suggestedCity.name} ({suggestedCity.department})
+                    </strong>
+                    .
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCity(suggestedCity.id)}
+                    className="rounded-lg bg-[#EA580C] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C2410C] cursor-pointer"
+                  >
+                    {t.cityDetectPromptSwitch} {suggestedCity.shortName}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSuggestedCityId(null)}
+                    className="rounded-lg border border-[#E7E5E4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                  >
+                    {t.cityDetectPromptDismiss}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {cityToast && (
+            <div
+              role="status"
+              className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-semibold text-white shadow-lg"
+            >
+              {cityToast}
+            </div>
+          )}
+
           {route.tab === 'explore' && (
             <ExploreScreen
               onSelectPlace={(place) => navigateToPlace(place.id, 'explore')}
               lang={lang}
+              activeCityId={activeCityId}
+              onSelectCity={handleSelectCity}
+              onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
             />
           )}
           {route.tab === 'map' && (
             <MapScreen
               onSelectPlace={(place) => navigateToPlace(place.id, 'map')}
               lang={lang}
+              activeCityId={activeCityId}
+              onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
             />
           )}
           {route.tab === 'community' && (
             <CommunityScreen
               lang={lang}
+              activeCityId={activeCityId}
               highlightedPhotoId={route.sharedPhotoId}
             />
           )}
-          {route.tab === 'businesses' && <BusinessesScreen lang={lang} />}
+          {route.tab === 'businesses' && (
+            <BusinessesScreen lang={lang} activeCityId={activeCityId} />
+          )}
           {route.tab === 'about' && (
             <AboutMotupeScreen
               onExplore={() => navigateToTab('explore')}
               onOpenAppQR={() => setShowAppQRModal(true)}
               lang={lang}
+              activeCityId={activeCityId}
             />
           )}
           {route.tab === 'gallery' && (
@@ -512,6 +788,7 @@ function AppContent({
             activeTab={route.tab}
             onSelectTab={navigateToTab}
             lang={lang}
+            cityLabel={activeCity.shortName}
           />
         </div>
       )}
@@ -528,6 +805,7 @@ function AppContent({
         isOpen={showAnalyticsModal}
         onClose={() => setShowAnalyticsModal(false)}
         lang={lang}
+        activeCityId={activeCityId}
       />
 
       {authError && route.screen !== 'photo360' && (
