@@ -105,7 +105,11 @@ export const AuthProvider: React.FC<{
     setAuthError(null);
   }, []);
 
+  const signingInRef = useRef(false);
+
   const signInWithGoogle = useCallback(async () => {
+    if (signingInRef.current) return null;
+    signingInRef.current = true;
     setIsSigningIn(true);
     setAuthError(null);
     try {
@@ -113,6 +117,10 @@ export const AuthProvider: React.FC<{
       const result = await signInWithPopup(auth, googleProvider);
       return result.user;
     } catch (error) {
+      const code = (error as { code?: string } | undefined)?.code ?? '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return null;
+      }
       console.error('Firebase Google Sign-In error:', error);
       const formatted = formatGoogleAuthError(error, langRef.current);
       if (formatted) {
@@ -120,6 +128,7 @@ export const AuthProvider: React.FC<{
       }
       return null;
     } finally {
+      signingInRef.current = false;
       setIsSigningIn(false);
     }
   }, []);
