@@ -12,6 +12,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { ADMIN_EMAIL, auth, googleProvider } from '../firebase';
 import { Language } from '../i18n/translations';
 import { syncAuthenticatedUserProfile } from '../utils/analytics';
@@ -42,8 +43,8 @@ function formatGoogleAuthError(error: unknown, lang: Language): string | null {
 
   if (code === 'auth/unauthorized-domain') {
     return lang === 'en'
-      ? `Domain "${host}" is not authorized in Firebase Console (Authentication → Settings → Authorized domains).`
-      : `El dominio "${host}" no está autorizado en Firebase. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`;
+      ? `Domain "${host}" is not authorized in Firebase project "${firebaseConfig.projectId}" (Authentication → Settings → Authorized domains).`
+      : `El dominio "${host}" no está autorizado en el proyecto Firebase "${firebaseConfig.projectId}". Agrégalo (sin https://) en Authentication → Settings → Authorized domains.`;
   }
 
   if (code === 'auth/popup-blocked') {
