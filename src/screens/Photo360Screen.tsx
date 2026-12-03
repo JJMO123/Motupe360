@@ -516,13 +516,13 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${coordinates.latitude},${coordinates.longitude}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#1C1917]">
+    <div className="flex min-h-[100dvh] flex-col bg-[#FAF9F6] text-[#1C1917]">
       {/* 360 Panorama Viewer Container */}
       <div
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 bg-[#1C1917] touch-none overscroll-contain'
-            : 'relative h-[56vh] min-h-[320px] w-full bg-[#1C1917] touch-none overscroll-contain'
+            ? 'fixed inset-0 z-50 h-[100dvh] bg-[#1C1917] touch-none overscroll-contain'
+            : 'relative h-[56dvh] min-h-[300px] w-full bg-[#1C1917] touch-none overscroll-contain'
         }
       >
         <PanoramaViewer
@@ -539,7 +539,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
         />
 
         {/* Floating Glassmorphic Top Overlay Header */}
-        <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
+        <div className="pointer-events-none absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2">
           <div className="pointer-events-auto flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -670,7 +670,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
         {/* Fullscreen Glassmorphic Bottom Title Panel vs Normal Fullscreen Toggle */}
         {isFullscreen ? (
-          <div className="pointer-events-none absolute right-4 bottom-4 left-4 z-20 flex items-center justify-between gap-3">
+          <div className="pointer-events-none absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-3">
             <div className="pointer-events-auto min-w-0 flex-1 rounded-2xl border border-white/15 bg-[#1C1917]/55 px-4 py-3 shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md">
               <h2 className="font-display truncate text-base font-bold text-white sm:text-lg">
                 {localized.name}

@@ -1,9 +1,10 @@
 import { Compass, HelpCircle, Info, Minus, Move, Plus, RotateCw, Wifi, X, Zap } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PlaceHotspot } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
 
 const GESTURE_GUIDE_KEY = 'motupe360_gesture_guide_seen';
+const EMPTY_HOTSPOTS: PlaceHotspot[] = [];
 
 type PannellumViewerInstance = {
   destroy: () => void;
@@ -56,7 +57,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   thumbnailUrl,
   alt,
   isFullscreen,
-  hotspots = [],
+  hotspots = EMPTY_HOTSPOTS,
   lang,
   externalAutoRotate = false,
   panoramaMode = 'auto',
@@ -65,6 +66,12 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PannellumViewerInstance | null>(null);
+  const hotspotsRef = useRef<PlaceHotspot[]>(hotspots);
+  hotspotsRef.current = hotspots;
+  const hotspotsKey = useMemo(
+    () => hotspots.map((spot) => `${spot.id}:${spot.pitch}:${spot.yaw}`).join('|'),
+    [hotspots]
+  );
   const hdLoadedRef = useRef(false);
   const baseLoadedRef = useRef(false);
   const [useFallback, setUseFallback] = useState(false);
@@ -177,7 +184,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           viewerRef.current = null;
         }
 
-        const pannellumHotSpots = hotspots.map((spot) => ({
+        const pannellumHotSpots = hotspotsRef.current.map((spot) => ({
           pitch: spot.pitch,
           yaw: spot.yaw,
           cssClass: 'motupe-hotspot',
@@ -257,6 +264,15 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           if (safetyTimer) {
             window.clearTimeout(safetyTimer);
           }
+          window.setTimeout(() => {
+            if (!cancelled) {
+              try {
+                viewerRef.current?.resize();
+              } catch {
+                // ignore resize errors
+              }
+            }
+          }, 60);
         };
 
         if (instance.on) {
@@ -305,7 +321,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         viewerRef.current = null;
       }
     };
-  }, [imageUrl, initialSrc, hasDistinctPreview, thumbnailUrl, hotspots, lang, externalAutoRotate, panoramaMode]);
+  }, [imageUrl, initialSrc, hasDistinctPreview, thumbnailUrl, hotspotsKey, lang, externalAutoRotate, panoramaMode]);
 
   // Progressive background upgrade from lightweight preview to HD once base scene is interactive
   useEffect(() => {
@@ -560,7 +576,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       {/* Right-side Glassmorphic Viewer Controls */}
       {!isLoading && (
         <div
-          className="absolute right-4 bottom-20 z-20 flex flex-col gap-2"
+          className="absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(5rem,calc(4.5rem+env(safe-area-inset-bottom)))] z-20 flex flex-col gap-2"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >

@@ -1,5 +1,5 @@
 import { MapPin, MessageCircle, Navigation, X } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Language, uiText } from '../i18n/translations';
 import { PanoramaViewer } from './PanoramaViewer';
 
@@ -8,6 +8,8 @@ export type PanoramaModalItem = {
   subtitle?: string;
   description: string;
   imageUrl: string;
+  previewUrl?: string;
+  thumbnailUrl?: string;
   is360?: boolean;
   authorName?: string;
   authorPhoto?: string;
@@ -32,6 +34,25 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const t = uiText[lang];
 
+  useEffect(() => {
+    setIsFullscreen(false);
+  }, [item?.imageUrl, item?.title]);
+
+  useEffect(() => {
+    if (!item) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isFullscreen) {
+          setIsFullscreen(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [item, isFullscreen, onClose]);
+
   if (!item) return null;
 
   const cleanWhatsapp = item.whatsapp ? item.whatsapp.replace(/[^0-9]/g, '') : '';
@@ -48,13 +69,13 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
       aria-modal="true"
       aria-label={item.title}
     >
-      <div className="flex h-full w-full flex-col overflow-hidden bg-white sm:h-[90vh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#E7E5E4]">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white sm:h-[90dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#E7E5E4]">
         {/* 360° Interactive Canvas */}
         <div
           className={
             isFullscreen
-              ? 'fixed inset-0 z-50 bg-[#1C1917]'
-              : 'relative h-[52vh] min-h-[280px] w-full bg-[#1C1917]'
+              ? 'fixed inset-0 z-50 h-[100dvh] bg-[#1C1917] touch-none overscroll-contain'
+              : 'relative h-[52dvh] min-h-[260px] w-full bg-[#1C1917] touch-none overscroll-contain'
           }
         >
           {item.is360 === false ? (
@@ -66,14 +87,16 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
           ) : (
             <PanoramaViewer
               imageUrl={item.imageUrl}
+              previewUrl={item.previewUrl}
+              thumbnailUrl={item.thumbnailUrl}
               alt={item.title}
               isFullscreen={isFullscreen}
               lang={lang}
             />
           )}
 
-          <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
-            <div className="pointer-events-auto max-w-[75%] rounded-2xl border border-white/15 bg-[#1C1917]/55 px-3.5 py-2 text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md">
+          <div className="pointer-events-none absolute top-[max(0.875rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2">
+            <div className="pointer-events-auto max-w-[70%] rounded-2xl border border-white/15 bg-[#1C1917]/55 px-3.5 py-2 text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md">
               <div className="font-display truncate text-xs font-bold sm:text-sm">
                 {item.title}
               </div>
@@ -107,7 +130,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
 
         {/* Details Body */}
         {!isFullscreen && (
-          <div className="flex-1 overflow-y-auto bg-[#FAF9F6] p-5">
+          <div className="flex-1 overflow-y-auto bg-[#FAF9F6] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {item.authorName && (
               <div className="mb-4 flex items-center gap-2.5 border-b border-[#E7E5E4] pb-3.5">
                 {item.authorPhoto ? (

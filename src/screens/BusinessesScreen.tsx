@@ -288,7 +288,9 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
       title: t.businessesDemoName,
       subtitle: t.businessesDemoBadge,
       description: t.businessesDemoDesc,
-      imageUrl: '/assets/images-preview/plazaprincipalconfrontisdelaiglesia.jpg',
+      imageUrl: '/assets/images-opt/plazaprincipalconfrontisdelaiglesia.jpg',
+      previewUrl: '/assets/images-preview/plazaprincipalconfrontisdelaiglesia.jpg',
+      thumbnailUrl: '/assets/thumbnails/plaza_frontis_iglesia.png',
       is360: true,
       address: t.businessesDemoAddress,
       schedule: t.businessesDemoSchedule,
@@ -307,7 +309,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] px-4 pt-5 pb-24 text-[#1C1917] sm:px-6">
+    <div className="min-h-[100dvh] bg-[#FAF9F6] px-4 pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] text-[#1C1917] sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="mb-5">
           <p className="text-xs font-bold tracking-[0.14em] text-[#F97316] uppercase">

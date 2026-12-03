@@ -33,7 +33,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
 
   return (
-    <main className="relative flex min-h-screen flex-col justify-between bg-[#FAF9F6] px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#1C1917] sm:px-8 sm:py-7">
+    <main className="relative flex min-h-[100dvh] flex-col justify-between bg-[#FAF9F6] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#1C1917] sm:px-8 sm:py-7">
       {/* Luxury Single-Row Top Bar */}
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
