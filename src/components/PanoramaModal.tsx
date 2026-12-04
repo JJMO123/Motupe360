@@ -64,25 +64,25 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/75 p-0 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161517]/85 p-0 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={item.title}
     >
-      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white sm:h-[90dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#E7E5E4]">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1F1E22] sm:h-[90dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#34313A]">
         {/* 360° Interactive Canvas */}
         <div
           className={
             isFullscreen
-              ? 'fixed inset-0 z-50 h-[100dvh] bg-[#1C1917] touch-none overscroll-contain'
-              : 'relative h-[52dvh] min-h-[260px] w-full bg-[#1C1917] touch-none overscroll-contain'
+              ? 'fixed inset-0 z-50 h-[100dvh] bg-[#161517] touch-none overscroll-contain'
+              : 'relative h-[52dvh] min-h-[260px] w-full bg-[#161517] touch-none overscroll-contain'
           }
         >
           {item.is360 === false ? (
             <img
               src={item.imageUrl}
               alt={item.title}
-              className="h-full w-full bg-[#1C1917] object-contain"
+              className="h-full w-full bg-[#161517] object-contain"
             />
           ) : (
             <PanoramaViewer
@@ -96,12 +96,12 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
           )}
 
           <div className="pointer-events-none absolute top-[max(0.875rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2">
-            <div className="pointer-events-auto max-w-[70%] rounded-2xl border border-white/15 bg-[#1C1917]/55 px-3.5 py-2 text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md">
+            <div className="pointer-events-auto max-w-[70%] rounded-2xl border border-[#34313A] bg-[#161517]/75 px-3.5 py-2 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
               <div className="font-display truncate text-xs font-bold sm:text-sm">
                 {item.title}
               </div>
               {item.subtitle && (
-                <div className="truncate text-[11px] text-white/80">{item.subtitle}</div>
+                <div className="truncate text-[11px] text-[#f3cf1f]">{item.subtitle}</div>
               )}
             </div>
 
@@ -109,7 +109,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFullscreen((prev) => !prev)}
-                className="min-h-[40px] rounded-full border border-white/15 bg-[#1C1917]/55 px-3 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/75 cursor-pointer"
+                className="min-h-[40px] rounded-full border border-[#34313A] bg-[#161517]/75 px-3 text-xs font-bold text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] cursor-pointer"
               >
                 {isFullscreen ? t.exitFullscreen : t.fullscreenLabel}
               </button>
@@ -120,7 +120,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                   onClose();
                 }}
                 aria-label={t.closeLabel}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#1C1917]/55 text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/75 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/75 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -130,9 +130,9 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
 
         {/* Details Body */}
         {!isFullscreen && (
-          <div className="flex-1 overflow-y-auto bg-[#FAF9F6] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="flex-1 overflow-y-auto bg-[#1F1E22] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#F7F6F2]">
             {item.authorName && (
-              <div className="mb-4 flex items-center gap-2.5 border-b border-[#E7E5E4] pb-3.5">
+              <div className="mb-4 flex items-center gap-2.5 border-b border-[#2A2830] pb-3.5">
                 {item.authorPhoto ? (
                   <img
                     src={item.authorPhoto}
@@ -141,35 +141,35 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                     className="h-9 w-9 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#FDBA74] bg-[#FFF7ED] text-sm font-bold text-[#EA580C]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#f3cf1f]/40 bg-[#28262C] text-sm font-bold text-[#f3cf1f]">
                     {item.authorName.charAt(0).toUpperCase()}
                   </div>
                 )}
                 <div>
-                  <p className="text-xs font-bold text-[#1C1917]">
+                  <p className="text-xs font-bold text-[#F7F6F2]">
                     {item.authorName}
                   </p>
-                  <p className="text-[11px] text-[#78716C]">
+                  <p className="text-[11px] text-[#948F9E]">
                     {t.communityCreatedBy}
                   </p>
                 </div>
               </div>
             )}
 
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#57534E]">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-[#C6C2CE]">
               {item.description}
             </p>
 
             {(item.address || item.schedule) && (
-              <div className="mt-4 space-y-1.5 border-t border-[#E7E5E4] pt-3 text-xs text-[#57534E]">
+              <div className="mt-4 space-y-1.5 border-t border-[#2A2830] pt-3 text-xs text-[#C6C2CE]">
                 {item.address && (
-                  <p className="flex items-center gap-1.5 font-medium text-[#1C1917]">
-                    <MapPin size={14} className="shrink-0 text-[#F97316]" />
+                  <p className="flex items-center gap-1.5 font-medium text-[#F7F6F2]">
+                    <MapPin size={14} className="shrink-0 text-[#f3cf1f]" />
                     <span>{item.address}</span>
                   </p>
                 )}
                 {item.schedule && (
-                  <p className="text-[#57534E]">{item.schedule}</p>
+                  <p className="text-[#C6C2CE]">{item.schedule}</p>
                 )}
               </div>
             )}
@@ -181,9 +181,9 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                     href={`https://wa.me/${cleanWhatsapp}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#1C1917] px-4 text-xs font-bold text-white transition-colors hover:bg-[#292524]"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#34313A] bg-[#28262C] px-4 text-xs font-bold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#34313A]"
                   >
-                    <MessageCircle size={16} className="text-[#F97316]" />
+                    <MessageCircle size={16} className="text-[#f3cf1f]" />
                     <span>WhatsApp</span>
                   </a>
                 )}
@@ -192,7 +192,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                     href={`https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] px-4 text-xs font-bold text-[#EA580C] transition-colors hover:bg-[#FFEDD5]"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white transition-all hover:brightness-110"
                   >
                     <Navigation size={16} />
                     <span>{t.directions}</span>

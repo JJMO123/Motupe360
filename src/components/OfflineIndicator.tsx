@@ -14,9 +14,9 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({ lang = 'es' 
   return (
     <div
       role="status"
-      className="fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-full border border-white/15 bg-[#1C1917]/85 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md"
+      className="fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-full border border-[#34313A] bg-[#1F1E22]/90 px-3.5 py-1.5 text-xs font-medium text-[#F7F6F2] shadow-lg backdrop-blur-md"
     >
-      <span className="h-2 w-2 animate-pulse rounded-full bg-[#F97316]" />
+      <span className="h-2 w-2 animate-pulse rounded-full bg-[#f3cf1f]" />
       <span>{uiText[lang].offlineBanner}</span>
     </div>
   );

@@ -211,10 +211,10 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
       : activeCity.statPlacesFallback[lang];
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] px-4 pt-5 pb-24 text-[#1C1917] sm:px-6">
+    <div className="min-h-screen bg-[#161517] px-4 pt-5 pb-24 text-[#F7F6F2] sm:px-6">
       <div className="mx-auto max-w-5xl space-y-6">
         {/* Editorial Hero Card */}
-        <section className="overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+        <section className="overflow-hidden rounded-2xl border border-[#34313A] bg-[#1F1E22] shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
           <div className="grid grid-cols-1 md:grid-cols-12">
             <div className="relative h-56 w-full md:col-span-6 md:h-auto md:min-h-[280px]">
               <img
@@ -222,14 +222,14 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                 alt={cityDisplayTitle}
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/85 via-[#1C1917]/30 to-transparent md:bg-gradient-to-tr md:from-[#1C1917]/55 md:via-transparent md:to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#161517]/90 via-[#161517]/35 to-transparent md:bg-gradient-to-tr md:from-[#161517]/65 md:via-transparent md:to-transparent" />
               {activeCity.heroCredit && (
-                <span className="absolute top-3 left-3 rounded-md bg-[#1C1917]/60 px-2 py-0.5 text-[10px] font-medium text-white/85 backdrop-blur-xs">
+                <span className="absolute top-3 left-3 rounded-md bg-[#161517]/75 px-2 py-0.5 text-[10px] font-medium text-white/85 backdrop-blur-xs">
                   {activeCity.heroCredit}
                 </span>
               )}
               <div className="absolute right-4 bottom-4 left-4 text-white md:hidden">
-                <p className="text-[11px] font-semibold tracking-wider text-[#FDBA74] uppercase">
+                <p className="text-[11px] font-semibold tracking-wider text-[#f3cf1f] uppercase">
                   {lang === 'en' ? 'Cultural Travel Guide' : 'Guía Turística Cultural'}
                 </p>
                 <h1 className="font-display mt-0.5 text-2xl font-bold">
@@ -241,41 +241,41 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
             <div className="flex flex-col justify-between p-5 sm:p-6 md:col-span-6">
               <div>
                 <div className="hidden md:block">
-                  <p className="text-xs font-bold tracking-wider text-[#EA580C] uppercase">
+                  <p className="text-xs font-bold tracking-wider text-[#f3cf1f] uppercase">
                     {lang === 'en' ? 'Cultural Travel Guide' : 'Guía Turística Cultural'}
                   </p>
-                  <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[#1C1917]">
+                  <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-[#F7F6F2]">
                     {cityDisplayTitle}
                   </h1>
                 </div>
-                <p className="text-xs font-semibold text-[#1C1917] md:mt-1 md:text-sm">
+                <p className="text-xs font-semibold text-[#F7F6F2] md:mt-1 md:text-sm">
                   {activeCity.heroSubtitle[lang]}
                 </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#57534E]">
+                <p className="mt-3 text-sm leading-relaxed text-[#C6C2CE]">
                   {activeCity.intro[lang]}
                 </p>
               </div>
 
-              <div className="mt-5 grid grid-cols-3 divide-x divide-[#E7E5E4] border-t border-[#E7E5E4] pt-4 text-center">
+              <div className="mt-5 grid grid-cols-3 divide-x divide-[#2A2830] border-t border-[#2A2830] pt-4 text-center">
                 <div className="px-2">
-                  <div className="text-base font-bold tabular-nums text-[#EA580C]">360°</div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-[#57534E]">
+                  <div className="text-base font-bold tabular-nums text-[#f3cf1f]">360°</div>
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#C6C2CE]">
                     {statPlacesLabel}
                   </div>
                 </div>
                 <div className="px-2">
-                  <div className="text-base font-bold tabular-nums text-[#1C1917]">
+                  <div className="text-base font-bold tabular-nums text-[#F7F6F2]">
                     {lang === 'en' ? 'Guide' : 'Guía'}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-[#57534E]">
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#C6C2CE]">
                     {activeCity.statRoutes[lang]}
                   </div>
                 </div>
                 <div className="px-2">
-                  <div className="text-base font-bold text-[#EA580C]">
+                  <div className="text-base font-bold text-[#FF7A4D]">
                     {activeCity.department}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-[#57534E]">
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#C6C2CE]">
                     {activeCity.statDistance[lang]}
                   </div>
                 </div>
@@ -285,11 +285,11 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
         </section>
 
         {/* Festivities Calendar */}
-        <section className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-[0_8px_24px_rgba(28,25,23,0.06)] sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#E7E5E4] pb-3">
+        <section className="rounded-2xl border border-[#34313A] bg-[#1F1E22] p-5 shadow-[0_10px_28px_rgba(0,0,0,0.35)] sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#2A2830] pb-3">
             <div className="flex items-center gap-2">
-              <CalendarDays size={19} className="text-[#F97316]" />
-              <h2 className="font-display text-lg font-bold text-[#1C1917]">
+              <CalendarDays size={19} className="text-[#f3cf1f]" />
+              <h2 className="font-display text-lg font-bold text-[#F7F6F2]">
                 {lang === 'en'
                   ? `${activeCity.name} Festivities Calendar`
                   : `Calendario de Festividades · ${activeCity.name}`}
@@ -305,27 +305,27 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                   key={ev.id}
                   className={`rounded-xl border p-4 ${
                     isNext
-                      ? 'border-[#FDBA74] bg-[#FFF7ED]'
-                      : 'border-[#E7E5E4] bg-[#FAF9F6]'
+                      ? 'border-[#f3cf1f]/60 bg-[#f3cf1f]/10'
+                      : 'border-[#34313A] bg-[#28262C]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#EA580C]">
+                    <span className="font-semibold text-[#f3cf1f]">
                       {ev.dateLabel[lang]}
                     </span>
                     <span
                       className={`font-bold tabular-nums ${
-                        isNext ? 'text-[#1C1917]' : 'text-[#57534E]'
+                        isNext ? 'text-[#F7F6F2]' : 'text-[#C6C2CE]'
                       }`}
                     >
                       {isNext ? `${t.calendarNextPrefix} · ` : ''}
                       {formatCountdown(ev.daysUntil)}
                     </span>
                   </div>
-                  <h3 className="mt-1.5 text-sm font-bold text-[#1C1917]">
+                  <h3 className="mt-1.5 text-sm font-bold text-[#F7F6F2]">
                     {ev.title[lang]}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#C6C2CE]">
                     {ev.detail[lang]}
                   </p>
                 </div>
@@ -339,19 +339,19 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
           {guideCards.map((card) => (
             <div
               key={card.num}
-              className="flex items-start gap-4 rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-[0_8px_24px_rgba(28,25,23,0.06)]"
+              className="flex items-start gap-4 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-5 shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] text-[#F97316]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#34313A] bg-[#28262C] text-[#f3cf1f]">
                 {card.icon}
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-wider tabular-nums text-[#78716C]">
+                <p className="text-[11px] font-semibold tracking-wider tabular-nums text-[#948F9E]">
                   {card.num}.
                 </p>
-                <h2 className="font-display text-base font-bold text-[#1C1917]">
+                <h2 className="font-display text-base font-bold text-[#F7F6F2]">
                   {card.title}
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#57534E] sm:text-sm">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#C6C2CE] sm:text-sm">
                   {card.text}
                 </p>
               </div>
@@ -362,33 +362,33 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
         {/* Bottom Utility Split: Offline Mode + Credits / Share QR */}
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* Offline Mode Card */}
-          <div className="flex flex-col justify-between rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#34313A] bg-[#1F1E22] p-5 shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C1917] text-[#F97316]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#34313A] bg-[#28262C] text-[#f3cf1f]">
                 {offlineStatus.isComplete ? (
-                  <CheckCircle2 size={20} className="text-[#F97316]" />
+                  <CheckCircle2 size={20} className="text-[#f3cf1f]" />
                 ) : (
                   <WifiOff size={20} />
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-base font-bold text-[#1C1917]">
+                  <h2 className="font-display text-base font-bold text-[#F7F6F2]">
                     {t.offlinePackTitle}
                   </h2>
-                  <span className="rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#EA580C]">
+                  <span className="rounded-full border border-[#f3cf1f]/40 bg-[#f3cf1f]/15 px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#f3cf1f]">
                     {offlineStatus.cachedCount}/{offlineStatus.totalPanoramas} 360°
                   </span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+                <p className="mt-1 text-xs leading-relaxed text-[#C6C2CE]">
                   {t.offlinePackDesc}
                 </p>
 
                 {packProgress && (
                   <div className="mt-3">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E7E5E4]">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#28262C]">
                       <div
-                        className="h-full bg-[#F97316] transition-all"
+                        className="h-full bg-gradient-to-r from-[#FF5412] via-[#F42B6E] to-[#f3cf1f] transition-all"
                         style={{
                           width: `${Math.round(
                             (packProgress.done / Math.max(1, packProgress.total)) * 100
@@ -396,7 +396,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                         }}
                       />
                     </div>
-                    <p className="mt-1 text-[11px] font-medium tabular-nums text-[#57534E]">
+                    <p className="mt-1 text-[11px] font-medium tabular-nums text-[#C6C2CE]">
                       {packProgress.done} / {packProgress.total} {t.offlinePackProgress}
                     </p>
                   </div>
@@ -408,15 +408,15 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
               type="button"
               disabled={isDownloadingPack}
               onClick={() => void handleDownloadOfflinePack()}
-              className={`mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-all cursor-pointer ${
                 offlineStatus.isComplete
-                  ? 'bg-[#1C1917] text-white hover:bg-[#292524]'
-                  : 'bg-[#EA580C] text-white hover:bg-[#C2410C]'
+                  ? 'border border-[#f3cf1f]/50 bg-[#28262C] text-[#f3cf1f] hover:bg-[#34313A]'
+                  : 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white shadow-[0_6px_18px_rgba(244,43,110,0.28)] hover:brightness-110'
               } disabled:opacity-60`}
             >
               {offlineStatus.isComplete ? (
                 <>
-                  <CheckCircle2 size={16} className="text-[#F97316]" />
+                  <CheckCircle2 size={16} className="text-[#f3cf1f]" />
                   <span>{t.offlinePackReady}</span>
                 </>
               ) : (
@@ -431,18 +431,18 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
               )}
             </button>
 
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E7E5E4] pt-3">
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#2A2830] pt-3">
               <div className="min-w-0">
-                <span className="text-[11px] font-semibold tabular-nums text-[#78716C]">
+                <span className="text-[11px] font-semibold tabular-nums text-[#948F9E]">
                   {t.pwaVersionLabel} v{appVersion}
                 </span>
                 {checkStatus === 'up-to-date' && !needRefresh && (
-                  <p className="text-[11px] font-semibold text-[#1C1917]">
+                  <p className="text-[11px] font-semibold text-[#F7F6F2]">
                     {t.pwaUpToDate}
                   </p>
                 )}
                 {checkStatus === 'offline' && (
-                  <p className="text-[11px] font-medium text-[#EA580C]">
+                  <p className="text-[11px] font-medium text-[#f3cf1f]">
                     {t.pwaUpdateOffline}
                   </p>
                 )}
@@ -453,11 +453,11 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                   type="button"
                   disabled={checkStatus === 'updating'}
                   onClick={() => void applyUpdate()}
-                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#1C1917] px-3 text-xs font-semibold text-white hover:bg-[#292524] cursor-pointer"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#f3cf1f] px-3 text-xs font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
                 >
                   <RefreshCw
                     size={13}
-                    className={checkStatus === 'updating' ? 'animate-spin text-[#F97316]' : 'text-[#F97316]'}
+                    className={checkStatus === 'updating' ? 'animate-spin text-[#161517]' : 'text-[#161517]'}
                   />
                   <span>
                     {checkStatus === 'updating' ? t.pwaUpdateUpdating : t.pwaUpdateNow}
@@ -468,11 +468,11 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                   type="button"
                   disabled={checking}
                   onClick={() => void checkForUpdates()}
-                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAF9F6] px-3 text-xs font-semibold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#34313A] bg-[#28262C] px-3 text-xs font-semibold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 disabled:opacity-60 cursor-pointer"
                 >
                   <RefreshCw
                     size={13}
-                    className={checking ? 'animate-spin text-[#F97316]' : 'text-[#F97316]'}
+                    className={checking ? 'animate-spin text-[#f3cf1f]' : 'text-[#f3cf1f]'}
                   />
                   <span>{checking ? t.pwaCheckingUpdates : t.pwaCheckUpdates}</span>
                 </button>
@@ -481,34 +481,34 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
           </div>
 
           {/* Credits, Contact & Suggest Spot Card */}
-          <div className="flex flex-col justify-between rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#34313A] bg-[#1F1E22] p-5 shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
             <div className="flex items-start gap-3.5">
               <img
                 src="/assets/logo_junior_mattos.png"
                 alt="Junior Mattos"
-                className="h-12 w-12 shrink-0 rounded-full border border-[#E7E5E4] object-cover"
+                className="h-12 w-12 shrink-0 rounded-full border border-[#34313A] bg-white object-cover"
               />
               <div className="min-w-0 flex-1">
-                <h2 className="font-display text-base font-bold text-[#1C1917]">
+                <h2 className="font-display text-base font-bold text-[#F7F6F2]">
                   {t.aboutCreditsTitle}
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+                <p className="mt-1 text-xs leading-relaxed text-[#C6C2CE]">
                   {t.aboutCreditsText}
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowSupportModal(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-1 text-[11px] font-bold text-[#EA580C] transition-colors hover:bg-[#FFEDD5] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#f3cf1f] px-3 py-1 text-[11px] font-bold text-[#161517] transition-colors hover:bg-[#DFBC12] cursor-pointer"
                   >
-                    <Coffee size={12} className="text-[#EA580C]" />
+                    <Coffee size={12} className="text-[#161517]" />
                     <span>{t.coffeeBtn}</span>
                   </button>
                   <a
                     href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent('Contacto Perú en 360°')}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-1 text-[11px] font-semibold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#34313A] bg-[#28262C] px-3 py-1 text-[11px] font-semibold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:text-[#f3cf1f]"
                   >
-                    <Mail size={12} className="text-[#F97316]" />
+                    <Mail size={12} className="text-[#f3cf1f]" />
                     <span>{t.contactCreatorBtn}</span>
                   </a>
                   <button
@@ -518,9 +518,9 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                       setSuggestSuccess(false);
                       setShowSuggestModal(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-1 text-[11px] font-semibold text-[#1C1917] transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#EA580C] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#34313A] bg-[#28262C] px-3 py-1 text-[11px] font-semibold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:text-[#f3cf1f] cursor-pointer"
                   >
-                    <MapPin size={12} className="text-[#F97316]" />
+                    <MapPin size={12} className="text-[#f3cf1f]" />
                     <span>{t.suggestSpotBtn}</span>
                   </button>
                 </div>
@@ -531,7 +531,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
               <button
                 type="button"
                 onClick={onExplore}
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C] cursor-pointer"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white shadow-[0_6px_18px_rgba(244,43,110,0.28)] transition-all hover:brightness-110 cursor-pointer"
               >
                 <Compass size={16} />
                 <span>{t.aboutExploreCTA}</span>
@@ -540,9 +540,9 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
               <button
                 type="button"
                 onClick={onOpenAppQR}
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] px-4 text-xs font-semibold text-[#EA580C] transition-colors hover:bg-[#FFEDD5] cursor-pointer"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#34313A] bg-[#28262C] px-4 text-xs font-semibold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:text-[#f3cf1f] cursor-pointer"
               >
-                <QrCode size={16} />
+                <QrCode size={16} className="text-[#f3cf1f]" />
                 <span>{t.aboutAppQR}</span>
               </button>
             </div>
@@ -553,21 +553,21 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
       {/* Suggest New 360° Spot Modal */}
       {showSuggestModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1C1917]/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#161517]/80 p-3 backdrop-blur-xs sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => setShowSuggestModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-[#E7E5E4] bg-white p-5 shadow-2xl sm:p-6"
+            className="w-full max-w-md rounded-3xl border border-[#34313A] bg-[#1F1E22] p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#1C1917]">
+                <h2 className="font-display text-lg font-bold text-[#F7F6F2]">
                   {t.suggestSpotTitle}
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+                <p className="mt-1 text-xs leading-relaxed text-[#C6C2CE]">
                   {t.suggestSpotSubtitle}
                 </p>
               </div>
@@ -575,7 +575,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                 type="button"
                 onClick={() => setShowSuggestModal(false)}
                 aria-label={t.closeLabel}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FAF9F6] text-[#57534E] hover:bg-[#FFF7ED] hover:text-[#1C1917] cursor-pointer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#34313A] bg-[#28262C] text-[#C6C2CE] hover:text-[#F7F6F2] cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -583,16 +583,16 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
 
             {suggestSuccess ? (
               <div className="mt-5 space-y-4">
-                <div className="rounded-2xl border border-[#FDBA74] bg-[#FFF7ED] p-4 text-center">
-                  <CheckCircle2 size={28} className="mx-auto text-[#EA580C]" />
-                  <p className="mt-2 text-sm font-semibold text-[#1C1917]">
+                <div className="rounded-2xl border border-[#f3cf1f]/40 bg-[#f3cf1f]/10 p-4 text-center">
+                  <CheckCircle2 size={28} className="mx-auto text-[#f3cf1f]" />
+                  <p className="mt-2 text-sm font-semibold text-[#F7F6F2]">
                     {t.suggestSuccess}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowSuggestModal(false)}
-                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#1C1917] text-sm font-semibold text-white hover:bg-[#292524] cursor-pointer"
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#f3cf1f] text-sm font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
                 >
                   {t.gotIt}
                 </button>
@@ -600,7 +600,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
             ) : (
               <form onSubmit={(e) => void handleSubmitSuggestion(e)} className="mt-4 space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1C1917]">
+                  <label className="block text-xs font-semibold text-[#F7F6F2]">
                     {t.suggestPlaceLabel}
                   </label>
                   <input
@@ -610,12 +610,12 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                     value={suggestPlaceName}
                     onChange={(e) => setSuggestPlaceName(e.target.value)}
                     placeholder={t.suggestPlacePlaceholder}
-                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1C1917]">
+                  <label className="block text-xs font-semibold text-[#F7F6F2]">
                     {t.suggestSectorLabel}
                   </label>
                   <input
@@ -625,12 +625,12 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                     value={suggestSector}
                     onChange={(e) => setSuggestSector(e.target.value)}
                     placeholder={t.suggestSectorPlaceholder}
-                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1C1917]">
+                  <label className="block text-xs font-semibold text-[#F7F6F2]">
                     {t.suggestReasonLabel}
                   </label>
                   <textarea
@@ -640,12 +640,12 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                     value={suggestReason}
                     onChange={(e) => setSuggestReason(e.target.value)}
                     placeholder={t.suggestReasonPlaceholder}
-                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1C1917]">
+                  <label className="block text-xs font-semibold text-[#F7F6F2]">
                     {t.suggestYourNameLabel}
                   </label>
                   <input
@@ -654,12 +654,12 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                     value={suggestAuthor}
                     onChange={(e) => setSuggestAuthor(e.target.value)}
                     placeholder={t.suggestYourNamePlaceholder}
-                    className="mt-1 w-full rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
                   />
                 </div>
 
                 {suggestError && (
-                  <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  <p className="rounded-xl border border-red-500/40 bg-red-950/60 px-3 py-2 text-xs font-medium text-red-300">
                     {suggestError}
                   </p>
                 )}
@@ -667,7 +667,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                 <button
                   type="submit"
                   disabled={suggestSubmitting}
-                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-60 cursor-pointer"
+                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-sm font-bold text-white shadow-[0_6px_18px_rgba(244,43,110,0.28)] transition-all hover:brightness-110 disabled:opacity-60 cursor-pointer"
                 >
                   <Send size={16} />
                   <span>{suggestSubmitting ? t.suggestSubmitting : t.suggestSubmitBtn}</span>
@@ -675,9 +675,9 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
 
                 <a
                   href={suggestMailtoUrl}
-                  className="flex min-h-[38px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-[#57534E] hover:text-[#EA580C]"
+                  className="flex min-h-[38px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-[#C6C2CE] hover:text-[#f3cf1f]"
                 >
-                  <Mail size={14} className="text-[#F97316]" />
+                  <Mail size={14} className="text-[#f3cf1f]" />
                   <span>{t.suggestEmailAlt}</span>
                 </a>
               </form>

@@ -10,8 +10,8 @@ type LocationMapProps = {
 const pinIcon = L.divIcon({
   className: 'motupe-map-pin',
   html: `<svg width="32" height="40" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 0C5.373 0 0 5.373 0 12c0 8.25 12 20 12 20s12-11.75 12-20c0-6.627-5.373-12-12-12z" fill="#F97316"/>
-    <circle cx="12" cy="12" r="4.5" fill="#ffffff"/>
+    <path d="M12 0C5.373 0 0 5.373 0 12c0 8.25 12 20 12 20s12-11.75 12-20c0-6.627-5.373-12-12-12z" fill="#FF4633"/>
+    <circle cx="12" cy="12" r="4.5" fill="#f3cf1f"/>
   </svg>`,
   iconSize: [32, 40],
   iconAnchor: [16, 40],

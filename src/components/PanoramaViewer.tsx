@@ -133,20 +133,83 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
     setIsUpgradingHd(false);
     setUseFallback(false);
 
-    const resolvePanoramaAngles = async (probeUrl: string): Promise<{
+    const resolvePanoramaAngles = async (
+      probeUrl: string,
+      containerEl: HTMLDivElement
+    ): Promise<{
       haov: number;
       vaov: number;
+      hfov: number;
+      minHfov: number;
+      maxHfov: number;
       minPitch: number;
       maxPitch: number;
       minYaw?: number;
       maxYaw?: number;
+      preferCoverFallback?: boolean;
     }> => {
+      const containerW = Math.max(240, containerEl.clientWidth || 360);
+      const containerH = Math.max(200, containerEl.clientHeight || 360);
+      const containerAspect = containerW / containerH;
+
+      const calcVerticalFov = (hfovDeg: number): number => {
+        const halfRad = (hfovDeg * Math.PI) / 360;
+        const vHalfRad = Math.atan(Math.tan(halfRad) / Math.max(0.5, containerAspect));
+        return (vHalfRad * 360) / Math.PI;
+      };
+
+      const computeBoundedCamera = (haov: number, vaov: number) => {
+        // Pick an initial & max hfov whose vertical FOV stays comfortably below vaov
+        let maxHfov = 112;
+        while (maxHfov > 48 && calcVerticalFov(maxHfov) > vaov - 8) {
+          maxHfov -= 4;
+        }
+        const hfov = Math.max(46, Math.min(96, maxHfov - 8));
+        const minHfov = Math.max(32, Math.min(48, hfov - 14));
+        const vFovAtMax = calcVerticalFov(maxHfov);
+        const pitchMargin = Math.max(0, Math.floor((vaov - vFovAtMax) / 2) - 2);
+
+        if (haov >= 359) {
+          return {
+            haov: 360,
+            vaov,
+            hfov,
+            minHfov,
+            maxHfov,
+            minPitch: -pitchMargin,
+            maxPitch: pitchMargin,
+          };
+        }
+
+        const yawMargin = Math.max(0, Math.floor((haov - maxHfov) / 2) - 2);
+        return {
+          haov,
+          vaov,
+          hfov,
+          minHfov,
+          maxHfov,
+          minPitch: -pitchMargin,
+          maxPitch: pitchMargin,
+          minYaw: -yawMargin,
+          maxYaw: yawMargin,
+        };
+      };
+
       if (panoramaMode === 'spherical') {
-        return { haov: 360, vaov: 180, minPitch: -90, maxPitch: 90 };
+        return {
+          haov: 360,
+          vaov: 180,
+          hfov: 96,
+          minHfov: 44,
+          maxHfov: 118,
+          minPitch: -90,
+          maxPitch: 90,
+        };
       }
       if (panoramaMode === 'wide') {
-        return { haov: 360, vaov: 85, minPitch: -35, maxPitch: 35 };
+        return computeBoundedCamera(360, 96);
       }
+
       try {
         const dims = await new Promise<{ w: number; h: number }>((resolve, reject) => {
           const img = new Image();
@@ -155,25 +218,56 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           img.src = probeUrl;
         });
         const ratio = dims.w / Math.max(1, dims.h);
-        if (ratio > 2.25) {
-          const computedVaov = Math.max(55, Math.min(115, Math.round(360 / ratio)));
-          const halfPitch = Math.max(20, Math.round(computedVaov / 2) - 4);
-          return { haov: 360, vaov: computedVaov, minPitch: -halfPitch, maxPitch: halfPitch };
-        }
-        if (ratio < 1.65) {
+
+        // Standard equirectangular 360° (Google Street View / Photo Sphere ~2:1)
+        if (ratio >= 1.55 && ratio <= 2.35) {
           return {
-            haov: 150,
-            vaov: 95,
-            minPitch: -35,
-            maxPitch: 35,
-            minYaw: -72,
-            maxYaw: 72,
+            haov: 360,
+            vaov: 180,
+            hfov: 96,
+            minHfov: 44,
+            maxHfov: 118,
+            minPitch: -90,
+            maxPitch: 90,
           };
         }
+
+        // Ultra-wide 360° cylinder strip (e.g. panoramic phone sweep)
+        if (ratio > 2.35) {
+          const computedVaov = Math.max(58, Math.min(140, Math.round(360 / ratio)));
+          return computeBoundedCamera(360, computedVaov);
+        }
+
+        // Narrower non-360° landscape upload (4:3, 3:2): wrap seamlessly without black voids
+        if (ratio >= 1.15) {
+          const boundedHaov = 190;
+          const boundedVaov = Math.max(92, Math.min(148, Math.round(boundedHaov / ratio)));
+          return computeBoundedCamera(boundedHaov, boundedVaov);
+        }
+
+        // Square or portrait photo: smooth full-bleed drag pan avoids WebGL black padding
+        return {
+          haov: 360,
+          vaov: 180,
+          hfov: 90,
+          minHfov: 45,
+          maxHfov: 110,
+          minPitch: -90,
+          maxPitch: 90,
+          preferCoverFallback: true,
+        };
       } catch {
-        // default to standard equirectangular
+        // default to full equirectangular sphere
       }
-      return { haov: 360, vaov: 180, minPitch: -90, maxPitch: 90 };
+      return {
+        haov: 360,
+        vaov: 180,
+        hfov: 96,
+        minHfov: 44,
+        maxHfov: 118,
+        minPitch: -90,
+        maxPitch: 90,
+      };
     };
 
     const initViewer = async () => {
@@ -184,8 +278,13 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         return;
       }
 
-      const angles = await resolvePanoramaAngles(initialSrc);
+      const angles = await resolvePanoramaAngles(initialSrc, containerRef.current);
       if (cancelled || !containerRef.current) return;
+      if (angles.preferCoverFallback) {
+        setUseFallback(true);
+        setIsLoading(false);
+        return;
+      }
 
       try {
         if (viewerRef.current) {
@@ -216,6 +315,9 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           type: 'equirectangular',
           haov: angles.haov,
           vaov: angles.vaov,
+          hfov: angles.hfov,
+          minHfov: angles.minHfov,
+          maxHfov: angles.maxHfov,
           minPitch: angles.minPitch,
           maxPitch: angles.maxPitch,
           ...(angles.minYaw !== undefined ? { minYaw: angles.minYaw, maxYaw: angles.maxYaw } : {}),
@@ -480,7 +582,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   if (useFallback) {
     return (
       <div
-        className="relative h-full w-full cursor-grab overflow-hidden bg-[#1C1917] select-none touch-none overscroll-contain active:cursor-grabbing"
+        className="relative h-full w-full cursor-grab overflow-hidden bg-[#161517] select-none touch-none overscroll-contain active:cursor-grabbing"
         style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
         onPointerDown={(e) => {
           dragState.current = {
@@ -516,19 +618,19 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
           }}
         />
         {showGestureGuide && (
-          <div className="pointer-events-auto absolute bottom-4 left-4 right-16 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#1C1917]/60 px-3.5 py-2.5 text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md">
+          <div className="pointer-events-auto absolute bottom-4 left-4 right-16 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-3.5 py-2.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F97316]/25 text-[#FDBA74]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#f3cf1f]/20 text-[#f3cf1f]">
                 <Move size={16} />
               </span>
-              <p className="text-xs leading-snug font-medium text-white/95">
+              <p className="text-xs leading-snug font-medium text-[#F7F6F2]">
                 {t.gestureGuideHint}
               </p>
             </div>
             <button
               type="button"
               onClick={dismissGestureGuide}
-              className="shrink-0 rounded-xl bg-[#EA580C] px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#C2410C] cursor-pointer"
+              className="shrink-0 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 py-1.5 text-[11px] font-bold text-white transition-opacity hover:opacity-95 cursor-pointer"
             >
               {t.gestureGuideGotIt}
             </button>
@@ -540,7 +642,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
   return (
     <div
-      className="relative h-full w-full bg-[#1C1917] select-none touch-none overscroll-contain"
+      className="relative h-full w-full bg-[#161517] select-none touch-none overscroll-contain"
       style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
     >
       <div
@@ -556,7 +658,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       />
 
       {isLoading && (
-        <div className="pointer-events-auto absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden bg-[#1C1917]/85 px-6 text-center text-white backdrop-blur-md">
+        <div className="pointer-events-auto absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden bg-[#161517]/90 px-6 text-center text-[#F7F6F2] backdrop-blur-md">
           {(thumbnailUrl || initialSrc) && (
             <img
               src={thumbnailUrl || initialSrc}
@@ -565,10 +667,10 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
               className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-30 blur-md"
             />
           )}
-          <div className="relative flex flex-col items-center rounded-2xl border border-white/15 bg-[#1C1917]/75 px-6 py-5 shadow-[0_8px_24px_rgba(28,25,23,0.4)] backdrop-blur-md">
-            <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#F97316] border-t-transparent" />
-            <span className="mt-3 text-sm font-bold text-white">{t.loading360}</span>
-            <span className="mt-1 text-xs font-medium text-white/80">
+          <div className="relative flex flex-col items-center rounded-2xl border border-[#34313A] bg-[#1F1E22]/85 px-6 py-5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+            <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#f3cf1f] border-t-transparent" />
+            <span className="mt-3 text-sm font-bold text-[#F7F6F2]">{t.loading360}</span>
+            <span className="mt-1 text-xs font-medium text-[#C6C2CE]">
               {lowDataMode ? t.loading360LowData : t.loading360Progressive}
             </span>
           </div>
@@ -577,8 +679,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
       {/* Subtle non-blocking HD progressive status badge */}
       {!isLoading && isUpgradingHd && !lowDataMode && (
-        <div className="pointer-events-none absolute top-16 right-4 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#1C1917]/60 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#F97316]" />
+        <div className="pointer-events-none absolute top-16 right-4 z-20 flex items-center gap-1.5 rounded-full border border-[#34313A] bg-[#161517]/75 px-3 py-1 text-[11px] font-medium text-[#F7F6F2] backdrop-blur-md">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#f3cf1f]" />
           <span>{t.upgradingQuality}</span>
         </div>
       )}
@@ -595,7 +697,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
             onClick={() => handleZoom(-14)}
             aria-label={t.zoomIn}
             title={t.zoomIn}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#1C1917]/55 text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/75 cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/70 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
           >
             <Plus size={18} />
           </button>
@@ -604,7 +706,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
             onClick={() => handleZoom(14)}
             aria-label={t.zoomOut}
             title={t.zoomOut}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#1C1917]/55 text-white backdrop-blur-md transition-colors hover:bg-[#1C1917]/75 cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/70 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
           >
             <Minus size={18} />
           </button>
@@ -615,8 +717,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
             title={t.autoRotate}
             className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
               isAutoRotating
-                ? 'border-[#FDBA74]/60 bg-[#EA580C] text-white'
-                : 'border-white/15 bg-[#1C1917]/55 text-white hover:bg-[#1C1917]/75'
+                ? 'border-[#FF5412] bg-gradient-to-br from-[#FF5412] to-[#F42B6E] text-white'
+                : 'border-[#34313A] bg-[#161517]/70 text-[#F7F6F2] hover:bg-[#1F1E22]'
             }`}
           >
             <RotateCw size={18} className={isAutoRotating ? 'animate-spin' : ''} />
@@ -628,8 +730,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
             title={t.gyroscope}
             className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
               isGyroActive
-                ? 'border-[#FDBA74]/60 bg-[#EA580C] text-white'
-                : 'border-white/15 bg-[#1C1917]/55 text-white hover:bg-[#1C1917]/75'
+                ? 'border-[#FF5412] bg-gradient-to-br from-[#FF5412] to-[#F42B6E] text-white'
+                : 'border-[#34313A] bg-[#161517]/70 text-[#F7F6F2] hover:bg-[#1F1E22]'
             }`}
           >
             <Compass size={18} />
@@ -643,8 +745,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
               title={lowDataMode ? t.lowDataModeOn : t.lowDataModeOff}
               className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
                 lowDataMode
-                  ? 'border-[#FDBA74]/60 bg-[#EA580C] text-white'
-                  : 'border-white/15 bg-[#1C1917]/55 text-white hover:bg-[#1C1917]/75'
+                  ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
+                  : 'border-[#34313A] bg-[#161517]/70 text-[#F7F6F2] hover:bg-[#1F1E22]'
               }`}
             >
               {lowDataMode ? <Zap size={17} /> : <Wifi size={17} />}
@@ -657,8 +759,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
             title={t.gestureGuideToggle}
             className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
               showGestureGuide
-                ? 'border-[#FDBA74]/60 bg-[#EA580C] text-white'
-                : 'border-white/15 bg-[#1C1917]/55 text-white hover:bg-[#1C1917]/75'
+                ? 'border-[#FF5412] bg-gradient-to-br from-[#FF5412] to-[#F42B6E] text-white'
+                : 'border-[#34313A] bg-[#161517]/70 text-[#F7F6F2] hover:bg-[#1F1E22]'
             }`}
           >
             <HelpCircle size={18} />
@@ -669,22 +771,22 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       {/* Quick On-Screen Gesture Guide */}
       {!isLoading && showGestureGuide && !activeHotspot && (
         <div
-          className="pointer-events-auto absolute bottom-4 left-4 right-16 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#1C1917]/60 px-3.5 py-2.5 text-white shadow-[0_8px_24px_rgba(28,25,23,0.28)] backdrop-blur-md"
+          className="pointer-events-auto absolute bottom-4 left-4 right-16 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-3.5 py-2.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F97316]/25 text-[#FDBA74]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#f3cf1f]/20 text-[#f3cf1f]">
               <Move size={16} />
             </span>
-            <p className="text-xs leading-snug font-medium text-white/95">
+            <p className="text-xs leading-snug font-medium text-[#F7F6F2]">
               {t.gestureGuideHint}
             </p>
           </div>
           <button
             type="button"
             onClick={dismissGestureGuide}
-            className="shrink-0 rounded-xl bg-[#EA580C] px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#C2410C] cursor-pointer"
+            className="shrink-0 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 py-1.5 text-[11px] font-bold text-white transition-opacity hover:opacity-95 cursor-pointer"
           >
             {t.gestureGuideGotIt}
           </button>
@@ -692,21 +794,21 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       )}
 
       {controlNotice && (
-        <div className="pointer-events-none absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-[#1C1917]/75 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+        <div className="pointer-events-none absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#34313A] bg-[#161517]/85 px-4 py-1.5 text-xs font-medium text-[#F7F6F2] backdrop-blur-md">
           {controlNotice}
         </div>
       )}
 
       {activeHotspot && (
         <div
-          className="absolute bottom-16 left-4 right-16 z-30 max-w-sm rounded-2xl border border-[#E7E5E4] bg-white/92 p-3.5 text-[#1C1917] shadow-[0_8px_24px_rgba(28,25,23,0.14)] backdrop-blur-md sm:bottom-4"
+          className="absolute bottom-16 left-4 right-16 z-30 max-w-sm rounded-2xl border border-[#34313A] bg-[#1F1E22]/95 p-3.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md sm:bottom-4"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[#F97316]">
+            <div className="flex items-center gap-1.5 text-[#f3cf1f]">
               <Info size={16} className="shrink-0" />
-              <h3 className="font-display text-sm font-bold text-[#1C1917]">
+              <h3 className="font-display text-sm font-bold text-[#F7F6F2]">
                 {lang === 'en' ? activeHotspot.titleEn : activeHotspot.title}
               </h3>
             </div>
@@ -714,12 +816,12 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
               type="button"
               onClick={() => setActiveHotspot(null)}
               aria-label="Cerrar detalle"
-              className="rounded-full p-0.5 text-[#57534E] transition-colors hover:bg-[#F5F5F4] hover:text-[#1C1917] cursor-pointer"
+              className="rounded-full p-0.5 text-[#C6C2CE] transition-colors hover:bg-[#28262C] hover:text-[#F7F6F2] cursor-pointer"
             >
               <X size={16} />
             </button>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#C6C2CE]">
             {lang === 'en' ? activeHotspot.detailEn : activeHotspot.detail}
           </p>
         </div>

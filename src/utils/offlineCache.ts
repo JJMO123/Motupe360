@@ -237,11 +237,10 @@ export function getOfflineAssetUrls(): string[] {
   const urls = new Set<string>([
     '/vendor/pannellum.css',
     '/vendor/pannellum.js',
-    '/assets/logo-icon.png',
+    '/assets/aistudio/1796369095407_0b722a82.jpg',
+    '/assets/aistudio/gemini_generated_video_8ded94e3_a06bf6d5.mp4',
     '/assets/logo_junior_mattos.png',
     '/assets/favicon.png',
-    '/assets/aistudio/motupe360_logo_c2386012.png',
-    '/assets/aistudio/log_animado_2_560acad4.mp4',
   ]);
   for (const place of places) {
     urls.add(place.previewImage);

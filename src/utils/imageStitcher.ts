@@ -22,6 +22,56 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
+async function drawFileToCanvas(
+  file: File | Blob,
+  maxWidth: number
+): Promise<{ canvas: HTMLCanvasElement; srcWidth: number; srcHeight: number }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file, {
+        imageOrientation: 'from-image',
+      });
+      try {
+        const srcWidth = bitmap.width;
+        const srcHeight = bitmap.height;
+        const scale = srcWidth > maxWidth ? maxWidth / srcWidth : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(srcWidth * scale));
+        canvas.height = Math.max(1, Math.round(srcHeight * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          throw new Error('Canvas 2D context unavailable.');
+        }
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return { canvas, srcWidth, srcHeight };
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      // Fallback to HTMLImageElement below
+    }
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(objectUrl);
+    const srcWidth = img.naturalWidth || img.width;
+    const srcHeight = img.naturalHeight || img.height;
+    const scale = srcWidth > maxWidth ? maxWidth / srcWidth : 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(srcWidth * scale));
+    canvas.height = Math.max(1, Math.round(srcHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Canvas 2D context unavailable.');
+    }
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { canvas, srcWidth, srcHeight };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 function encodeCanvasUnderLimit(
   sourceCanvas: HTMLCanvasElement,
   initialMaxWidth = 2048
@@ -68,7 +118,7 @@ function encodeCanvasUnderLimit(
   const ratio = finalWidth / Math.max(1, finalHeight);
   return {
     dataUrl: finalDataUrl,
-    is360: ratio >= 1.9,
+    is360: ratio >= 1.55,
     width: finalWidth,
     height: finalHeight,
   };
@@ -88,28 +138,12 @@ export function compressCanvasToDataUrl(
 export async function compressImageFileToDataUrl(
   file: File | Blob
 ): Promise<ProcessedPanorama> {
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await loadImageElement(objectUrl);
-    const srcW = img.naturalWidth || img.width;
-    const srcH = img.naturalHeight || img.height;
-    const scale = srcW > 1600 ? 1600 / srcW : 1;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(srcW * scale));
-    canvas.height = Math.max(1, Math.round(srcH * scale));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Canvas 2D context unavailable.');
-    }
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const result = encodeCanvasUnderLimit(canvas, 1600);
-    return {
-      ...result,
-      is360: false,
-    };
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
+  const { canvas } = await drawFileToCanvas(file, 1600);
+  const result = encodeCanvasUnderLimit(canvas, 1600);
+  return {
+    ...result,
+    is360: false,
+  };
 }
 
 export async function compressPanoramaAndThumbnail(
@@ -119,62 +153,51 @@ export async function compressPanoramaAndThumbnail(
   thumbnailDataUrl: string;
   width: number;
   height: number;
+  aspectRatio: number;
+  isFull360: boolean;
 }> {
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await loadImageElement(objectUrl);
-    const srcW = img.naturalWidth || img.width;
-    const srcH = img.naturalHeight || img.height;
-    const scale = srcW > 2048 ? 2048 / srcW : 1;
-    const workW = Math.max(1, Math.round(srcW * scale));
-    const workH = Math.max(1, Math.round(srcH * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = workW;
-    canvas.height = workH;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Canvas 2D context unavailable.');
-    }
-    ctx.drawImage(img, 0, 0, workW, workH);
+  const { canvas } = await drawFileToCanvas(file, 2048);
+  const workW = canvas.width;
+  const workH = canvas.height;
 
-    // Compress 360° panorama under 520KB for Firestore document headroom
-    const pano = encodeCanvasUnderLimit(canvas, 2048);
+  // Compress 360° panorama under 520KB for Firestore document headroom
+  const pano = encodeCanvasUnderLimit(canvas, 2048);
 
-    // Create 480x320 center-cropped thumbnail under 140KB
-    const thumbW = 480;
-    const thumbH = 320;
-    const thumbCanvas = document.createElement('canvas');
-    thumbCanvas.width = thumbW;
-    thumbCanvas.height = thumbH;
-    const tCtx = thumbCanvas.getContext('2d');
-    if (!tCtx) {
-      throw new Error('Canvas 2D context unavailable.');
-    }
-    const targetAspect = thumbW / thumbH;
-    const srcAspect = workW / Math.max(1, workH);
-    let sx = 0;
-    let sy = 0;
-    let sw = workW;
-    let sh = workH;
-    if (srcAspect > targetAspect) {
-      sw = Math.round(workH * targetAspect);
-      sx = Math.round((workW - sw) / 2);
-    } else {
-      sh = Math.round(workW / targetAspect);
-      sy = Math.round((workH - sh) / 2);
-    }
-    tCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, thumbW, thumbH);
-    const thumbnailDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.78);
-
-    return {
-      panoramaDataUrl: pano.dataUrl,
-      thumbnailDataUrl,
-      width: pano.width,
-      height: pano.height,
-    };
-  } finally {
-    URL.revokeObjectURL(objectUrl);
+  // Create 480x320 center-cropped thumbnail under 140KB
+  const thumbW = 480;
+  const thumbH = 320;
+  const thumbCanvas = document.createElement('canvas');
+  thumbCanvas.width = thumbW;
+  thumbCanvas.height = thumbH;
+  const tCtx = thumbCanvas.getContext('2d');
+  if (!tCtx) {
+    throw new Error('Canvas 2D context unavailable.');
   }
+  const targetAspect = thumbW / thumbH;
+  const srcAspect = workW / Math.max(1, workH);
+  let sx = 0;
+  let sy = 0;
+  let sw = workW;
+  let sh = workH;
+  if (srcAspect > targetAspect) {
+    sw = Math.round(workH * targetAspect);
+    sx = Math.round((workW - sw) / 2);
+  } else {
+    sh = Math.round(workW / targetAspect);
+    sy = Math.round((workH - sh) / 2);
+  }
+  tCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, thumbW, thumbH);
+  const thumbnailDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.78);
+  const ratio = Number((pano.width / Math.max(1, pano.height)).toFixed(2));
+
+  return {
+    panoramaDataUrl: pano.dataUrl,
+    thumbnailDataUrl,
+    width: pano.width,
+    height: pano.height,
+    aspectRatio: ratio,
+    isFull360: ratio >= 1.55 && ratio <= 2.35,
+  };
 }
 
 export function stitchCanvasFramesToPanorama(

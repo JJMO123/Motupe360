@@ -297,18 +297,18 @@ function AppContent({
       )}
 
       {route.screen === 'tabs' && (
-        <div className="min-h-[100dvh] bg-[#FAF9F6] text-[#1C1917] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-          <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(28,25,23,0.04)]">
+        <div className="min-h-[100dvh] bg-[#161517] text-[#F7F6F2] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+          <header className="sticky top-0 z-20 border-b border-[#2A2830] bg-[#161517]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
               <div className="relative flex min-w-0 items-center gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => navigateToTab('explore')}
                   aria-label="Perú en 360°"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] bg-white p-0.5 sm:h-11 sm:w-11 cursor-pointer"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#34313A] bg-white p-0.5 sm:h-11 sm:w-11 cursor-pointer"
                 >
                   <img
-                    src="/assets/logo-icon.png"
+                    src="/assets/aistudio/1796369095407_0b722a82.jpg"
                     alt="Perú en 360°"
                     className="h-full w-full object-contain"
                   />
@@ -317,9 +317,9 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => navigateToTab('explore')}
-                    className="block text-left font-display text-[15px] leading-none font-bold tracking-tight whitespace-nowrap text-[#1C1917] sm:text-xl cursor-pointer"
+                    className="block text-left font-display text-[15px] leading-none font-bold tracking-tight whitespace-nowrap text-[#F7F6F2] sm:text-xl cursor-pointer"
                   >
-                    Perú en <span className="text-[#F97316]">360°</span>
+                    Perú en <span className="text-[#f3cf1f]">360°</span>
                   </button>
                   <button
                     type="button"
@@ -330,31 +330,31 @@ function AppContent({
                     }}
                     aria-expanded={showCityMenu}
                     aria-label={t.citySelectorTitle}
-                    className="mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5 -ml-1 text-[11px] leading-tight font-semibold tracking-wide whitespace-nowrap text-[#57534E] transition-colors hover:bg-[#FFF7ED] hover:text-[#EA580C] cursor-pointer"
+                    className="mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5 -ml-1 text-[11px] leading-tight font-semibold tracking-wide whitespace-nowrap text-[#C6C2CE] transition-colors hover:bg-[#1F1E22] hover:text-[#f3cf1f] cursor-pointer"
                   >
-                    <MapPin size={11} className="shrink-0 text-[#F97316]" />
+                    <MapPin size={11} className="shrink-0 text-[#f3cf1f]" />
                     <span>{activeCity.shortName}</span>
-                    <span className="hidden sm:inline text-[#78716C]">
+                    <span className="hidden sm:inline text-[#948F9E]">
                       · {getCitySubtitle(activeCity, lang)}
                     </span>
                     <ChevronDown
                       size={12}
-                      className={`shrink-0 transition-transform ${showCityMenu ? 'rotate-180 text-[#EA580C]' : ''}`}
+                      className={`shrink-0 transition-transform ${showCityMenu ? 'rotate-180 text-[#f3cf1f]' : ''}`}
                     />
                   </button>
                 </div>
 
                 {showCityMenu && (
-                  <div className="absolute top-12 left-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E7E5E4] bg-white p-2.5 shadow-[0_12px_32px_rgba(28,25,23,0.16)]">
+                  <div className="absolute top-12 left-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#34313A] bg-[#1F1E22] p-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
                     <div className="flex items-center justify-between px-2 py-1">
-                      <span className="text-[11px] font-bold tracking-wide text-[#78716C] uppercase">
+                      <span className="text-[11px] font-bold tracking-wide text-[#948F9E] uppercase">
                         {t.citySelectorTitle}
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowCityMenu(false)}
                         aria-label={t.closeLabel}
-                        className="rounded-lg p-1 text-[#78716C] hover:bg-[#FAF9F6] cursor-pointer"
+                        className="rounded-lg p-1 text-[#C6C2CE] hover:bg-[#28262C] cursor-pointer"
                       >
                         <X size={13} />
                       </button>
@@ -370,42 +370,42 @@ function AppContent({
                             onClick={() => handleSelectCity(city.id)}
                             className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
                               selected
-                                ? 'border border-[#FDBA74] bg-[#FFF7ED]'
-                                : 'border border-transparent hover:bg-[#FAF9F6]'
+                                ? 'border border-[#FF5412] bg-[#2A2426]'
+                                : 'border border-transparent hover:bg-[#28262C]'
                             }`}
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-[#1C1917]">
+                                <span className="text-xs font-bold text-[#F7F6F2]">
                                   {city.name}
                                 </span>
-                                <span className="text-[10px] font-semibold text-[#78716C]">
+                                <span className="text-[10px] font-semibold text-[#948F9E]">
                                   · {city.department}
                                 </span>
                               </div>
-                              <p className="truncate text-[11px] text-[#57534E]">
+                              <p className="truncate text-[11px] text-[#C6C2CE]">
                                 {city.tagline[lang]}
                               </p>
                             </div>
                             {selected && (
-                              <Check size={14} className="shrink-0 text-[#EA580C]" />
+                              <Check size={14} className="shrink-0 text-[#f3cf1f]" />
                             )}
                           </button>
                         );
                       })}
                     </div>
 
-                    <div className="mt-2 border-t border-[#E7E5E4] pt-2">
+                    <div className="mt-2 border-t border-[#34313A] pt-2">
                       <button
                         type="button"
                         disabled={detectingCityGps}
                         onClick={handleManualDetectCity}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#292524] disabled:opacity-60 cursor-pointer"
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer"
                       >
                         <LocateFixed
                           size={14}
                           className={
-                            detectingCityGps ? 'animate-spin text-[#F97316]' : 'text-[#F97316]'
+                            detectingCityGps ? 'animate-spin text-[#f3cf1f]' : 'text-[#f3cf1f]'
                           }
                         />
                         <span>
@@ -420,14 +420,14 @@ function AppContent({
               <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {/* Desktop / tablet expanded controls */}
                 <div className="hidden sm:flex items-center gap-2">
-                  <div className="flex items-center rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-0.5 text-[11px] font-bold">
+                  <div className="flex items-center rounded-xl border border-[#34313A] bg-[#1F1E22] p-0.5 text-[11px] font-bold">
                     <button
                       type="button"
                       onClick={() => onChangeLang('es')}
                       className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                         lang === 'es'
-                          ? 'bg-[#1C1917] text-white'
-                          : 'text-[#57534E] hover:text-[#1C1917]'
+                          ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                          : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
                       }`}
                     >
                       ES
@@ -437,8 +437,8 @@ function AppContent({
                       onClick={() => onChangeLang('en')}
                       className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                         lang === 'en'
-                          ? 'bg-[#1C1917] text-white'
-                          : 'text-[#57534E] hover:text-[#1C1917]'
+                          ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                          : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
                       }`}
                     >
                       EN
@@ -455,11 +455,11 @@ function AppContent({
                     title={largeText ? t.textSizeNormal : t.textSizeLarge}
                     className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                       largeText
-                        ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                        : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
+                        ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
+                        : 'border-[#34313A] bg-[#1F1E22] text-[#C6C2CE] hover:border-[#f3cf1f]/60 hover:text-[#F7F6F2]'
                     }`}
                   >
-                    <Type size={15} className={largeText ? 'text-[#F97316]' : ''} />
+                    <Type size={15} className={largeText ? 'text-[#161517]' : 'text-[#f3cf1f]'} />
                   </button>
                 </div>
 
@@ -476,13 +476,13 @@ function AppContent({
                   title={t.headerPrefsAria}
                   className={`flex h-9 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold transition-colors sm:hidden cursor-pointer ${
                     showPrefsMenu || largeText
-                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                      : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
+                      ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
+                      : 'border-[#34313A] bg-[#1F1E22] text-[#F7F6F2] hover:border-[#f3cf1f]/60'
                   }`}
                 >
                   <SlidersHorizontal
                     size={13}
-                    className={showPrefsMenu || largeText ? 'text-[#F97316]' : 'text-[#F97316]'}
+                    className={showPrefsMenu || largeText ? 'text-[#161517]' : 'text-[#f3cf1f]'}
                   />
                   <span>{lang.toUpperCase()}</span>
                 </button>
@@ -499,20 +499,20 @@ function AppContent({
                   title={t.tabSaved}
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     route.tab === 'gallery'
-                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                      : 'border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#FDBA74] hover:bg-[#FFF7ED] hover:text-[#1C1917]'
+                      ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
+                      : 'border-[#34313A] bg-[#1F1E22] text-[#C6C2CE] hover:border-[#f3cf1f]/60 hover:text-[#F7F6F2]'
                   }`}
                 >
-                  <Bookmark size={15} className={route.tab === 'gallery' ? 'text-[#F97316]' : ''} />
+                  <Bookmark size={15} className={route.tab === 'gallery' ? 'text-[#161517]' : ''} />
                 </button>
 
                 {isAdmin && (
                   <button
                     type="button"
                     onClick={() => setShowAnalyticsModal(true)}
-                    className="hidden sm:flex h-9 items-center gap-1.5 rounded-xl bg-[#1C1917] px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#292524] cursor-pointer"
+                    className="hidden sm:flex h-9 items-center gap-1.5 rounded-xl border border-[#f3cf1f]/50 bg-[#1F1E22] px-3 text-xs font-semibold text-[#f3cf1f] whitespace-nowrap shrink-0 transition-colors hover:bg-[#f3cf1f] hover:text-[#161517] cursor-pointer"
                   >
-                    <BarChart3 size={14} className="text-[#F97316]" />
+                    <BarChart3 size={14} />
                     <span>{t.analyticsButton}</span>
                   </button>
                 )}
@@ -526,9 +526,9 @@ function AppContent({
                       setShowPrefsMenu(false);
                       void signInWithGoogle();
                     }}
-                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-2.5 text-xs font-semibold text-[#1C1917] whitespace-nowrap shrink-0 transition-colors hover:border-[#FDBA74] hover:bg-[#FFF7ED] sm:px-3 cursor-pointer"
+                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#34313A] bg-[#1F1E22] px-2.5 text-xs font-semibold text-[#F7F6F2] whitespace-nowrap shrink-0 transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] sm:px-3 cursor-pointer"
                   >
-                    <LogIn size={13} className="text-[#F97316]" />
+                    <LogIn size={13} className="text-[#f3cf1f]" />
                     <span>{t.signInLabel}</span>
                   </button>
                 ) : (
@@ -540,7 +540,7 @@ function AppContent({
                       setShowAccountMenu((prev) => !prev);
                     }}
                     aria-label={user.displayName || 'Cuenta'}
-                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#F97316] bg-white cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#f3cf1f] bg-[#1F1E22] cursor-pointer"
                   >
                     {user.photoURL ? (
                       <img
@@ -550,7 +550,7 @@ function AppContent({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <span className="text-xs font-bold text-[#EA580C]">
+                      <span className="text-xs font-bold text-[#f3cf1f]">
                         {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
                       </span>
                     )}
@@ -558,19 +558,19 @@ function AppContent({
                 )}
 
                 {showPrefsMenu && (
-                  <div className="absolute top-11 right-0 z-30 w-60 rounded-2xl border border-[#E7E5E4] bg-white p-3.5 shadow-[0_8px_24px_rgba(28,25,23,0.12)] sm:hidden">
+                  <div className="absolute top-11 right-0 z-30 w-60 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] sm:hidden">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#1C1917]">
+                      <span className="text-xs font-bold text-[#F7F6F2]">
                         {t.headerLanguageLabel}
                       </span>
-                      <div className="flex items-center rounded-xl border border-[#E7E5E4] bg-[#FAF9F6] p-0.5 text-[11px] font-bold">
+                      <div className="flex items-center rounded-xl border border-[#34313A] bg-[#161517] p-0.5 text-[11px] font-bold">
                         <button
                           type="button"
                           onClick={() => onChangeLang('es')}
                           className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
                             lang === 'es'
-                              ? 'bg-[#1C1917] text-white'
-                              : 'text-[#57534E] hover:text-[#1C1917]'
+                              ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                              : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
                           }`}
                         >
                           ES
@@ -580,8 +580,8 @@ function AppContent({
                           onClick={() => onChangeLang('en')}
                           className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
                             lang === 'en'
-                              ? 'bg-[#1C1917] text-white'
-                              : 'text-[#57534E] hover:text-[#1C1917]'
+                              ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                              : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
                           }`}
                         >
                           EN
@@ -589,8 +589,8 @@ function AppContent({
                       </div>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#E7E5E4] pt-2.5">
-                      <span className="text-xs font-bold text-[#1C1917]">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#34313A] pt-2.5">
+                      <span className="text-xs font-bold text-[#F7F6F2]">
                         {t.headerTextSizeLabel}
                       </span>
                       <button
@@ -599,16 +599,16 @@ function AppContent({
                         aria-pressed={largeText}
                         className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                           largeText
-                            ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                            : 'border-[#E7E5E4] bg-[#FAF9F6] text-[#1C1917] hover:border-[#FDBA74] hover:bg-[#FFF7ED]'
+                            ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
+                            : 'border-[#34313A] bg-[#161517] text-[#F7F6F2] hover:border-[#f3cf1f]/60'
                         }`}
                       >
-                        <Type size={13} className="text-[#F97316]" />
+                        <Type size={13} className={largeText ? 'text-[#161517]' : 'text-[#f3cf1f]'} />
                         <span>{largeText ? t.textSizeLarge : t.textSizeNormal}</span>
                       </button>
                     </div>
 
-                    <div className="mt-2.5 flex flex-col gap-2 border-t border-[#E7E5E4] pt-2.5 empty:hidden">
+                    <div className="mt-2.5 flex flex-col gap-2 border-t border-[#34313A] pt-2.5 empty:hidden">
                       <PWAInstallButton variant="compact" lang={lang} />
                       {isAdmin && (
                         <button
@@ -617,9 +617,9 @@ function AppContent({
                             setShowPrefsMenu(false);
                             setShowAnalyticsModal(true);
                           }}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-3 py-2 text-xs font-semibold text-white hover:bg-[#292524] cursor-pointer"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 py-2 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
                         >
-                          <BarChart3 size={14} className="text-[#F97316]" />
+                          <BarChart3 size={14} className="text-[#f3cf1f]" />
                           <span>{t.analyticsButton}</span>
                         </button>
                       )}
@@ -628,15 +628,15 @@ function AppContent({
                 )}
 
                 {showAccountMenu && user && (
-                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#E7E5E4] bg-white p-3 shadow-[0_8px_24px_rgba(28,25,23,0.12)]">
-                    <p className="truncate text-xs font-bold text-[#1C1917]">
+                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+                    <p className="truncate text-xs font-bold text-[#F7F6F2]">
                       {user.displayName || user.email}
                     </p>
-                    <p className="truncate text-[11px] text-[#78716C]">
+                    <p className="truncate text-[11px] text-[#948F9E]">
                       {user.email}
                     </p>
 
-                    <div className="mt-2.5 space-y-1 border-t border-[#E7E5E4] pt-2">
+                    <div className="mt-2.5 space-y-1 border-t border-[#34313A] pt-2">
                       {isAdmin && (
                         <button
                           type="button"
@@ -644,9 +644,9 @@ function AppContent({
                             setShowAccountMenu(false);
                             setShowAnalyticsModal(true);
                           }}
-                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#1C1917] hover:bg-[#F5F5F4] cursor-pointer"
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#F7F6F2] hover:bg-[#28262C] cursor-pointer"
                         >
-                          <BarChart3 size={14} className="text-[#F97316]" />
+                          <BarChart3 size={14} className="text-[#f3cf1f]" />
                           <span>{t.analyticsTitle}</span>
                         </button>
                       )}
@@ -661,12 +661,12 @@ function AppContent({
                             void checkForUpdates();
                           }
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#1C1917] hover:bg-[#F5F5F4] cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#F7F6F2] hover:bg-[#28262C] cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           <RefreshCw
                             size={14}
-                            className={checkingUpdate ? 'animate-spin text-[#F97316]' : 'text-[#F97316]'}
+                            className={checkingUpdate ? 'animate-spin text-[#f3cf1f]' : 'text-[#f3cf1f]'}
                           />
                           <span>
                             {needRefresh
@@ -678,7 +678,7 @@ function AppContent({
                                   : t.pwaCheckUpdates}
                           </span>
                         </span>
-                        <span className="text-[10px] font-medium tabular-nums text-[#78716C]">
+                        <span className="text-[10px] font-medium tabular-nums text-[#948F9E]">
                           v{appVersion}
                         </span>
                       </button>
@@ -688,7 +688,7 @@ function AppContent({
                           setShowAccountMenu(false);
                           void signOutUser();
                         }}
-                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-red-400 hover:bg-red-500/15 cursor-pointer"
                       >
                         <LogOut size={14} />
                         <span>{t.signOut}</span>
@@ -702,13 +702,13 @@ function AppContent({
 
           {/* GPS City Proximity Suggestion Banner */}
           {suggestedCity && suggestedCity.id !== activeCityId && (
-            <div className="border-b border-[#FDBA74] bg-[#FFF7ED] px-3.5 py-2.5 sm:px-6">
+            <div className="border-b border-[#FF5412]/40 bg-[#1F1E22] px-3.5 py-2.5 sm:px-6">
               <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#1C1917]">
-                  <LocateFixed size={15} className="shrink-0 text-[#EA580C]" />
+                <div className="flex items-center gap-2 text-xs font-medium text-[#F7F6F2]">
+                  <LocateFixed size={15} className="shrink-0 text-[#f3cf1f]" />
                   <span>
                     {t.cityDetectPromptPrefix}{' '}
-                    <strong className="font-bold text-[#EA580C]">
+                    <strong className="font-bold text-[#f3cf1f]">
                       {suggestedCity.name} ({suggestedCity.department})
                     </strong>
                     .
@@ -718,14 +718,14 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => handleSelectCity(suggestedCity.id)}
-                    className="rounded-lg bg-[#EA580C] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C2410C] cursor-pointer"
+                    className="rounded-lg bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-95 cursor-pointer"
                   >
                     {t.cityDetectPromptSwitch} {suggestedCity.shortName}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSuggestedCityId(null)}
-                    className="rounded-lg border border-[#E7E5E4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                    className="rounded-lg border border-[#34313A] bg-[#28262C] px-2.5 py-1.5 text-xs font-semibold text-[#C6C2CE] hover:text-[#F7F6F2] cursor-pointer"
                   >
                     {t.cityDetectPromptDismiss}
                   </button>
@@ -737,7 +737,7 @@ function AppContent({
           {cityToast && (
             <div
               role="status"
-              className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#1C1917] px-4 py-2 text-xs font-semibold text-white shadow-lg"
+              className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#34313A] bg-[#1F1E22] px-4 py-2 text-xs font-semibold text-[#f3cf1f] shadow-lg"
             >
               {cityToast}
             </div>
@@ -811,14 +811,14 @@ function AppContent({
       {authError && route.screen !== 'photo360' && (
         <div
           role="alert"
-          className="fixed bottom-20 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 shadow-lg"
+          className="fixed bottom-20 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-500/40 bg-[#1F1E22] p-3 text-xs font-medium text-red-300 shadow-2xl"
         >
           <span className="flex-1 leading-relaxed">{authError}</span>
           <button
             type="button"
             onClick={clearAuthError}
             aria-label={t.closeLabel}
-            className="shrink-0 rounded-full p-0.5 text-red-500 hover:bg-red-100 cursor-pointer"
+            className="shrink-0 rounded-full p-0.5 text-red-400 hover:bg-red-500/15 cursor-pointer"
           >
             <X size={15} />
           </button>

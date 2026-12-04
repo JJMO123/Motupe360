@@ -13,10 +13,13 @@ const ALLOWED_MAPS_HOSTS = new Set([
   'maps.app.goo.gl',
   'goo.gl',
   'maps.google.com',
+  'maps.google.com.pe',
   'www.google.com',
   'google.com',
   'www.google.com.pe',
   'google.com.pe',
+  'consent.google.com',
+  'consent.google.com.pe',
 ]);
 
 const VALID_CITY_IDS = [
@@ -245,50 +248,291 @@ async function assertSafeGoogleMapsUrl(rawCandidate: string): Promise<URL> {
   return parsed;
 }
 
-function extractUrlFromUserInput(rawInput: string): string {
-  const trimmed = rawInput.trim();
-  const iframeMatch = trimmed.match(/src=["']([^"']+)["']/i);
-  if (iframeMatch?.[1]) return iframeMatch[1].trim();
-  const urlMatch = trimmed.match(/https:\/\/[^\s"'<>]+/i);
-  return urlMatch ? urlMatch[0].trim() : trimmed;
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/\\u0026|\\x26|&amp;/gi, '&')
+    .replace(/\\u003d|\\x3d/gi, '=')
+    .replace(/\\u002f|\\x2f/gi, '/')
+    .replace(/&quot;|&#34;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .trim();
 }
 
-async function expandGoogleMapsLink(rawInput: string): Promise<string> {
-  const candidate = extractUrlFromUserInput(rawInput);
-  let currentUrl = await assertSafeGoogleMapsUrl(candidate);
+function cleanMapsUrlForPrompt(urlStr: string): string {
+  try {
+    const parsed = new URL(urlStr);
+    // Strip volatile Google Maps share tokens (g_ep, entry, utm_*) that rotate on every copy
+    for (const key of [
+      'g_ep',
+      'entry',
+      'entry_point',
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'skid',
+      'lucs',
+      'coh',
+      'g_st',
+      'ictx',
+    ]) {
+      parsed.searchParams.delete(key);
+    }
+    return parsed.href;
+  } catch {
+    return urlStr;
+  }
+}
 
-  const shouldExpand =
-    currentUrl.hostname === 'maps.app.goo.gl' ||
-    currentUrl.hostname === 'goo.gl' ||
-    currentUrl.pathname.startsWith('/maps/app');
+function isGenericGoogleMapsTitle(rawTitle: string): boolean {
+  const norm = rawTitle.trim().toLowerCase();
+  return (
+    !norm ||
+    norm === 'google maps' ||
+    norm === 'maps' ||
+    norm === 'google' ||
+    norm.includes('before you continue') ||
+    norm.includes('antes de ir a google') ||
+    norm.includes('sign in') ||
+    norm.includes('iniciar sesión')
+  );
+}
 
-  if (!shouldExpand) {
-    return currentUrl.href;
+function parseMetaTagsFromHtml(html: string): {
+  title: string;
+  description: string;
+  targetUrl: string | null;
+  coords: { latitude: number; longitude: number } | null;
+} {
+  const readMeta = (attr: string, key: string): string => {
+    const p1 = new RegExp(
+      `<meta[^>]+${attr}=["']${key}["'][^>]+content=["']([^"']+)["']`,
+      'i'
+    );
+    const p2 = new RegExp(
+      `<meta[^>]+content=["']([^"']+)["'][^>]+${attr}=["']${key}["']`,
+      'i'
+    );
+    const raw = html.match(p1)?.[1] || html.match(p2)?.[1] || '';
+    return decodeHtmlEntities(raw);
+  };
+
+  let title = readMeta('property', 'og:title') || readMeta('name', 'twitter:title');
+  if (isGenericGoogleMapsTitle(title)) {
+    const titleTagMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || '';
+    const cleanedTitleTag = decodeHtmlEntities(titleTagMatch)
+      .replace(/\s*[-·|]\s*Google Maps\s*$/i, '')
+      .trim();
+    if (!isGenericGoogleMapsTitle(cleanedTitleTag)) {
+      title = cleanedTitleTag;
+    } else {
+      title = '';
+    }
+  } else {
+    title = title.replace(/\s*[-·|]\s*Google Maps\s*$/i, '').trim();
   }
 
-  for (let hop = 0; hop < 4; hop++) {
-    const res = await fetch(currentUrl.href, {
-      method: 'GET',
-      redirect: 'manual',
-      signal: AbortSignal.timeout(6000),
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; Peru360Bot/1.0)',
-      },
-    });
-    // Consume/cancel body immediately so sockets do not leak
-    await res.body?.cancel().catch(() => undefined);
+  let description =
+    readMeta('property', 'og:description') ||
+    readMeta('name', 'description') ||
+    readMeta('name', 'twitter:description');
+  if (/find local businesses,\s*view maps|busca negocios locales/i.test(description)) {
+    description = '';
+  }
+
+  let targetUrl: string | null = null;
+  const metaRefreshMatch = html.match(
+    /<meta[^>]+http-equiv=["']refresh["'][^>]+content=["'][^"']*url=([^"'\s>]+)/i
+  )?.[1];
+  const canonicalMatch = html.match(
+    /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i
+  )?.[1];
+  const ogUrl = readMeta('property', 'og:url');
+
+  const candidates: string[] = [];
+  if (metaRefreshMatch) candidates.push(decodeHtmlEntities(metaRefreshMatch));
+  if (ogUrl) candidates.push(ogUrl);
+  if (canonicalMatch) candidates.push(decodeHtmlEntities(canonicalMatch));
+
+  const embeddedMapsRegex =
+    /https:\/\/(?:www\.)?google\.com(?:\.pe)?\/maps\/(?:place|@|contrib|search)[^\s"'<>\\]+/gi;
+  for (const m of html.matchAll(embeddedMapsRegex)) {
+    candidates.push(decodeHtmlEntities(m[0]));
+  }
+
+  for (const cand of candidates) {
+    if (
+      cand &&
+      !cand.endsWith('/maps') &&
+      !cand.endsWith('/maps/') &&
+      !/\/maps\/about/i.test(cand)
+    ) {
+      targetUrl = cand;
+      break;
+    }
+  }
+
+  let coords: { latitude: number; longitude: number } | null = null;
+  const htmlCoordPatterns = [
+    /[?&]center=(-?\d+(?:\.\d+)?)(?:%2C|,)(-?\d+(?:\.\d+)?)/i,
+    /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
+    /@(-?\d+\.\d+),(-?\d+\.\d+)/,
+    /\[null,null,(-?\d+\.\d+),(-?\d+\.\d+)\]/,
+  ];
+  for (const regex of htmlCoordPatterns) {
+    const match = html.match(regex);
+    if (match?.[1] && match?.[2]) {
+      const lat = parseFloat(match[1]);
+      const lng = parseFloat(match[2]);
+      if (
+        !Number.isNaN(lat) &&
+        !Number.isNaN(lng) &&
+        Math.abs(lat) <= 90 &&
+        Math.abs(lng) <= 180 &&
+        !(lat === 0 && lng === 0)
+      ) {
+        coords = { latitude: lat, longitude: lng };
+        break;
+      }
+    }
+  }
+
+  return { title, description, targetUrl, coords };
+}
+
+type ExpandedMapsResult = {
+  expandedUrl: string;
+  htmlTitle: string;
+  htmlDescription: string;
+  coordsFromHtml: { latitude: number; longitude: number } | null;
+};
+
+async function readBoundedText(res: Response, maxBytes = 262_144): Promise<string> {
+  if (!res.body) return '';
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (total < maxBytes) {
+      const { value, done } = await reader.read();
+      if (done || !value) break;
+      chunks.push(value);
+      total += value.byteLength;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function extractUrlFromUserInput(rawInput: string): string {
+  const trimmed = rawInput.trim();
+  const iframeMatch = trimmed.match(/src=["'](https:\/\/[^"']+)["']/i);
+  if (iframeMatch?.[1]) {
+    return decodeHtmlEntities(iframeMatch[1]);
+  }
+  const urlMatch = trimmed.match(/https:\/\/[^\s"'<>\\]+/i);
+  if (urlMatch?.[0]) {
+    return decodeHtmlEntities(urlMatch[0]).replace(/[),.;]+$/, '');
+  }
+  return trimmed;
+}
+
+async function expandGoogleMapsLink(rawInput: string): Promise<ExpandedMapsResult> {
+  const candidate = extractUrlFromUserInput(rawInput);
+  let currentUrl = await assertSafeGoogleMapsUrl(candidate);
+  let htmlTitle = '';
+  let htmlDescription = '';
+  let coordsFromHtml: { latitude: number; longitude: number } | null = null;
+
+  const isShortOrConsentHost = (urlObj: URL) =>
+    urlObj.hostname === 'maps.app.goo.gl' ||
+    urlObj.hostname === 'goo.gl' ||
+    urlObj.hostname.startsWith('consent.google.') ||
+    urlObj.pathname.startsWith('/maps/app');
+
+  const initialHasCoords = extractCoordsAndHint(currentUrl.href);
+  const shouldFetchMeta = isShortOrConsentHost(currentUrl) || (!initialHasCoords.coords && !initialHasCoords.placeHint);
+
+  if (!shouldFetchMeta) {
+    return {
+      expandedUrl: cleanMapsUrlForPrompt(currentUrl.href),
+      htmlTitle,
+      htmlDescription,
+      coordsFromHtml,
+    };
+  }
+
+  for (let hop = 0; hop < 6; hop++) {
+    // Unwrap consent.google.com?continue=... immediately when available
+    if (currentUrl.hostname.startsWith('consent.google.')) {
+      const continueParam = currentUrl.searchParams.get('continue');
+      if (continueParam) {
+        currentUrl = await assertSafeGoogleMapsUrl(continueParam);
+        continue;
+      }
+    }
+
+    let res: Response;
+    try {
+      res = await fetch(currentUrl.href, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(6000),
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept-Language': 'es-PE,es;q=0.9,en;q=0.8',
+        },
+      });
+    } catch {
+      break;
+    }
 
     if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel().catch(() => undefined);
       const location = res.headers.get('location');
       if (!location) break;
-      const nextRaw = new URL(location, currentUrl.href).href;
-      currentUrl = await assertSafeGoogleMapsUrl(nextRaw);
-      continue;
+      try {
+        const nextRaw = new URL(location, currentUrl.href).href;
+        currentUrl = await assertSafeGoogleMapsUrl(nextRaw);
+        continue;
+      } catch {
+        break;
+      }
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('text/html')) {
+      const html = await readBoundedText(res);
+      const meta = parseMetaTagsFromHtml(html);
+      if (meta.title && !htmlTitle) htmlTitle = meta.title;
+      if (meta.description && !htmlDescription) htmlDescription = meta.description;
+      if (meta.coords && !coordsFromHtml) coordsFromHtml = meta.coords;
+
+      if (meta.targetUrl && meta.targetUrl !== currentUrl.href) {
+        try {
+          currentUrl = await assertSafeGoogleMapsUrl(meta.targetUrl);
+          if (isShortOrConsentHost(currentUrl)) {
+            continue;
+          }
+        } catch {
+          // Keep current state cleanly
+        }
+      }
+    } else {
+      await res.body?.cancel().catch(() => undefined);
     }
     break;
   }
 
-  return currentUrl.href;
+  return {
+    expandedUrl: cleanMapsUrlForPrompt(currentUrl.href),
+    htmlTitle,
+    htmlDescription,
+    coordsFromHtml,
+  };
 }
 
 function extractCoordsAndHint(urlStr: string): {
@@ -301,7 +545,7 @@ function extractCoordsAndHint(urlStr: string): {
     /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
     /!1d(-?\d+\.\d+)!2d(-?\d+\.\d+)/,
     /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
-    /[?&](?:q|ll|destination)=(-?\d+\.\d+),(-?\d+\.\d+)/,
+    /[?&](?:q|ll|destination|center)=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i,
   ];
 
   for (const regex of patterns) {
@@ -313,7 +557,8 @@ function extractCoordsAndHint(urlStr: string): {
         !Number.isNaN(lat) &&
         !Number.isNaN(lng) &&
         Math.abs(lat) <= 90 &&
-        Math.abs(lng) <= 180
+        Math.abs(lng) <= 180 &&
+        !(lat === 0 && lng === 0)
       ) {
         coords = { latitude: lat, longitude: lng };
         break;
@@ -363,6 +608,7 @@ function extractGroundingLinks(response: unknown): GroundingLink[] {
       groundingMetadata?: {
         groundingChunks?: Array<{
           maps?: { uri?: string; title?: string };
+          web?: { uri?: string; title?: string };
         }>;
       };
     }>;
@@ -371,14 +617,40 @@ function extractGroundingLinks(response: unknown): GroundingLink[] {
   const seen = new Set<string>();
   const links: GroundingLink[] = [];
   for (const chunk of chunks) {
-    const uri = chunk.maps?.uri?.trim();
-    const title = chunk.maps?.title?.trim() || 'Google Maps';
+    const uri = (chunk.maps?.uri || chunk.web?.uri)?.trim();
+    const title = (chunk.maps?.title || chunk.web?.title)?.trim() || 'Google Maps';
     if (uri && /^https:\/\//i.test(uri) && !seen.has(uri)) {
       seen.add(uri);
       links.push({ title, uri });
     }
   }
   return links;
+}
+
+function classifyGeminiError(error: unknown): ApiRequestError | null {
+  if (error instanceof ApiRequestError) return error;
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key not valid') ||
+    lower.includes('invalid api key') ||
+    lower.includes('permission_denied') ||
+    lower.includes('401') ||
+    lower.includes('403')
+  ) {
+    return new ApiRequestError(
+      403,
+      'La llave GEMINI_API_KEY configurada no es válida o no tiene permisos activos en Google AI.'
+    );
+  }
+  if (lower.includes('resource_exhausted') || lower.includes('429') || lower.includes('quota')) {
+    return new ApiRequestError(
+      429,
+      'Se alcanzó temporalmente el límite de consultas de la API de Gemini. Intenta en unos segundos.'
+    );
+  }
+  return null;
 }
 
 export async function analyzeGoogleMapsPlace(params: {
@@ -394,87 +666,157 @@ export async function analyzeGoogleMapsPlace(params: {
   }
 
   const rawMapsUrl = typeof params.mapsUrl === 'string' ? params.mapsUrl.trim() : '';
-  if (!rawMapsUrl) {
-    throw new ApiRequestError(400, 'Pega un enlace de Google Maps para analizarlo.');
+  const inlineImage = parseOptionalPreviewImage(params.imageDataUrl);
+
+  if (!rawMapsUrl && !inlineImage) {
+    throw new ApiRequestError(
+      400,
+      'Pega un enlace de Google Maps o sube la foto 360° primero para que la IA la analice.'
+    );
   }
 
-  const expandedUrl = await expandGoogleMapsLink(rawMapsUrl);
-  const { coords, placeHint } = extractCoordsAndHint(expandedUrl);
-  const inlineImage = parseOptionalPreviewImage(params.imageDataUrl);
+  let expandedUrl = '';
+  let htmlTitle = '';
+  let htmlDescription = '';
+  let coords: { latitude: number; longitude: number } | null = null;
+  let placeHint = '';
+
+  if (rawMapsUrl) {
+    const expanded = await expandGoogleMapsLink(rawMapsUrl);
+    expandedUrl = expanded.expandedUrl;
+    htmlTitle = expanded.htmlTitle;
+    htmlDescription = expanded.htmlDescription;
+    const extracted = extractCoordsAndHint(expandedUrl);
+    coords = extracted.coords ?? expanded.coordsFromHtml;
+    placeHint = extracted.placeHint || htmlTitle;
+  }
 
   const ai = new GoogleGenAI({
     apiKey,
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   });
 
-  // Step 1: Identify exact place using Google Maps Grounding (never combine tools with responseSchema)
+  const groundingContextLines = [
+    'Eres un experto guía turístico e historiador del Perú.',
+    rawMapsUrl
+      ? 'Analiza este lugar proveniente de Google Maps (incluso si es una foto 360° compartida con enlace corto temporal) y recopila información real, precisa y verificable:'
+      : 'Analiza la fotografía panorámica adjunta de un atractivo turístico en el Perú y genera su ficha informativa real:',
+    expandedUrl ? `- Enlace limpio de Google Maps: ${expandedUrl}` : '',
+    placeHint ? `- Nombre o título detectado: ${placeHint}` : '',
+    htmlDescription ? `- Descripción detectada en el enlace: ${htmlDescription}` : '',
+    coords
+      ? `- Coordenadas exactas extraídas: latitud ${coords.latitude}, longitud ${coords.longitude}`
+      : '- Coordenadas no incluidas explícitamente; dedúcelas si es un lugar conocido del Perú.',
+    inlineImage
+      ? '- Se adjunta una vista previa de la foto 360° subida por el usuario para identificar con precisión el lugar y su contexto visual.'
+      : '',
+    '',
+    'Indica claramente:',
+    '1. Nombre oficial del atractivo o lugar en español e inglés.',
+    '2. Ciudad y departamento del Perú donde se encuentra.',
+    '3. Categoría más adecuada (nature = naturaleza/mirador/bosque/playa, culture = museo/ruinas/plaza/monumento/historia, religious = iglesia/capilla/santuario).',
+    '4. Descripción corta atractiva (1 oración) y descripción detallada histórica/cultural (2 párrafos ideales para audioguía turística).',
+    '5. Datos prácticos reales: mejor horario, duración recomendada de visita, cómo llegar / acceso y distancia aproximada desde la Plaza de Armas de la ciudad.',
+    '6. Coordenadas exactas (latitud y longitud).',
+    '7. Si en el enlace o metadatos aparece explícitamente el nombre del autor/fotógrafo, indícalo; si no aparece, indica que no figura.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const groundingPromptParts: Array<
     { text: string } | { inlineData: { mimeType: string; data: string } }
-  > = [
-    {
-      text: [
-        'Eres un experto guía turístico e historiador del Perú.',
-        'Analiza este lugar proveniente de Google Maps y recopila información real, precisa y verificable:',
-        `- Enlace original: ${rawMapsUrl}`,
-        `- Enlace expandido: ${expandedUrl}`,
-        placeHint ? `- Nombre o referencia en la URL: ${placeHint}` : '',
-        coords
-          ? `- Coordenadas exactas extraídas: latitud ${coords.latitude}, longitud ${coords.longitude}`
-          : '- Coordenadas no incluidas explícitamente en el enlace; dedúcelas con Google Maps.',
-        inlineImage
-          ? '- Se adjunta una vista previa de la foto 360° subida por el usuario para reforzar el contexto visual.'
-          : '',
-        '',
-        'Indica claramente:',
-        '1. Nombre oficial del atractivo o lugar en español e inglés.',
-        '2. Ciudad y departamento del Perú donde se encuentra.',
-        '3. Categoría más adecuada (nature = naturaleza/mirador/bosque/playa, culture = museo/ruinas/plaza/monumento/historia, religious = iglesia/capilla/santuario).',
-        '4. Descripción corta atractiva (1 oración) y descripción detallada histórica/cultural (2 párrafos ideales para audioguía turística).',
-        '5. Datos prácticos reales: mejor horario, duración recomendada de visita, cómo llegar / acceso y distancia aproximada desde la Plaza de Armas de la ciudad.',
-        '6. Coordenadas exactas (latitud y longitud).',
-        '7. Si en el enlace aparece explícitamente el nombre del autor/fotógrafo, indícalo; si no aparece, indica que no figura.',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    },
-  ];
-
+  > = [{ text: groundingContextLines }];
   if (inlineImage) {
     groundingPromptParts.push({ inlineData: inlineImage });
   }
 
-  const groundedResponse = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: groundingPromptParts,
-    config: {
-      tools: [{ googleMaps: {} }],
-      ...(coords
-        ? {
-            toolConfig: {
-              retrievalConfig: {
-                latLng: {
-                  latitude: coords.latitude,
-                  longitude: coords.longitude,
+  let groundedText = '';
+  let groundingLinks: GroundingLink[] = [];
+
+  // Tier 1: Google Maps Grounding (only when a Maps link was supplied)
+  if (rawMapsUrl) {
+    try {
+      const mapsResponse = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: groundingPromptParts,
+        config: {
+          tools: [{ googleMaps: {} }],
+          ...(coords
+            ? {
+                toolConfig: {
+                  retrievalConfig: {
+                    latLng: {
+                      latitude: coords.latitude,
+                      longitude: coords.longitude,
+                    },
+                  },
                 },
-              },
-            },
-          }
-        : {}),
-    },
-  });
+              }
+            : {}),
+        },
+      });
+      groundedText = mapsResponse.text?.trim() || '';
+      groundingLinks = extractGroundingLinks(mapsResponse);
+    } catch (err) {
+      const fatal = classifyGeminiError(err);
+      if (fatal) throw fatal;
+      console.warn('Tier 1 googleMaps grounding fallback triggered:', err);
+    }
+  }
 
-  const groundedText = groundedResponse.text?.trim() || '';
-  const groundingLinks = extractGroundingLinks(groundedResponse);
+  // Tier 2: Google Search Grounding fallback when Maps tool fails or returns empty text
+  if (!groundedText && (placeHint || coords || htmlDescription)) {
+    try {
+      const searchQueryParts: Array<
+        { text: string } | { inlineData: { mimeType: string; data: string } }
+      > = [
+        {
+          text: [
+            groundingContextLines,
+            '',
+            `Búsqueda recomendada: ${[placeHint, htmlDescription, coords ? `${coords.latitude},${coords.longitude}` : '', 'Perú turismo'].filter(Boolean).join(' · ')}`,
+          ].join('\n'),
+        },
+      ];
+      if (inlineImage) {
+        searchQueryParts.push({ inlineData: inlineImage });
+      }
+      const searchResponse = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: searchQueryParts,
+        config: {
+          tools: [{ googleSearch: {} }],
+        },
+      });
+      groundedText = searchResponse.text?.trim() || '';
+      if (groundingLinks.length === 0) {
+        groundingLinks = extractGroundingLinks(searchResponse);
+      }
+    } catch (err) {
+      const fatal = classifyGeminiError(err);
+      if (fatal) throw fatal;
+      console.warn('Tier 2 googleSearch grounding fallback triggered:', err);
+    }
+  }
 
-  // Step 2: Convert grounded place knowledge into strict JSON matching Perú en 360° fields
+  // Tier 3 / Step 2: Convert grounded knowledge + metadata + visual preview into strict JSON
+  const fallbackInfoBlock = [
+    expandedUrl ? `Enlace: ${expandedUrl}` : 'Análisis desde fotografía 360° subida por el creador',
+    placeHint ? `Título detectado: ${placeHint}` : '',
+    htmlDescription ? `Descripción detectada: ${htmlDescription}` : '',
+    coords ? `Coordenadas GPS: ${coords.latitude}, ${coords.longitude}` : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
+
   const structurePromptParts: Array<
     { text: string } | { inlineData: { mimeType: string; data: string } }
   > = [
     {
       text: [
-        'Convierte la siguiente ficha turística verificada de Google Maps en JSON estructurado para la app Perú en 360°.',
+        'Convierte la siguiente ficha turística del Perú en JSON estructurado para la app Perú en 360°.',
         'Reglas:',
-        `- cityId DEBE ser uno de: ${VALID_CITY_IDS.join(', ')}. Elige la ciudad correspondiente (o la más cercana si pertenece al entorno regional; para Lima u otras regiones usa la ciudad más afín si no está en la lista).`,
+        `- cityId DEBE ser uno de: ${VALID_CITY_IDS.join(', ')}. Elige la ciudad correspondiente o la más cercana en el Perú si corresponde a otra zona.`,
         '- category DEBE ser exactamente: "nature", "culture" o "religious".',
         '- description: máximo 200 caracteres, atractiva en español.',
         '- descriptionEn: traducción natural al inglés (máximo 200 caracteres).',
@@ -483,11 +825,11 @@ export async function analyzeGoogleMapsPlace(params: {
         '- bestTime, duration, access, distance: frases breves y útiles en español (máximo 90 caracteres cada una).',
         '- author: nombre del fotógrafo/creador SOLO si aparece explícitamente; de lo contrario cadena vacía "".',
         coords
-          ? `- Usa preferentemente las coordenadas exactas del pin: latitude=${coords.latitude}, longitude=${coords.longitude}.`
-          : '- Incluye latitude y longitude decimales exactos en Perú.',
+          ? `- Usa preferentemente las coordenadas exactas detectadas: latitude=${coords.latitude}, longitude=${coords.longitude}.`
+          : '- Incluye latitude y longitude decimales exactos dentro del Perú.',
         '',
         'Información recopilada:',
-        groundedText || `Enlace: ${expandedUrl}${placeHint ? ` | Referencia: ${placeHint}` : ''}`,
+        groundedText || fallbackInfoBlock,
       ].join('\n'),
     },
   ];
@@ -496,60 +838,73 @@ export async function analyzeGoogleMapsPlace(params: {
     structurePromptParts.push({ inlineData: inlineImage });
   }
 
-  const jsonResponse = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: structurePromptParts,
-    config: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          cityId: {
-            type: Type.STRING,
-            enum: [...VALID_CITY_IDS],
+  let jsonResponse;
+  try {
+    jsonResponse = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: structurePromptParts,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            cityId: {
+              type: Type.STRING,
+              enum: [...VALID_CITY_IDS],
+            },
+            name: { type: Type.STRING },
+            nameEn: { type: Type.STRING },
+            category: {
+              type: Type.STRING,
+              enum: ['nature', 'culture', 'religious'],
+            },
+            description: { type: Type.STRING },
+            descriptionEn: { type: Type.STRING },
+            descriptionLong: { type: Type.STRING },
+            descriptionLongEn: { type: Type.STRING },
+            bestTime: { type: Type.STRING },
+            duration: { type: Type.STRING },
+            access: { type: Type.STRING },
+            distance: { type: Type.STRING },
+            latitude: { type: Type.NUMBER },
+            longitude: { type: Type.NUMBER },
+            author: { type: Type.STRING },
           },
-          name: { type: Type.STRING },
-          nameEn: { type: Type.STRING },
-          category: {
-            type: Type.STRING,
-            enum: ['nature', 'culture', 'religious'],
-          },
-          description: { type: Type.STRING },
-          descriptionEn: { type: Type.STRING },
-          descriptionLong: { type: Type.STRING },
-          descriptionLongEn: { type: Type.STRING },
-          bestTime: { type: Type.STRING },
-          duration: { type: Type.STRING },
-          access: { type: Type.STRING },
-          distance: { type: Type.STRING },
-          latitude: { type: Type.NUMBER },
-          longitude: { type: Type.NUMBER },
-          author: { type: Type.STRING },
+          required: [
+            'cityId',
+            'name',
+            'nameEn',
+            'category',
+            'description',
+            'descriptionEn',
+            'descriptionLong',
+            'descriptionLongEn',
+            'bestTime',
+            'duration',
+            'access',
+            'distance',
+            'latitude',
+            'longitude',
+            'author',
+          ],
         },
-        required: [
-          'cityId',
-          'name',
-          'nameEn',
-          'category',
-          'description',
-          'descriptionEn',
-          'descriptionLong',
-          'descriptionLongEn',
-          'bestTime',
-          'duration',
-          'access',
-          'distance',
-          'latitude',
-          'longitude',
-          'author',
-        ],
       },
-    },
-  });
+    });
+  } catch (err) {
+    const classified = classifyGeminiError(err);
+    if (classified) throw classified;
+    throw new ApiRequestError(
+      502,
+      'La IA no pudo interpretar este enlace ni la imagen en este momento. Intenta pegando el link largo desde Google Maps o sube la foto 360° primero.'
+    );
+  }
 
   const rawJson = jsonResponse.text?.trim();
   if (!rawJson) {
-    throw new ApiRequestError(502, 'La IA no devolvió datos válidos para este enlace.');
+    throw new ApiRequestError(
+      502,
+      'La IA no devolvió datos válidos. Sube la foto 360° o pega un enlace directo de Google Maps.'
+    );
   }
 
   let parsed: Partial<AnalyzedPlacePayload>;
@@ -579,7 +934,7 @@ export async function analyzeGoogleMapsPlace(params: {
       : -79.7169);
 
   const cleanName = String(parsed.name || placeHint || 'Lugar turístico 360°').trim().slice(0, 100);
-  const cleanDesc = String(parsed.description || '').trim().slice(0, 250);
+  const cleanDesc = String(parsed.description || htmlDescription || '').trim().slice(0, 250);
   const cleanDescLong = String(parsed.descriptionLong || cleanDesc).trim().slice(0, 1500);
 
   return {
@@ -600,7 +955,7 @@ export async function analyzeGoogleMapsPlace(params: {
       longitude: Number(finalLng.toFixed(6)),
       author: String(parsed.author || '').trim().slice(0, 100),
     },
-    expandedUrl,
+    expandedUrl: expandedUrl || rawMapsUrl,
     groundingLinks,
   };
 }

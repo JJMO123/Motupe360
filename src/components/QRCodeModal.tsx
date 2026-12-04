@@ -28,7 +28,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
       width: 512,
       margin: 2,
       color: {
-        dark: '#1C1917',
+        dark: '#161517',
         light: '#ffffff',
       },
     })
@@ -64,48 +64,48 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/60 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161517]/80 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-[#E7E5E4] bg-white p-6 text-center shadow-[0_8px_24px_rgba(28,25,23,0.14)]"
+        className="w-full max-w-sm rounded-2xl border border-[#34313A] bg-[#1F1E22] p-6 text-center text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[#1C1917]">
-            <QrCode size={20} className="text-[#F97316]" />
+          <div className="flex items-center gap-2 text-[#F7F6F2]">
+            <QrCode size={20} className="text-[#f3cf1f]" />
             <h3 className="font-display text-base font-bold">{t.qrModalTitle}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-full p-1 text-[#78716C] transition-colors hover:bg-[#F5F5F4] hover:text-[#1C1917] cursor-pointer"
+            className="rounded-full p-1 text-[#948F9E] transition-colors hover:bg-[#28262C] hover:text-[#F7F6F2] cursor-pointer"
           >
             <X size={20} />
           </button>
         </div>
 
-        <p className="mt-2 text-xs text-[#57534E]">
+        <p className="mt-2 text-xs text-[#C6C2CE]">
           {t.qrModalSubtitle}
         </p>
-        <p className="mt-1 text-sm font-bold text-[#EA580C]">{label}</p>
+        <p className="mt-1 text-sm font-bold text-[#f3cf1f]">{label}</p>
 
         <div className="my-4 flex justify-center">
           {dataUrl ? (
             <img
               src={dataUrl}
               alt={`QR ${label}`}
-              className="h-52 w-52 rounded-xl border border-[#E7E5E4] bg-white p-2"
+              className="h-52 w-52 rounded-xl border border-[#34313A] bg-white p-2"
             />
           ) : (
-            <div className="flex h-52 w-52 items-center justify-center rounded-xl bg-[#FAF9F6]">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#F97316] border-t-transparent" />
+            <div className="flex h-52 w-52 items-center justify-center rounded-xl bg-[#28262C]">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#f3cf1f] border-t-transparent" />
             </div>
           )}
         </div>
 
-        <p className="mb-4 truncate rounded-lg bg-[#FAF9F6] px-3 py-1.5 text-[11px] text-[#78716C]">
+        <p className="mb-4 truncate rounded-lg bg-[#28262C] px-3 py-1.5 text-[11px] text-[#948F9E]">
           {url}
         </p>
 
@@ -113,9 +113,9 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
           type="button"
           onClick={handleDownload}
           disabled={!dataUrl}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1C1917] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#292524] disabled:opacity-50 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] py-2.5 text-sm font-bold text-white transition-all hover:brightness-110 disabled:opacity-50 cursor-pointer"
         >
-          <Download size={17} className="text-[#F97316]" />
+          <Download size={17} />
           <span>{t.qrDownload}</span>
         </button>
       </div>

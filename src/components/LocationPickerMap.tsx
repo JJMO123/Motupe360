@@ -5,8 +5,8 @@ import React, { useEffect, useRef } from 'react';
 const pickerPinIcon = L.divIcon({
   className: 'peru360-picker-pin',
   html: `<svg width="32" height="42" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 0C5.373 0 0 5.373 0 12c0 8.25 12 20 12 20s12-11.75 12-20c0-6.627-5.373-12-12-12z" fill="#EA580C"/>
-    <circle cx="12" cy="12" r="4.5" fill="#FFFFFF"/>
+    <path d="M12 0C5.373 0 0 5.373 0 12c0 8.25 12 20 12 20s12-11.75 12-20c0-6.627-5.373-12-12-12z" fill="#FF4633"/>
+    <circle cx="12" cy="12" r="4.5" fill="#f3cf1f"/>
   </svg>`,
   iconSize: [32, 42],
   iconAnchor: [16, 42],
@@ -95,7 +95,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   return (
     <div
       ref={containerRef}
-      className="h-[220px] w-full overflow-hidden rounded-xl border border-[#E7E5E4] z-0"
+      className="h-[220px] w-full overflow-hidden rounded-xl border border-[#34313A] z-0"
     />
   );
 };
@@ -153,23 +153,23 @@ export const CommunityLocationViewerModal: React.FC<
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161517]/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={target.locationName}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#34313A] bg-[#1F1E22] text-[#F7F6F2] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E4] px-4 py-3.5">
+        <div className="flex items-start justify-between gap-3 border-b border-[#2A2830] px-4 py-3.5">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#EA580C] uppercase">
+            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#f3cf1f] uppercase">
               <MapPin size={13} className="shrink-0" />
               <span className="truncate">{target.locationName}</span>
             </p>
-            <h3 className="font-display mt-0.5 truncate text-base font-bold text-[#1C1917]">
+            <h3 className="font-display mt-0.5 truncate text-base font-bold text-[#F7F6F2]">
               {target.title}
             </h3>
           </div>
@@ -177,7 +177,7 @@ export const CommunityLocationViewerModal: React.FC<
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E5E4] text-[#57534E] transition-colors hover:bg-[#FAF9F6] hover:text-[#1C1917] cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#34313A] bg-[#28262C] text-[#C6C2CE] transition-colors hover:bg-[#34313A] hover:text-[#F7F6F2] cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -186,13 +186,13 @@ export const CommunityLocationViewerModal: React.FC<
         <div className="p-4">
           <div
             ref={containerRef}
-            className="h-[240px] w-full overflow-hidden rounded-xl border border-[#E7E5E4] z-0"
+            className="h-[240px] w-full overflow-hidden rounded-xl border border-[#34313A] z-0"
           />
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#78716C]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#948F9E]">
             <span>
               {coordsLabel}:{' '}
-              <strong className="font-semibold text-[#1C1917] tabular-nums">
+              <strong className="font-semibold text-[#F7F6F2] tabular-nums">
                 {target.latitude.toFixed(5)}, {target.longitude.toFixed(5)}
               </strong>
             </span>
@@ -202,7 +202,7 @@ export const CommunityLocationViewerModal: React.FC<
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 text-xs font-bold text-white transition-colors hover:bg-[#C2410C]"
+            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white transition-all hover:brightness-110"
           >
             <ExternalLink size={15} />
             <span>{directionsLabel}</span>

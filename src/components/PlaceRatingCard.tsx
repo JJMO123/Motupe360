@@ -113,22 +113,22 @@ export const PlaceRatingCard: React.FC<PlaceRatingCardProps> = ({
   const activeDisplayStars = hoverStars || userStars;
 
   return (
-    <div className="mb-6 rounded-2xl border border-[#E7E5E4] bg-white p-4 shadow-[0_8px_24px_rgba(28,25,23,0.06)]">
+    <div className="mb-6 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-4 shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#1C1917]">
+          <h3 className="text-sm font-bold text-[#F7F6F2]">
             {t.ratingTitle}
           </h3>
           {totalCount > 0 ? (
-            <p className="mt-0.5 text-xs text-[#57534E] tabular-nums">
-              <span className="font-extrabold text-[#EA580C]">
-                {average.toFixed(1)} <span className="text-[#F97316]">★</span>
+            <p className="mt-0.5 text-xs text-[#C6C2CE] tabular-nums">
+              <span className="font-extrabold text-[#f3cf1f]">
+                {average.toFixed(1)} <span className="text-[#f3cf1f]">★</span>
               </span>{' '}
               ({totalCount}{' '}
               {totalCount === 1 ? t.ratingCountSingular : t.ratingCountPlural})
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-[#78716C]">
+            <p className="mt-0.5 text-xs text-[#948F9E]">
               {t.ratingNoRatings}
             </p>
           )}
@@ -151,14 +151,14 @@ export const PlaceRatingCard: React.FC<PlaceRatingCardProps> = ({
                 >
                   <Star
                     size={22}
-                    color={filled ? '#F97316' : '#78716C'}
-                    fill={filled ? '#F97316' : 'none'}
+                    color={filled ? '#f3cf1f' : '#948F9E'}
+                    fill={filled ? '#f3cf1f' : 'none'}
                   />
                 </button>
               );
             })}
           </div>
-          <span className="mt-0.5 text-[11px] text-[#78716C]">
+          <span className="mt-0.5 text-[11px] text-[#948F9E]">
             {user
               ? userStars > 0
                 ? `${t.ratingYourVote}: ${userStars}/5`
