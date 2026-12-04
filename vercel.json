@@ -3,6 +3,11 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/analyze-place.ts": {
+      "includeFiles": "firebase-applet-config.json"
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/|assets/|vendor/|pwa-|apple-touch-icon|sw\\.js|workbox-|manifest\\.webmanifest).*)",

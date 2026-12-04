@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Montserrat", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -7,6 +8,24 @@
 }
 
 :root {
+  --bg-canvas: #F7F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFECE6;
+  --border-hairline: #E2DFE7;
+  --border-divider: #ECE8F0;
+  --ink-primary: #161517;
+  --ink-secondary: #4A4752;
+  --ink-muted: #6F6A7A;
+  --accent: #f3cf1f;
+  --accent-cta: #FF4633;
+  --accent-hover: #E0352B;
+  --accent-fuchsia: #F42B6E;
+  --accent-soft: #FFF7DF;
+  --accent-soft-alt: #FFEBE8;
+  --accent-border: #FF5412;
+}
+
+.dark {
   --bg-canvas: #161517;
   --bg-surface: #1F1E22;
   --bg-subtle: #28262C;

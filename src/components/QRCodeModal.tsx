@@ -64,48 +64,48 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161517]/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161517]/65 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-[#34313A] bg-[#1F1E22] p-6 text-center text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+        className="w-full max-w-sm rounded-2xl border border-[#E2DFE7] bg-white p-6 text-center text-[#161517] shadow-[0_14px_34px_rgba(22,21,23,0.16)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[#F7F6F2]">
-            <QrCode size={20} className="text-[#f3cf1f]" />
+          <div className="flex items-center gap-2 text-[#161517] dark:text-[#F7F6F2]">
+            <QrCode size={20} className="text-[#FF5412] dark:text-[#f3cf1f]" />
             <h3 className="font-display text-base font-bold">{t.qrModalTitle}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-full p-1 text-[#948F9E] transition-colors hover:bg-[#28262C] hover:text-[#F7F6F2] cursor-pointer"
+            className="rounded-full p-1 text-[#6F6A7A] transition-colors hover:bg-[#EFECE6] hover:text-[#161517] dark:text-[#948F9E] dark:hover:bg-[#28262C] dark:hover:text-[#F7F6F2] cursor-pointer"
           >
             <X size={20} />
           </button>
         </div>
 
-        <p className="mt-2 text-xs text-[#C6C2CE]">
+        <p className="mt-2 text-xs text-[#4A4752] dark:text-[#C6C2CE]">
           {t.qrModalSubtitle}
         </p>
-        <p className="mt-1 text-sm font-bold text-[#f3cf1f]">{label}</p>
+        <p className="mt-1 text-sm font-bold text-[#D92D4C] dark:text-[#f3cf1f]">{label}</p>
 
         <div className="my-4 flex justify-center">
           {dataUrl ? (
             <img
               src={dataUrl}
               alt={`QR ${label}`}
-              className="h-52 w-52 rounded-xl border border-[#34313A] bg-white p-2"
+              className="h-52 w-52 rounded-xl border border-[#E2DFE7] bg-white p-2 dark:border-[#34313A]"
             />
           ) : (
-            <div className="flex h-52 w-52 items-center justify-center rounded-xl bg-[#28262C]">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#f3cf1f] border-t-transparent" />
+            <div className="flex h-52 w-52 items-center justify-center rounded-xl bg-[#EFECE6] dark:bg-[#28262C]">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#FF5412] border-t-transparent dark:border-[#f3cf1f]" />
             </div>
           )}
         </div>
 
-        <p className="mb-4 truncate rounded-lg bg-[#28262C] px-3 py-1.5 text-[11px] text-[#948F9E]">
+        <p className="mb-4 truncate rounded-lg bg-[#EFECE6] px-3 py-1.5 text-[11px] text-[#4A4752] dark:bg-[#28262C] dark:text-[#948F9E]">
           {url}
         </p>
 

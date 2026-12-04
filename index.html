@@ -10,7 +10,16 @@
     />
 
     <!-- PWA & iOS Safari Meta Tags -->
-    <meta name="theme-color" content="#161517" />
+    <meta name="theme-color" content="#F7F6F2" />
+    <script>
+      try {
+        if (localStorage.getItem('peruen360_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute('content', '#161517');
+        }
+      } catch {}
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

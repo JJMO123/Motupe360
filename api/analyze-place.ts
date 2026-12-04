@@ -3,7 +3,7 @@ import {
   analyzeGoogleMapsPlace,
   ApiRequestError,
   verifyAdminBearerToken,
-} from '../server/analyzePlaceService.ts';
+} from '../server/analyzePlaceService';
 
 type VercelRequest = IncomingMessage & {
   method?: string;

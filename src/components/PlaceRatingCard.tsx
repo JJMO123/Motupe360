@@ -113,22 +113,22 @@ export const PlaceRatingCard: React.FC<PlaceRatingCardProps> = ({
   const activeDisplayStars = hoverStars || userStars;
 
   return (
-    <div className="mb-6 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-4 shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+    <div className="mb-6 rounded-2xl border border-[#E2DFE7] bg-white p-4 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#F7F6F2]">
+          <h3 className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
             {t.ratingTitle}
           </h3>
           {totalCount > 0 ? (
-            <p className="mt-0.5 text-xs text-[#C6C2CE] tabular-nums">
-              <span className="font-extrabold text-[#f3cf1f]">
-                {average.toFixed(1)} <span className="text-[#f3cf1f]">★</span>
+            <p className="mt-0.5 text-xs text-[#4A4752] dark:text-[#C6C2CE] tabular-nums">
+              <span className="font-extrabold text-[#9E7B00] dark:text-[#f3cf1f]">
+                {average.toFixed(1)} <span>★</span>
               </span>{' '}
               ({totalCount}{' '}
               {totalCount === 1 ? t.ratingCountSingular : t.ratingCountPlural})
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-[#948F9E]">
+            <p className="mt-0.5 text-xs text-[#6F6A7A] dark:text-[#948F9E]">
               {t.ratingNoRatings}
             </p>
           )}
@@ -151,14 +151,17 @@ export const PlaceRatingCard: React.FC<PlaceRatingCardProps> = ({
                 >
                   <Star
                     size={22}
-                    color={filled ? '#f3cf1f' : '#948F9E'}
-                    fill={filled ? '#f3cf1f' : 'none'}
+                    className={
+                      filled
+                        ? 'text-[#C69300] fill-[#f3cf1f] dark:text-[#f3cf1f]'
+                        : 'text-[#948F9E] fill-none'
+                    }
                   />
                 </button>
               );
             })}
           </div>
-          <span className="mt-0.5 text-[11px] text-[#948F9E]">
+          <span className="mt-0.5 text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
             {user
               ? userStars > 0
                 ? `${t.ratingYourVote}: ${userStars}/5`

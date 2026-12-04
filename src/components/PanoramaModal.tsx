@@ -69,7 +69,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
       aria-modal="true"
       aria-label={item.title}
     >
-      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1F1E22] sm:h-[90dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#34313A]">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white dark:bg-[#1F1E22] sm:h-[90dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#E2DFE7] dark:sm:border-[#34313A]">
         {/* 360° Interactive Canvas */}
         <div
           className={
@@ -130,9 +130,9 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
 
         {/* Details Body */}
         {!isFullscreen && (
-          <div className="flex-1 overflow-y-auto bg-[#1F1E22] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#F7F6F2]">
+          <div className="flex-1 overflow-y-auto bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#161517] dark:bg-[#1F1E22] dark:text-[#F7F6F2]">
             {item.authorName && (
-              <div className="mb-4 flex items-center gap-2.5 border-b border-[#2A2830] pb-3.5">
+              <div className="mb-4 flex items-center gap-2.5 border-b border-[#ECE8F0] pb-3.5 dark:border-[#2A2830]">
                 {item.authorPhoto ? (
                   <img
                     src={item.authorPhoto}
@@ -141,35 +141,35 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                     className="h-9 w-9 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#f3cf1f]/40 bg-[#28262C] text-sm font-bold text-[#f3cf1f]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5BD0F] bg-[#FFF7DF] text-sm font-bold text-[#9E7B00] dark:border-[#f3cf1f]/40 dark:bg-[#28262C] dark:text-[#f3cf1f]">
                     {item.authorName.charAt(0).toUpperCase()}
                   </div>
                 )}
                 <div>
-                  <p className="text-xs font-bold text-[#F7F6F2]">
+                  <p className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
                     {item.authorName}
                   </p>
-                  <p className="text-[11px] text-[#948F9E]">
+                  <p className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
                     {t.communityCreatedBy}
                   </p>
                 </div>
               </div>
             )}
 
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#C6C2CE]">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
               {item.description}
             </p>
 
             {(item.address || item.schedule) && (
-              <div className="mt-4 space-y-1.5 border-t border-[#2A2830] pt-3 text-xs text-[#C6C2CE]">
+              <div className="mt-4 space-y-1.5 border-t border-[#ECE8F0] pt-3 text-xs text-[#4A4752] dark:border-[#2A2830] dark:text-[#C6C2CE]">
                 {item.address && (
-                  <p className="flex items-center gap-1.5 font-medium text-[#F7F6F2]">
-                    <MapPin size={14} className="shrink-0 text-[#f3cf1f]" />
+                  <p className="flex items-center gap-1.5 font-medium text-[#161517] dark:text-[#F7F6F2]">
+                    <MapPin size={14} className="shrink-0 text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>{item.address}</span>
                   </p>
                 )}
                 {item.schedule && (
-                  <p className="text-[#C6C2CE]">{item.schedule}</p>
+                  <p className="text-[#4A4752] dark:text-[#C6C2CE]">{item.schedule}</p>
                 )}
               </div>
             )}
@@ -181,9 +181,9 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                     href={`https://wa.me/${cleanWhatsapp}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#34313A] bg-[#28262C] px-4 text-xs font-bold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#34313A]"
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A]"
                   >
-                    <MessageCircle size={16} className="text-[#f3cf1f]" />
+                    <MessageCircle size={16} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>WhatsApp</span>
                   </a>
                 )}

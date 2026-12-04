@@ -5,7 +5,7 @@ import {
   analyzeGoogleMapsPlace,
   ApiRequestError,
   verifyAdminBearerToken,
-} from './server/analyzePlaceService.ts';
+} from './server/analyzePlaceService';
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';

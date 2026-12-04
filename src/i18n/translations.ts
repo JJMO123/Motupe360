@@ -534,6 +534,11 @@ export const uiText = {
     coffeeActionEmail: 'Solicitar Yape / Plin por correo',
     coffeeCopyEmail: 'Copiar correo: jjunior.mattos23@gmail.com',
     coffeeCopied: '¡Correo copiado!',
+    themeLabel: 'Apariencia',
+    themeLight: 'Modo claro',
+    themeDark: 'Modo oscuro',
+    themeToggleToDark: 'Cambiar a modo oscuro',
+    themeToggleToLight: 'Cambiar a modo claro',
   },
   en: {
     welcomeTitle: 'Explore Peru in 360°!',
@@ -1046,5 +1051,10 @@ export const uiText = {
     coffeeActionEmail: 'Request Yape / Plin via email',
     coffeeCopyEmail: 'Copy email: jjunior.mattos23@gmail.com',
     coffeeCopied: 'Email copied!',
+    themeLabel: 'Theme',
+    themeLight: 'Light mode',
+    themeDark: 'Dark mode',
+    themeToggleToDark: 'Switch to dark mode',
+    themeToggleToLight: 'Switch to light mode',
   },
 } as const;

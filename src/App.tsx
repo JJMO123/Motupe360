@@ -8,8 +8,10 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  Moon,
   RefreshCw,
   SlidersHorizontal,
+  Sun,
   Type,
   X,
 } from 'lucide-react';
@@ -88,11 +90,15 @@ function AppContent({
   onChangeLang,
   largeText,
   onToggleLargeText,
+  theme,
+  onToggleTheme,
 }: {
   lang: Language;
   onChangeLang: (nextLang: Language) => void;
   largeText: boolean;
   onToggleLargeText: () => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
   const [activeCityId, setActiveCityId] = useState<string>(() => getSavedActiveCityId());
@@ -281,6 +287,8 @@ function AppContent({
           onToggleLargeText={onToggleLargeText}
           lang={lang}
           onChangeLang={onChangeLang}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
         />
       )}
 
@@ -297,15 +305,15 @@ function AppContent({
       )}
 
       {route.screen === 'tabs' && (
-        <div className="min-h-[100dvh] bg-[#161517] text-[#F7F6F2] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-          <header className="sticky top-0 z-20 border-b border-[#2A2830] bg-[#161517]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
+        <div className="min-h-[100dvh] bg-[#F7F6F2] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+          <header className="sticky top-0 z-20 border-b border-[#E2DFE7] bg-white/95 dark:border-[#2A2830] dark:bg-[#161517]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md shadow-[0_4px_20px_rgba(22,21,23,0.06)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
               <div className="relative flex min-w-0 items-center gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => navigateToTab('explore')}
                   aria-label="Perú en 360°"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#34313A] bg-white p-0.5 sm:h-11 sm:w-11 cursor-pointer"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2DFE7] bg-white p-0.5 shadow-xs dark:border-[#34313A] sm:h-11 sm:w-11 cursor-pointer"
                 >
                   <img
                     src="/assets/aistudio/1796369095407_0b722a82.jpg"
@@ -317,9 +325,12 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => navigateToTab('explore')}
-                    className="block text-left font-display text-[15px] leading-none font-bold tracking-tight whitespace-nowrap text-[#F7F6F2] sm:text-xl cursor-pointer"
+                    className="block text-left font-display text-[15px] leading-none font-bold tracking-tight whitespace-nowrap text-[#161517] dark:text-[#F7F6F2] sm:text-xl cursor-pointer"
                   >
-                    Perú en <span className="text-[#f3cf1f]">360°</span>
+                    Perú en{' '}
+                    <span className="inline-block rounded-md bg-[#161517] px-1.5 py-0.5 text-[#f3cf1f] dark:bg-transparent dark:px-0 dark:py-0">
+                      360°
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -330,31 +341,31 @@ function AppContent({
                     }}
                     aria-expanded={showCityMenu}
                     aria-label={t.citySelectorTitle}
-                    className="mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5 -ml-1 text-[11px] leading-tight font-semibold tracking-wide whitespace-nowrap text-[#C6C2CE] transition-colors hover:bg-[#1F1E22] hover:text-[#f3cf1f] cursor-pointer"
+                    className="mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5 -ml-1 text-[11px] leading-tight font-semibold tracking-wide whitespace-nowrap text-[#4A4752] transition-colors hover:bg-[#EFECE6] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:bg-[#1F1E22] dark:hover:text-[#f3cf1f] cursor-pointer"
                   >
-                    <MapPin size={11} className="shrink-0 text-[#f3cf1f]" />
+                    <MapPin size={11} className="shrink-0 text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>{activeCity.shortName}</span>
-                    <span className="hidden sm:inline text-[#948F9E]">
+                    <span className="hidden sm:inline text-[#6F6A7A] dark:text-[#948F9E]">
                       · {getCitySubtitle(activeCity, lang)}
                     </span>
                     <ChevronDown
                       size={12}
-                      className={`shrink-0 transition-transform ${showCityMenu ? 'rotate-180 text-[#f3cf1f]' : ''}`}
+                      className={`shrink-0 transition-transform ${showCityMenu ? 'rotate-180 text-[#FF5412] dark:text-[#f3cf1f]' : ''}`}
                     />
                   </button>
                 </div>
 
                 {showCityMenu && (
-                  <div className="absolute top-12 left-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#34313A] bg-[#1F1E22] p-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+                  <div className="absolute top-12 left-0 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E2DFE7] bg-white p-2.5 shadow-[0_14px_34px_rgba(22,21,23,0.14)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
                     <div className="flex items-center justify-between px-2 py-1">
-                      <span className="text-[11px] font-bold tracking-wide text-[#948F9E] uppercase">
+                      <span className="text-[11px] font-bold tracking-wide text-[#6F6A7A] dark:text-[#948F9E] uppercase">
                         {t.citySelectorTitle}
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowCityMenu(false)}
                         aria-label={t.closeLabel}
-                        className="rounded-lg p-1 text-[#C6C2CE] hover:bg-[#28262C] cursor-pointer"
+                        className="rounded-lg p-1 text-[#4A4752] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C] cursor-pointer"
                       >
                         <X size={13} />
                       </button>
@@ -370,32 +381,32 @@ function AppContent({
                             onClick={() => handleSelectCity(city.id)}
                             className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
                               selected
-                                ? 'border border-[#FF5412] bg-[#2A2426]'
-                                : 'border border-transparent hover:bg-[#28262C]'
+                                ? 'border border-[#FF5412] bg-[#FFF5F2] dark:bg-[#2A2426]'
+                                : 'border border-transparent hover:bg-[#EFECE6] dark:hover:bg-[#28262C]'
                             }`}
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-[#F7F6F2]">
+                                <span className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
                                   {city.name}
                                 </span>
-                                <span className="text-[10px] font-semibold text-[#948F9E]">
+                                <span className="text-[10px] font-semibold text-[#6F6A7A] dark:text-[#948F9E]">
                                   · {city.department}
                                 </span>
                               </div>
-                              <p className="truncate text-[11px] text-[#C6C2CE]">
+                              <p className="truncate text-[11px] text-[#4A4752] dark:text-[#C6C2CE]">
                                 {city.tagline[lang]}
                               </p>
                             </div>
                             {selected && (
-                              <Check size={14} className="shrink-0 text-[#f3cf1f]" />
+                              <Check size={14} className="shrink-0 text-[#FF5412] dark:text-[#f3cf1f]" />
                             )}
                           </button>
                         );
                       })}
                     </div>
 
-                    <div className="mt-2 border-t border-[#34313A] pt-2">
+                    <div className="mt-2 border-t border-[#ECE8F0] dark:border-[#34313A] pt-2">
                       <button
                         type="button"
                         disabled={detectingCityGps}
@@ -420,14 +431,14 @@ function AppContent({
               <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {/* Desktop / tablet expanded controls */}
                 <div className="hidden sm:flex items-center gap-2">
-                  <div className="flex items-center rounded-xl border border-[#34313A] bg-[#1F1E22] p-0.5 text-[11px] font-bold">
+                  <div className="flex items-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] p-0.5 text-[11px] font-bold dark:border-[#34313A] dark:bg-[#1F1E22]">
                     <button
                       type="button"
                       onClick={() => onChangeLang('es')}
                       className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                         lang === 'es'
                           ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                          : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
+                          : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
                       }`}
                     >
                       ES
@@ -438,7 +449,7 @@ function AppContent({
                       className={`rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors cursor-pointer ${
                         lang === 'en'
                           ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                          : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
+                          : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
                       }`}
                     >
                       EN
@@ -449,19 +460,45 @@ function AppContent({
 
                   <button
                     type="button"
+                    onClick={onToggleTheme}
+                    aria-pressed={theme === 'dark'}
+                    aria-label={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
+                    title={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] text-[#161517] transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#28262C] cursor-pointer"
+                  >
+                    {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={onToggleLargeText}
                     aria-pressed={largeText}
                     aria-label={largeText ? t.textSizeNormal : t.textSizeLarge}
                     title={largeText ? t.textSizeNormal : t.textSizeLarge}
                     className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                       largeText
-                        ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
-                        : 'border-[#34313A] bg-[#1F1E22] text-[#C6C2CE] hover:border-[#f3cf1f]/60 hover:text-[#F7F6F2]'
+                        ? 'border-[#E5BD0F] bg-[#f3cf1f] text-[#161517]'
+                        : 'border-[#E2DFE7] bg-[#EFECE6] text-[#161517] hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
                     }`}
                   >
-                    <Type size={15} className={largeText ? 'text-[#161517]' : 'text-[#f3cf1f]'} />
+                    <Type
+                      size={15}
+                      className={largeText ? 'text-[#161517]' : 'text-[#161517] dark:text-[#f3cf1f]'}
+                    />
                   </button>
                 </div>
+
+                {/* Mobile quick theme toggle */}
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  aria-pressed={theme === 'dark'}
+                  aria-label={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
+                  title={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] text-[#161517] transition-colors hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f] sm:hidden cursor-pointer"
+                >
+                  {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                </button>
 
                 {/* Mobile grouped preferences button (language, text size, install) */}
                 <button
@@ -476,13 +513,17 @@ function AppContent({
                   title={t.headerPrefsAria}
                   className={`flex h-9 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold transition-colors sm:hidden cursor-pointer ${
                     showPrefsMenu || largeText
-                      ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
-                      : 'border-[#34313A] bg-[#1F1E22] text-[#F7F6F2] hover:border-[#f3cf1f]/60'
+                      ? 'border-[#E5BD0F] bg-[#f3cf1f] text-[#161517]'
+                      : 'border-[#E2DFE7] bg-[#EFECE6] text-[#161517] hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60'
                   }`}
                 >
                   <SlidersHorizontal
                     size={13}
-                    className={showPrefsMenu || largeText ? 'text-[#161517]' : 'text-[#f3cf1f]'}
+                    className={
+                      showPrefsMenu || largeText
+                        ? 'text-[#161517]'
+                        : 'text-[#FF5412] dark:text-[#f3cf1f]'
+                    }
                   />
                   <span>{lang.toUpperCase()}</span>
                 </button>
@@ -499,8 +540,8 @@ function AppContent({
                   title={t.tabSaved}
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                     route.tab === 'gallery'
-                      ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
-                      : 'border-[#34313A] bg-[#1F1E22] text-[#C6C2CE] hover:border-[#f3cf1f]/60 hover:text-[#F7F6F2]'
+                      ? 'border-[#E5BD0F] bg-[#f3cf1f] text-[#161517]'
+                      : 'border-[#E2DFE7] bg-[#EFECE6] text-[#4A4752] hover:border-[#FF5412]/50 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
                   }`}
                 >
                   <Bookmark size={15} className={route.tab === 'gallery' ? 'text-[#161517]' : ''} />
@@ -510,7 +551,7 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => setShowAnalyticsModal(true)}
-                    className="hidden sm:flex h-9 items-center gap-1.5 rounded-xl border border-[#f3cf1f]/50 bg-[#1F1E22] px-3 text-xs font-semibold text-[#f3cf1f] whitespace-nowrap shrink-0 transition-colors hover:bg-[#f3cf1f] hover:text-[#161517] cursor-pointer"
+                    className="hidden sm:flex h-9 items-center gap-1.5 rounded-xl border border-[#161517] bg-[#161517] px-3 text-xs font-semibold text-[#f3cf1f] whitespace-nowrap shrink-0 transition-colors hover:bg-[#f3cf1f] hover:text-[#161517] dark:border-[#f3cf1f]/50 dark:bg-[#1F1E22] cursor-pointer"
                   >
                     <BarChart3 size={14} />
                     <span>{t.analyticsButton}</span>
@@ -526,9 +567,9 @@ function AppContent({
                       setShowPrefsMenu(false);
                       void signInWithGoogle();
                     }}
-                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#34313A] bg-[#1F1E22] px-2.5 text-xs font-semibold text-[#F7F6F2] whitespace-nowrap shrink-0 transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] sm:px-3 cursor-pointer"
+                    className="flex h-9 items-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-2.5 text-xs font-semibold text-[#161517] whitespace-nowrap shrink-0 transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#28262C] sm:px-3 cursor-pointer"
                   >
-                    <LogIn size={13} className="text-[#f3cf1f]" />
+                    <LogIn size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>{t.signInLabel}</span>
                   </button>
                 ) : (
@@ -540,7 +581,7 @@ function AppContent({
                       setShowAccountMenu((prev) => !prev);
                     }}
                     aria-label={user.displayName || 'Cuenta'}
-                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#f3cf1f] bg-[#1F1E22] cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#f3cf1f] bg-[#161517] cursor-pointer"
                   >
                     {user.photoURL ? (
                       <img
@@ -558,19 +599,19 @@ function AppContent({
                 )}
 
                 {showPrefsMenu && (
-                  <div className="absolute top-11 right-0 z-30 w-60 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] sm:hidden">
+                  <div className="absolute top-11 right-0 z-30 w-60 rounded-2xl border border-[#E2DFE7] bg-white p-3.5 shadow-[0_12px_30px_rgba(22,21,23,0.14)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] sm:hidden">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#F7F6F2]">
+                      <span className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
                         {t.headerLanguageLabel}
                       </span>
-                      <div className="flex items-center rounded-xl border border-[#34313A] bg-[#161517] p-0.5 text-[11px] font-bold">
+                      <div className="flex items-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] p-0.5 text-[11px] font-bold dark:border-[#34313A] dark:bg-[#161517]">
                         <button
                           type="button"
                           onClick={() => onChangeLang('es')}
                           className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
                             lang === 'es'
                               ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                              : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
+                              : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
                           }`}
                         >
                           ES
@@ -581,7 +622,7 @@ function AppContent({
                           className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
                             lang === 'en'
                               ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                              : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
+                              : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
                           }`}
                         >
                           EN
@@ -589,8 +630,32 @@ function AppContent({
                       </div>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#34313A] pt-2.5">
-                      <span className="text-xs font-bold text-[#F7F6F2]">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#ECE8F0] dark:border-[#34313A] pt-2.5">
+                      <span className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                        {t.themeLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onToggleTheme}
+                        aria-pressed={theme === 'dark'}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1.5 text-[11px] font-bold text-[#161517] transition-colors hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] cursor-pointer"
+                      >
+                        {theme === 'dark' ? (
+                          <>
+                            <Sun size={13} className="text-[#f3cf1f]" />
+                            <span>{t.themeDark}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Moon size={13} className="text-[#FF5412]" />
+                            <span>{t.themeLight}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#ECE8F0] dark:border-[#34313A] pt-2.5">
+                      <span className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
                         {t.headerTextSizeLabel}
                       </span>
                       <button
@@ -599,16 +664,19 @@ function AppContent({
                         aria-pressed={largeText}
                         className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                           largeText
-                            ? 'border-[#f3cf1f] bg-[#f3cf1f] text-[#161517]'
-                            : 'border-[#34313A] bg-[#161517] text-[#F7F6F2] hover:border-[#f3cf1f]/60'
+                            ? 'border-[#E5BD0F] bg-[#f3cf1f] text-[#161517]'
+                            : 'border-[#E2DFE7] bg-[#EFECE6] text-[#161517] hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60'
                         }`}
                       >
-                        <Type size={13} className={largeText ? 'text-[#161517]' : 'text-[#f3cf1f]'} />
+                        <Type
+                          size={13}
+                          className={largeText ? 'text-[#161517]' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
+                        />
                         <span>{largeText ? t.textSizeLarge : t.textSizeNormal}</span>
                       </button>
                     </div>
 
-                    <div className="mt-2.5 flex flex-col gap-2 border-t border-[#34313A] pt-2.5 empty:hidden">
+                    <div className="mt-2.5 flex flex-col gap-2 border-t border-[#ECE8F0] dark:border-[#34313A] pt-2.5 empty:hidden">
                       <PWAInstallButton variant="compact" lang={lang} />
                       {isAdmin && (
                         <button
@@ -628,15 +696,15 @@ function AppContent({
                 )}
 
                 {showAccountMenu && user && (
-                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
-                    <p className="truncate text-xs font-bold text-[#F7F6F2]">
+                  <div className="absolute top-11 right-0 z-30 w-64 rounded-2xl border border-[#E2DFE7] bg-white p-3 shadow-[0_12px_30px_rgba(22,21,23,0.14)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+                    <p className="truncate text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
                       {user.displayName || user.email}
                     </p>
-                    <p className="truncate text-[11px] text-[#948F9E]">
+                    <p className="truncate text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
                       {user.email}
                     </p>
 
-                    <div className="mt-2.5 space-y-1 border-t border-[#34313A] pt-2">
+                    <div className="mt-2.5 space-y-1 border-t border-[#ECE8F0] dark:border-[#34313A] pt-2">
                       {isAdmin && (
                         <button
                           type="button"
@@ -644,9 +712,9 @@ function AppContent({
                             setShowAccountMenu(false);
                             setShowAnalyticsModal(true);
                           }}
-                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#F7F6F2] hover:bg-[#28262C] cursor-pointer"
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#161517] hover:bg-[#EFECE6] dark:text-[#F7F6F2] dark:hover:bg-[#28262C] cursor-pointer"
                         >
-                          <BarChart3 size={14} className="text-[#f3cf1f]" />
+                          <BarChart3 size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                           <span>{t.analyticsTitle}</span>
                         </button>
                       )}
@@ -661,12 +729,16 @@ function AppContent({
                             void checkForUpdates();
                           }
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#F7F6F2] hover:bg-[#28262C] cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#161517] hover:bg-[#EFECE6] dark:text-[#F7F6F2] dark:hover:bg-[#28262C] cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           <RefreshCw
                             size={14}
-                            className={checkingUpdate ? 'animate-spin text-[#f3cf1f]' : 'text-[#f3cf1f]'}
+                            className={
+                              checkingUpdate
+                                ? 'animate-spin text-[#FF5412] dark:text-[#f3cf1f]'
+                                : 'text-[#FF5412] dark:text-[#f3cf1f]'
+                            }
                           />
                           <span>
                             {needRefresh
@@ -678,7 +750,7 @@ function AppContent({
                                   : t.pwaCheckUpdates}
                           </span>
                         </span>
-                        <span className="text-[10px] font-medium tabular-nums text-[#948F9E]">
+                        <span className="text-[10px] font-medium tabular-nums text-[#6F6A7A] dark:text-[#948F9E]">
                           v{appVersion}
                         </span>
                       </button>
@@ -688,7 +760,7 @@ function AppContent({
                           setShowAccountMenu(false);
                           void signOutUser();
                         }}
-                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-red-400 hover:bg-red-500/15 cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15 cursor-pointer"
                       >
                         <LogOut size={14} />
                         <span>{t.signOut}</span>
@@ -702,13 +774,13 @@ function AppContent({
 
           {/* GPS City Proximity Suggestion Banner */}
           {suggestedCity && suggestedCity.id !== activeCityId && (
-            <div className="border-b border-[#FF5412]/40 bg-[#1F1E22] px-3.5 py-2.5 sm:px-6">
+            <div className="border-b border-[#E5BD0F] bg-[#FFF7DF] px-3.5 py-2.5 dark:border-[#FF5412]/40 dark:bg-[#1F1E22] sm:px-6">
               <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#F7F6F2]">
-                  <LocateFixed size={15} className="shrink-0 text-[#f3cf1f]" />
+                <div className="flex items-center gap-2 text-xs font-medium text-[#161517] dark:text-[#F7F6F2]">
+                  <LocateFixed size={15} className="shrink-0 text-[#9E7B00] dark:text-[#f3cf1f]" />
                   <span>
                     {t.cityDetectPromptPrefix}{' '}
-                    <strong className="font-bold text-[#f3cf1f]">
+                    <strong className="font-bold text-[#9E7B00] dark:text-[#f3cf1f]">
                       {suggestedCity.name} ({suggestedCity.department})
                     </strong>
                     .
@@ -725,7 +797,7 @@ function AppContent({
                   <button
                     type="button"
                     onClick={() => setSuggestedCityId(null)}
-                    className="rounded-lg border border-[#34313A] bg-[#28262C] px-2.5 py-1.5 text-xs font-semibold text-[#C6C2CE] hover:text-[#F7F6F2] cursor-pointer"
+                    className="rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4A4752] hover:text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2] cursor-pointer"
                   >
                     {t.cityDetectPromptDismiss}
                   </button>
@@ -737,7 +809,7 @@ function AppContent({
           {cityToast && (
             <div
               role="status"
-              className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#34313A] bg-[#1F1E22] px-4 py-2 text-xs font-semibold text-[#f3cf1f] shadow-lg"
+              className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#34313A] bg-[#161517] px-4 py-2 text-xs font-semibold text-[#f3cf1f] shadow-lg"
             >
               {cityToast}
             </div>
@@ -811,14 +883,14 @@ function AppContent({
       {authError && route.screen !== 'photo360' && (
         <div
           role="alert"
-          className="fixed bottom-20 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-500/40 bg-[#1F1E22] p-3 text-xs font-medium text-red-300 shadow-2xl"
+          className="fixed bottom-20 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-medium text-red-700 shadow-2xl dark:border-red-500/40 dark:bg-[#1F1E22] dark:text-red-300"
         >
           <span className="flex-1 leading-relaxed">{authError}</span>
           <button
             type="button"
             onClick={clearAuthError}
             aria-label={t.closeLabel}
-            className="shrink-0 rounded-full p-0.5 text-red-400 hover:bg-red-500/15 cursor-pointer"
+            className="shrink-0 rounded-full p-0.5 text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-500/15 cursor-pointer"
           >
             <X size={15} />
           </button>
@@ -834,6 +906,8 @@ function AppContent({
 }
 
 const LARGE_TEXT_STORAGE_KEY = 'motupe360_large_text';
+const THEME_STORAGE_KEY = 'peruen360_theme';
+type ThemeMode = 'light' | 'dark';
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
@@ -844,10 +918,38 @@ export function App() {
       return false;
     }
   });
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
 
   useEffect(() => {
     document.documentElement.classList.toggle('motupe-large-text', largeText);
   }, [largeText]);
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#161517' : '#F7F6F2');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const handleToggleLargeText = useCallback(() => {
     setLargeText((prev) => {
@@ -874,6 +976,8 @@ export function App() {
         onChangeLang={handleChangeLang}
         largeText={largeText}
         onToggleLargeText={handleToggleLargeText}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
     </AuthProvider>
   );

@@ -3,6 +3,7 @@ import dns from 'node:dns/promises';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
 
 const ADMIN_EMAIL = 'jjunior.mattos23@gmail.com';
@@ -76,14 +77,29 @@ let cachedProjectId: string | null = null;
 
 function getFirebaseProjectId(): string {
   if (cachedProjectId) return cachedProjectId;
-  const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-  const raw = fs.readFileSync(configPath, 'utf8');
-  const parsed = JSON.parse(raw) as { projectId?: string };
-  if (!parsed.projectId) {
-    throw new ApiRequestError(500, 'Configuración de proyecto Firebase incompleta.');
+  const envProjectId =
+    process.env.FIREBASE_PROJECT_ID?.trim() ||
+    process.env.VITE_FIREBASE_PROJECT_ID?.trim();
+  if (envProjectId) {
+    cachedProjectId = envProjectId;
+    return cachedProjectId;
   }
-  cachedProjectId = parsed.projectId;
-  return cachedProjectId;
+
+  const candidates = [
+    path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../firebase-applet-config.json'),
+  ];
+  for (const configPath of candidates) {
+    if (fs.existsSync(configPath)) {
+      const raw = fs.readFileSync(configPath, 'utf8');
+      const parsed = JSON.parse(raw) as { projectId?: string };
+      if (parsed.projectId) {
+        cachedProjectId = parsed.projectId;
+        return cachedProjectId;
+      }
+    }
+  }
+  throw new ApiRequestError(500, 'Configuración de proyecto Firebase incompleta.');
 }
 
 let cachedCerts: { certs: Record<string, string>; expiresAtMs: number } | null = null;

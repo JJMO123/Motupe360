@@ -324,16 +324,16 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#161517] px-4 pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] text-[#F7F6F2] sm:px-6">
+    <div className="min-h-[100dvh] bg-[#F7F6F2] px-4 pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="mb-5">
-          <p className="text-xs font-bold tracking-[0.14em] text-[#f3cf1f] uppercase">
+          <p className="text-xs font-bold tracking-[0.14em] text-[#D92D4C] uppercase dark:text-[#f3cf1f]">
             Perú en 360° · {activeCity.name}
           </p>
-          <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#F7F6F2] sm:text-3xl">
+          <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#161517] dark:text-[#F7F6F2] sm:text-3xl">
             {t.businessesTitle}
           </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#C6C2CE]">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
             {t.businessesSubtitle}
           </p>
         </header>
@@ -351,7 +351,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                 className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   categoryFilter === cat
                     ? 'bg-[#f3cf1f] text-[#161517]'
-                    : 'border border-[#34313A] bg-[#1F1E22] text-[#C6C2CE] hover:border-[#f3cf1f]/60 hover:text-[#F7F6F2]'
+                    : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/60 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
                 }`}
               >
                 {cat === 'all' ? t.businessesCatAll : categoryLabels[cat]}
@@ -362,18 +362,18 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
 
         {/* Listings or Interactive Visual Preview when directory has no businesses yet */}
         {loading ? (
-          <div className="mb-8 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-8 text-center text-sm text-[#C6C2CE] shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+          <div className="mb-8 rounded-2xl border border-[#E2DFE7] bg-white p-8 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
             {t.loading360}
           </div>
         ) : cityBusinesses.length === 0 ? (
-          <section className="mb-7 overflow-hidden rounded-2xl border border-[#F42B6E]/40 bg-[#1F1E22] shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
-            <div className="border-b border-[#34313A] bg-[#28262C] px-4 py-2.5 sm:px-5">
+          <section className="mb-7 overflow-hidden rounded-2xl border border-[#F42B6E]/40 bg-white shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+            <div className="border-b border-[#E2DFE7] bg-[#EFECE6] px-4 py-2.5 dark:border-[#34313A] dark:bg-[#28262C] sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#f3cf1f]">
-                  <Sparkles size={14} className="text-[#f3cf1f]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9E7B00] dark:text-[#f3cf1f]">
+                  <Sparkles size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                   {t.businessesDemoBadge}
                 </span>
-                <span className="text-xs font-medium text-[#C6C2CE]">
+                <span className="text-xs font-medium text-[#4A4752] dark:text-[#C6C2CE]">
                   {t.businessesDemoNotice}
                 </span>
               </div>
@@ -405,45 +405,45 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
               <div className="flex flex-col justify-between p-4 sm:p-5 md:col-span-7">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold tracking-wide text-[#f3cf1f]">
+                    <span className="font-bold tracking-wide text-[#D92D4C] dark:text-[#f3cf1f]">
                       {t.businessesDemoCategory}
                     </span>
-                    <span className="flex items-center gap-1 text-[#C6C2CE]">
-                      <Clock size={12} className="shrink-0 text-[#948F9E]" />
+                    <span className="flex items-center gap-1 text-[#4A4752] dark:text-[#C6C2CE]">
+                      <Clock size={12} className="shrink-0 text-[#6F6A7A] dark:text-[#948F9E]" />
                       {t.businessesDemoSchedule}
                     </span>
                   </div>
 
-                  <h2 className="font-display mt-1.5 text-lg font-bold text-[#F7F6F2]">
+                  <h2 className="font-display mt-1.5 text-lg font-bold text-[#161517] dark:text-[#F7F6F2]">
                     {t.businessesDemoName}
                   </h2>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-[#C6C2CE]">
-                    <MapPin size={13} className="shrink-0 text-[#f3cf1f]" />
+                  <p className="mt-1 flex items-center gap-1 text-xs text-[#4A4752] dark:text-[#C6C2CE]">
+                    <MapPin size={13} className="shrink-0 text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>{t.businessesDemoAddress} · {activeCity.name}</span>
                   </p>
-                  <p className="mt-2.5 text-[13px] leading-relaxed text-[#C6C2CE]">
+                  <p className="mt-2.5 text-[13px] leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
                     {t.businessesDemoDesc}
                   </p>
 
                   <div className="mt-3 space-y-2">
-                    <div className="flex items-start gap-2 rounded-xl border border-[#f3cf1f]/35 bg-[#f3cf1f]/10 px-3 py-2 text-xs font-semibold text-[#f3cf1f]">
-                      <Tag size={13} className="mt-0.5 shrink-0 text-[#f3cf1f]" />
+                    <div className="flex items-start gap-2 rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] px-3 py-2 text-xs font-semibold text-[#785C00] dark:border-[#f3cf1f]/35 dark:bg-[#f3cf1f]/10 dark:text-[#f3cf1f]">
+                      <Tag size={13} className="mt-0.5 shrink-0 text-[#9E7B00] dark:text-[#f3cf1f]" />
                       <span>{t.businessesDemoPromo}</span>
                     </div>
-                    <div className="flex items-start gap-2 rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-xs font-semibold text-[#F7F6F2]">
+                    <div className="flex items-start gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-3 py-2 text-xs font-semibold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]">
                       <Award size={13} className="mt-0.5 shrink-0 text-[#FF5412]" />
                       <span>{t.businessesDemoPassport}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#2A2830] pt-3.5">
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#ECE8F0] pt-3.5 dark:border-[#2A2830]">
                   <button
                     type="button"
                     onClick={handleOpenDemoViewer}
-                    className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#34313A] bg-[#28262C] px-3 text-xs font-bold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#34313A] cursor-pointer"
+                    className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-3 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412]/60 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A] cursor-pointer"
                   >
-                    <Compass size={15} className="text-[#f3cf1f]" />
+                    <Compass size={15} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>{t.businessesDemoPreviewBtn}</span>
                   </button>
                   <button
@@ -459,10 +459,10 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
             </div>
           </section>
         ) : filteredBusinesses.length === 0 ? (
-          <div className="mb-8 flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-7 text-center shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:flex-row sm:justify-between sm:text-left">
+          <div className="mb-8 flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DFE7] bg-white p-7 text-center shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:flex-row sm:justify-between sm:text-left">
             <div className="flex items-center gap-3">
-              <Store size={24} className="shrink-0 text-[#f3cf1f]" />
-              <p className="text-sm text-[#C6C2CE]">{t.businessesEmpty}</p>
+              <Store size={24} className="shrink-0 text-[#FF5412] dark:text-[#f3cf1f]" />
+              <p className="text-sm text-[#4A4752] dark:text-[#C6C2CE]">{t.businessesEmpty}</p>
             </div>
             <button
               type="button"
@@ -482,8 +482,10 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
               return (
                 <article
                   key={biz.id}
-                  className={`flex flex-col overflow-hidden rounded-2xl border bg-[#1F1E22] shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-colors hover:border-[#f3cf1f]/60 ${
-                    biz.planTier === 'tourist' ? 'border-[#f3cf1f]/60' : 'border-[#34313A]'
+                  className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_6px_20px_rgba(22,21,23,0.06)] transition-colors hover:border-[#FF5412]/60 dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] dark:hover:border-[#f3cf1f]/60 ${
+                    biz.planTier === 'tourist'
+                      ? 'border-[#E5BD0F] dark:border-[#f3cf1f]/60'
+                      : 'border-[#E2DFE7] dark:border-[#34313A]'
                   }`}
                 >
                   <button
@@ -528,44 +530,44 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                   <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold tracking-wide text-[#f3cf1f]">
+                        <span className="font-bold tracking-wide text-[#D92D4C] dark:text-[#f3cf1f]">
                           {categoryLabels[biz.category]}
                         </span>
                         {biz.schedule && (
-                          <span className="flex items-center gap-1 truncate text-[#C6C2CE]">
-                            <Clock size={12} className="shrink-0 text-[#948F9E]" />
+                          <span className="flex items-center gap-1 truncate text-[#4A4752] dark:text-[#C6C2CE]">
+                            <Clock size={12} className="shrink-0 text-[#6F6A7A] dark:text-[#948F9E]" />
                             {biz.schedule}
                           </span>
                         )}
                       </div>
 
-                      <h2 className="font-display mt-1 text-lg font-bold text-[#F7F6F2]">
+                      <h2 className="font-display mt-1 text-lg font-bold text-[#161517] dark:text-[#F7F6F2]">
                         {biz.name}
                       </h2>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#C6C2CE]">
+                      <p className="mt-1 flex items-center gap-1 text-xs text-[#4A4752] dark:text-[#C6C2CE]">
                         <MapPin size={13} className="shrink-0 text-[#FF5412]" />
                         <span className="truncate">{biz.address}</span>
                       </p>
-                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#C6C2CE]">
+                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
                         {biz.description}
                       </p>
 
                       {biz.promoText && (
-                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#f3cf1f]/35 bg-[#f3cf1f]/10 px-3 py-2 text-xs font-semibold text-[#f3cf1f]">
-                          <Tag size={13} className="mt-0.5 shrink-0 text-[#f3cf1f]" />
+                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] px-3 py-2 text-xs font-semibold text-[#785C00] dark:border-[#f3cf1f]/35 dark:bg-[#f3cf1f]/10 dark:text-[#f3cf1f]">
+                          <Tag size={13} className="mt-0.5 shrink-0 text-[#9E7B00] dark:text-[#f3cf1f]" />
                           <span>{biz.promoText}</span>
                         </div>
                       )}
 
                       {biz.passportBenefit && (
-                        <div className="mt-2 flex items-start gap-2 rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-xs font-semibold text-[#F7F6F2]">
+                        <div className="mt-2 flex items-start gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-3 py-2 text-xs font-semibold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]">
                           <Award size={13} className="mt-0.5 shrink-0 text-[#FF5412]" />
                           <span>{biz.passportBenefit}</span>
                         </div>
                       )}
                     </div>
 
-                    <div className="mt-4 flex gap-2 border-t border-[#2A2830] pt-3.5">
+                    <div className="mt-4 flex gap-2 border-t border-[#ECE8F0] pt-3.5 dark:border-[#2A2830]">
                       {cleanWa && (
                         <a
                           href={`https://wa.me/${cleanWa}`}
@@ -582,9 +584,9 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#34313A] bg-[#28262C] px-3 text-xs font-bold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#34313A]"
+                        className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-3 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412]/60 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A]"
                       >
-                        <Navigation size={15} className="text-[#f3cf1f]" />
+                        <Navigation size={15} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                         <span>{t.location}</span>
                       </a>
                     </div>
@@ -596,15 +598,15 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
         )}
 
         {/* Membership Plans Showcase for Local Businesses */}
-        <section className="rounded-2xl border border-[#34313A] bg-[#1F1E22] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:p-7">
+        <section className="rounded-2xl border border-[#E2DFE7] bg-white p-5 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:p-7">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.14em] text-[#f3cf1f] uppercase">
+            <p className="text-xs font-bold tracking-[0.14em] text-[#D92D4C] uppercase dark:text-[#f3cf1f]">
               {t.businessesAdvertiseTitle}
             </p>
-            <h2 className="font-display mt-1 text-xl font-bold text-[#F7F6F2] sm:text-2xl">
+            <h2 className="font-display mt-1 text-xl font-bold text-[#161517] dark:text-[#F7F6F2] sm:text-2xl">
               {t.businessesPlansHeading}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#C6C2CE]">
+            <p className="mt-2 text-sm leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
               {t.businessesPlansSubheading}
             </p>
           </div>
@@ -615,17 +617,21 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                 key={plan.id}
                 className={`flex flex-col justify-between rounded-2xl border p-5 sm:p-6 ${
                   plan.dark
-                    ? 'border-[#f3cf1f]/50 bg-[#161517] text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)]'
+                    ? 'border-[#f3cf1f] bg-[#161517] text-[#F7F6F2] shadow-[0_10px_28px_rgba(22,21,23,0.22)] dark:border-[#f3cf1f]/50 dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)]'
                     : plan.highlighted
-                      ? 'border-[#F42B6E]/60 bg-[#28262C] text-[#F7F6F2]'
-                      : 'border-[#34313A] bg-[#28262C]/70 text-[#F7F6F2]'
+                      ? 'border-[#F42B6E]/60 bg-[#FFF5F2] text-[#161517] dark:bg-[#28262C] dark:text-[#F7F6F2]'
+                      : 'border-[#E2DFE7] bg-[#F7F6F2] text-[#161517] dark:border-[#34313A] dark:bg-[#28262C]/70 dark:text-[#F7F6F2]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`text-[11px] font-bold uppercase tracking-wider ${
-                        plan.dark ? 'text-[#f3cf1f]' : plan.highlighted ? 'text-[#FF5412]' : 'text-[#C6C2CE]'
+                        plan.dark
+                          ? 'text-[#f3cf1f]'
+                          : plan.highlighted
+                            ? 'text-[#D92D4C] dark:text-[#FF5412]'
+                            : 'text-[#4A4752] dark:text-[#C6C2CE]'
                       }`}
                     >
                       {plan.tag}
@@ -643,17 +649,25 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                     )}
                   </div>
 
-                  <h3 className="font-display mt-2 text-xl font-bold leading-snug text-[#F7F6F2]">
+                  <h3
+                    className={`font-display mt-2 text-xl font-bold leading-snug ${
+                      plan.dark ? 'text-[#F7F6F2]' : 'text-[#161517] dark:text-[#F7F6F2]'
+                    }`}
+                  >
                     {plan.title}
                   </h3>
                   <p
                     className={`mt-1 text-xs font-semibold leading-snug ${
-                      plan.dark ? 'text-[#f3cf1f]' : 'text-[#FF5412]'
+                      plan.dark ? 'text-[#f3cf1f]' : 'text-[#D92D4C] dark:text-[#FF5412]'
                     }`}
                   >
                     {plan.summary}
                   </p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-[#C6C2CE]">
+                  <p
+                    className={`mt-2 text-[13px] leading-relaxed ${
+                      plan.dark ? 'text-[#C6C2CE]' : 'text-[#4A4752] dark:text-[#C6C2CE]'
+                    }`}
+                  >
                     {plan.desc}
                   </p>
 
@@ -663,13 +677,15 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                         ? 'border-[#f3cf1f]/25'
                         : plan.highlighted
                           ? 'border-[#F42B6E]/30'
-                          : 'border-[#34313A]'
+                          : 'border-[#E2DFE7] dark:border-[#34313A]'
                     }`}
                   >
                     {plan.perks.map((perk) => (
                       <li
                         key={perk}
-                        className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#F7F6F2]"
+                        className={`flex items-start gap-2.5 text-[13px] leading-relaxed ${
+                          plan.dark ? 'text-[#F7F6F2]' : 'text-[#161517] dark:text-[#F7F6F2]'
+                        }`}
                       >
                         <Check
                           size={15}
@@ -689,7 +705,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                       ? 'bg-[#f3cf1f] text-[#161517] hover:bg-[#DFBC12]'
                       : plan.highlighted
                         ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white hover:brightness-110'
-                        : 'border border-[#34313A] bg-[#1F1E22] text-[#F7F6F2] hover:border-[#f3cf1f]/60 hover:bg-[#34313A]'
+                        : 'border border-[#E2DFE7] bg-white text-[#161517] hover:border-[#FF5412]/60 hover:bg-[#EFECE6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A]'
                   }`}
                 >
                   <Store
@@ -699,7 +715,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                         ? 'text-[#161517]'
                         : plan.highlighted
                           ? 'text-white'
-                          : 'text-[#f3cf1f]'
+                          : 'text-[#FF5412] dark:text-[#f3cf1f]'
                     }
                   />
                   <span>{t.businessesPlanCTA}</span>
@@ -719,21 +735,21 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
       {/* Quick Plan Request Modal */}
       {selectedPlanTier && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#161517]/80 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#161517]/75 p-3 backdrop-blur-xs sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => setSelectedPlanTier(null)}
         >
           <div
-            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#34313A] bg-[#1F1E22] p-5 text-[#F7F6F2] shadow-2xl sm:p-6"
+            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#E2DFE7] bg-white p-5 text-[#161517] shadow-2xl dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#F7F6F2]">
+                <h2 className="font-display text-lg font-bold text-[#161517] dark:text-[#F7F6F2]">
                   {t.planModalTitle}
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#C6C2CE]">
+                <p className="mt-1 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
                   {t.planModalSubtitle}
                 </p>
               </div>
@@ -741,7 +757,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                 type="button"
                 onClick={() => setSelectedPlanTier(null)}
                 aria-label={t.closeLabel}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#28262C] text-[#C6C2CE] hover:bg-[#34313A] hover:text-[#F7F6F2] cursor-pointer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EFECE6] text-[#4A4752] hover:bg-[#E5E0D6] hover:text-[#161517] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:bg-[#34313A] dark:hover:text-[#F7F6F2] cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -749,12 +765,12 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
 
             {reqSuccess ? (
               <div className="mt-5 space-y-3">
-                <div className="rounded-2xl border border-[#f3cf1f]/40 bg-[#f3cf1f]/10 p-4 text-center">
-                  <CheckCircle2 size={28} className="mx-auto text-[#f3cf1f]" />
-                  <p className="mt-2 text-sm font-bold text-[#F7F6F2]">
+                <div className="rounded-2xl border border-[#E5BD0F] bg-[#FFF7DF] p-4 text-center dark:border-[#f3cf1f]/40 dark:bg-[#f3cf1f]/10">
+                  <CheckCircle2 size={28} className="mx-auto text-[#9E7B00] dark:text-[#f3cf1f]" />
+                  <p className="mt-2 text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
                     {t.planSuccessTitle} ({selectedPlanObj.title})
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#C6C2CE]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
                     {t.planSuccessDesc}
                   </p>
                 </div>
@@ -762,7 +778,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                 <button
                   type="button"
                   onClick={() => void handleCopyPrefilledMsg()}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#f3cf1f]/40 bg-[#28262C] px-4 text-xs font-bold text-[#f3cf1f] hover:bg-[#34313A] cursor-pointer"
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] px-4 text-xs font-bold text-[#785C00] hover:bg-[#FCEFB8] dark:border-[#f3cf1f]/40 dark:bg-[#28262C] dark:text-[#f3cf1f] dark:hover:bg-[#34313A] cursor-pointer"
                 >
                   <Copy size={14} />
                   <span>{copiedMsg ? t.planCopyMsgDone : t.planCopyMsgBtn}</span>
@@ -770,9 +786,9 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
 
                 <a
                   href={inquiryMailtoUrl}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#34313A] bg-[#28262C] px-4 text-xs font-bold text-[#F7F6F2] hover:border-[#f3cf1f]/60 hover:bg-[#34313A]"
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-bold text-[#161517] hover:border-[#FF5412]/60 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A]"
                 >
-                  <Mail size={14} className="text-[#f3cf1f]" />
+                  <Mail size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                   <span>{t.planEmailBtn}</span>
                 </a>
 
@@ -790,10 +806,10 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                 className="mt-4 space-y-3"
               >
                 <div>
-                  <label className="block text-xs font-semibold text-[#F7F6F2]">
+                  <label className="block text-xs font-semibold text-[#161517] dark:text-[#F7F6F2]">
                     {t.planSelectedLabel}
                   </label>
-                  <div className="mt-1 grid grid-cols-3 gap-1.5 rounded-xl border border-[#34313A] bg-[#161517] p-1">
+                  <div className="mt-1 grid grid-cols-3 gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] p-1 dark:border-[#34313A] dark:bg-[#161517]">
                     {membershipPlans.map((p) => (
                       <button
                         key={p.id}
@@ -802,7 +818,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                         className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                           selectedPlanTier === p.id
                             ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                            : 'text-[#C6C2CE] hover:text-[#F7F6F2]'
+                            : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
                         }`}
                       >
                         {p.title.replace('Plan ', '').replace(' Plan', '')}
@@ -812,7 +828,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#F7F6F2]">
+                  <label className="block text-xs font-semibold text-[#161517] dark:text-[#F7F6F2]">
                     {t.planBizNameLabel}
                   </label>
                   <input
@@ -822,18 +838,18 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                     value={reqBizName}
                     onChange={(e) => setReqBizName(e.target.value)}
                     placeholder={t.planBizNamePlaceholder}
-                    className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-sm text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#F7F6F2]">
+                  <label className="block text-xs font-semibold text-[#161517] dark:text-[#F7F6F2]">
                     {t.planCategoryLabel}
                   </label>
                   <select
                     value={reqCategory}
                     onChange={(e) => setReqCategory(e.target.value as BusinessCategory)}
-                    className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] focus:border-[#f3cf1f] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-sm text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f]"
                   >
                     <option value="restaurant">{t.businessesCatRestaurant}</option>
                     <option value="lodging">{t.businessesCatLodging}</option>
@@ -845,7 +861,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#F7F6F2]">
+                    <label className="block text-xs font-semibold text-[#161517] dark:text-[#F7F6F2]">
                       {t.planContactNameLabel}
                     </label>
                     <input
@@ -855,11 +871,11 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                       value={reqContactName}
                       onChange={(e) => setReqContactName(e.target.value)}
                       placeholder={t.planContactNamePlaceholder}
-                      className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-sm text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#F7F6F2]">
+                    <label className="block text-xs font-semibold text-[#161517] dark:text-[#F7F6F2]">
                       {t.planWhatsappLabel}
                     </label>
                     <input
@@ -869,13 +885,13 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                       value={reqWhatsapp}
                       onChange={(e) => setReqWhatsapp(e.target.value)}
                       placeholder={t.planWhatsappPlaceholder}
-                      className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-sm text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#F7F6F2]">
+                  <label className="block text-xs font-semibold text-[#161517] dark:text-[#F7F6F2]">
                     {t.planNotesLabel}
                   </label>
                   <textarea
@@ -884,12 +900,12 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                     value={reqNotes}
                     onChange={(e) => setReqNotes(e.target.value)}
                     placeholder={t.planNotesPlaceholder}
-                    className="mt-1 w-full rounded-xl border border-[#34313A] bg-[#28262C] px-3 py-2 text-sm text-[#F7F6F2] placeholder:text-[#948F9E] focus:border-[#f3cf1f] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-sm text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                   />
                 </div>
 
                 {reqError && (
-                  <p className="rounded-xl border border-red-800/60 bg-red-950/60 px-3 py-2 text-xs font-medium text-red-300">
+                  <p className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-300">
                     {reqError}
                   </p>
                 )}
@@ -907,16 +923,16 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                   <button
                     type="button"
                     onClick={() => void handleCopyPrefilledMsg()}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#C6C2CE] hover:text-[#f3cf1f] cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4A4752] hover:text-[#FF5412] dark:text-[#C6C2CE] dark:hover:text-[#f3cf1f] cursor-pointer"
                   >
-                    <Copy size={13} className="text-[#f3cf1f]" />
+                    <Copy size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>{copiedMsg ? t.planCopyMsgDone : t.planCopyMsgBtn}</span>
                   </button>
                   <a
                     href={inquiryMailtoUrl}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#C6C2CE] hover:text-[#f3cf1f]"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4A4752] hover:text-[#FF5412] dark:text-[#C6C2CE] dark:hover:text-[#f3cf1f]"
                   >
-                    <Mail size={13} className="text-[#f3cf1f]" />
+                    <Mail size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                     <span>{t.planEmailBtn}</span>
                   </a>
                 </div>

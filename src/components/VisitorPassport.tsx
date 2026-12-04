@@ -138,22 +138,22 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
 
   if (variant === 'compact') {
     return (
-      <div className="mb-4 rounded-2xl border border-[#34313A] bg-[#1F1E22] px-4 py-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+      <div className="mb-4 rounded-2xl border border-[#E2DFE7] bg-white px-4 py-3.5 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#28262C] text-[#f3cf1f] border border-[#f3cf1f]/30">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] text-[#9E7B00] dark:border-[#f3cf1f]/30 dark:bg-[#28262C] dark:text-[#f3cf1f]">
               <Award size={18} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-display text-sm font-bold text-[#F7F6F2]">
+                <span className="font-display text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
                   {t.passportTitle}
                 </span>
-                <span className="rounded-md border border-[#f3cf1f]/40 bg-[#f3cf1f]/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#f3cf1f]">
+                <span className="rounded-md border border-[#E5BD0F] bg-[#FFF7DF] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#785C00] dark:border-[#f3cf1f]/40 dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f]">
                   {unlockedCount}/{badges.length}
                 </span>
               </div>
-              <p className="text-[11px] text-[#C6C2CE] tabular-nums">
+              <p className="text-[11px] text-[#4A4752] dark:text-[#C6C2CE] tabular-nums">
                 {visitedPlaces.length} / {allPlaces.length} {t.passportProgressSuffix} ({pct}%)
               </p>
             </div>
@@ -164,7 +164,7 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
               <button
                 type="button"
                 onClick={onOpenFull}
-                className="rounded-lg border border-[#34313A] bg-[#28262C] px-2.5 py-1.5 text-[11px] font-semibold text-[#F7F6F2] transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#34313A] cursor-pointer"
+                className="rounded-lg border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1.5 text-[11px] font-semibold text-[#161517] transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A] cursor-pointer"
               >
                 {lang === 'en' ? 'View badges' : 'Ver insignias'}
               </button>
@@ -173,14 +173,14 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
               type="button"
               onClick={() => void handleSharePassport()}
               aria-label={t.passportShare}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#34313A] bg-[#28262C] text-[#f3cf1f] transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#34313A] cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2DFE7] bg-[#EFECE6] text-[#FF5412] transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A] cursor-pointer"
             >
               <Share2 size={14} />
             </button>
           </div>
         </div>
 
-        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#28262C]">
+        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6] dark:bg-[#28262C]">
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#f3cf1f] via-[#FF5412] to-[#F42B6E] transition-all duration-300"
             style={{ width: `${pct}%` }}
@@ -188,23 +188,23 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
         </div>
 
         {toast && (
-          <p className="mt-2 text-[11px] font-semibold text-[#f3cf1f]">{toast}</p>
+          <p className="mt-2 text-[11px] font-semibold text-[#9E7B00] dark:text-[#f3cf1f]">{toast}</p>
         )}
       </div>
     );
   }
 
   return (
-    <div className="mb-5 rounded-2xl border border-[#34313A] bg-[#1F1E22] p-4 shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:p-5">
+    <div className="mb-5 rounded-2xl border border-[#E2DFE7] bg-white p-4 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Award size={18} className="text-[#f3cf1f]" />
-            <h2 className="font-display text-lg font-bold text-[#F7F6F2]">
+            <Award size={18} className="text-[#9E7B00] dark:text-[#f3cf1f]" />
+            <h2 className="font-display text-lg font-bold text-[#161517] dark:text-[#F7F6F2]">
               {t.passportTitle}
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-[#C6C2CE]">{t.passportSubtitle}</p>
+          <p className="mt-0.5 text-xs text-[#4A4752] dark:text-[#C6C2CE]">{t.passportSubtitle}</p>
         </div>
 
         <button
@@ -219,12 +219,12 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
 
       <div className="mt-3">
         <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
-          <span className="text-[#C6C2CE]">
+          <span className="text-[#4A4752] dark:text-[#C6C2CE]">
             {visitedPlaces.length} / {allPlaces.length} {t.passportProgressSuffix}
           </span>
-          <span className="tabular-nums text-[#f3cf1f]">{pct}%</span>
+          <span className="tabular-nums text-[#9E7B00] dark:text-[#f3cf1f]">{pct}%</span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[#28262C]">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE6] dark:bg-[#28262C]">
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#f3cf1f] via-[#FF5412] to-[#F42B6E] transition-all duration-300"
             style={{ width: `${pct}%` }}
@@ -238,33 +238,35 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
             key={badge.id}
             className={`flex items-center gap-3 rounded-xl border p-3 transition-colors ${
               badge.unlocked
-                ? 'border-[#f3cf1f]/50 bg-[#28262C]'
-                : 'border-[#34313A] bg-[#161517]/70 opacity-75'
+                ? 'border-[#E5BD0F] bg-[#FFF7DF] dark:border-[#f3cf1f]/50 dark:bg-[#28262C]'
+                : 'border-[#E2DFE7] bg-[#F7F6F2] opacity-80 dark:border-[#34313A] dark:bg-[#161517]/70 dark:opacity-75'
             }`}
           >
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                 badge.unlocked
                   ? 'bg-gradient-to-br from-[#FF5412] to-[#F42B6E] text-white'
-                  : 'bg-[#28262C] text-[#948F9E]'
+                  : 'bg-[#EFECE6] text-[#6F6A7A] dark:bg-[#28262C] dark:text-[#948F9E]'
               }`}
             >
               {badge.icon}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <p className="truncate text-xs font-bold text-[#F7F6F2]">
+                <p className="truncate text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
                   {badge.title}
                 </p>
                 <span
                   className={`shrink-0 text-[10px] font-bold tabular-nums ${
-                    badge.unlocked ? 'text-[#f3cf1f]' : 'text-[#948F9E]'
+                    badge.unlocked
+                      ? 'text-[#9E7B00] dark:text-[#f3cf1f]'
+                      : 'text-[#6F6A7A] dark:text-[#948F9E]'
                   }`}
                 >
                   {badge.unlocked ? t.passportBadgeUnlocked : badge.progressText}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-[11px] text-[#C6C2CE]">
+              <p className="mt-0.5 truncate text-[11px] text-[#4A4752] dark:text-[#C6C2CE]">
                 {badge.requirement}
               </p>
             </div>
@@ -273,7 +275,7 @@ export const VisitorPassport: React.FC<VisitorPassportProps> = ({
       </div>
 
       {toast && (
-        <p className="mt-3 text-xs font-semibold text-[#f3cf1f]">{toast}</p>
+        <p className="mt-3 text-xs font-semibold text-[#9E7B00] dark:text-[#f3cf1f]">{toast}</p>
       )}
     </div>
   );

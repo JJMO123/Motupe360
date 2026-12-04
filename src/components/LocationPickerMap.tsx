@@ -95,7 +95,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   return (
     <div
       ref={containerRef}
-      className="h-[220px] w-full overflow-hidden rounded-xl border border-[#34313A] z-0"
+      className="h-[220px] w-full overflow-hidden rounded-xl border border-[#E2DFE7] dark:border-[#34313A] z-0"
     />
   );
 };
@@ -153,23 +153,23 @@ export const CommunityLocationViewerModal: React.FC<
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161517]/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161517]/65 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={target.locationName}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#34313A] bg-[#1F1E22] text-[#F7F6F2] shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E2DFE7] bg-white text-[#161517] shadow-2xl dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#2A2830] px-4 py-3.5">
+        <div className="flex items-start justify-between gap-3 border-b border-[#ECE8F0] px-4 py-3.5 dark:border-[#2A2830]">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#f3cf1f] uppercase">
+            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#D92D4C] dark:text-[#f3cf1f] uppercase">
               <MapPin size={13} className="shrink-0" />
               <span className="truncate">{target.locationName}</span>
             </p>
-            <h3 className="font-display mt-0.5 truncate text-base font-bold text-[#F7F6F2]">
+            <h3 className="font-display mt-0.5 truncate text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
               {target.title}
             </h3>
           </div>
@@ -177,7 +177,7 @@ export const CommunityLocationViewerModal: React.FC<
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#34313A] bg-[#28262C] text-[#C6C2CE] transition-colors hover:bg-[#34313A] hover:text-[#F7F6F2] cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] text-[#4A4752] transition-colors hover:bg-[#E2DFE7] hover:text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:bg-[#34313A] dark:hover:text-[#F7F6F2] cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -186,13 +186,13 @@ export const CommunityLocationViewerModal: React.FC<
         <div className="p-4">
           <div
             ref={containerRef}
-            className="h-[240px] w-full overflow-hidden rounded-xl border border-[#34313A] z-0"
+            className="h-[240px] w-full overflow-hidden rounded-xl border border-[#E2DFE7] dark:border-[#34313A] z-0"
           />
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#948F9E]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6F6A7A] dark:text-[#948F9E]">
             <span>
               {coordsLabel}:{' '}
-              <strong className="font-semibold text-[#F7F6F2] tabular-nums">
+              <strong className="font-semibold text-[#161517] dark:text-[#F7F6F2] tabular-nums">
                 {target.latitude.toFixed(5)}, {target.longitude.toFixed(5)}
               </strong>
             </span>
