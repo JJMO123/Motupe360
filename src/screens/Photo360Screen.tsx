@@ -9,6 +9,7 @@ import {
   Compass,
   Footprints,
   Heart,
+  Loader2,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -20,13 +21,14 @@ import {
   QrCode,
   RotateCcw,
   Share2,
+  Sparkles,
   Square,
   Store,
   Sun,
   Volume2,
 } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LocationMap } from '../components/LocationMap';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { PanoramaViewer } from '../components/PanoramaViewer';
@@ -34,7 +36,7 @@ import { PlaceComments } from '../components/PlaceComments';
 import { PlaceRatingCard } from '../components/PlaceRatingCard';
 import { QRCodeModal } from '../components/QRCodeModal';
 import { useAuth } from '../context/AuthContext';
-import { getCityById } from '../data/cities';
+import { getCityById, useAllCities } from '../data/cities';
 import { extractGoogleMapsEmbedSrc, getCoordinates, getPlaceText } from '../data/places';
 import { db } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
@@ -45,7 +47,11 @@ import {
   haversineKm,
   useAllPlaces,
 } from '../utils/customPlaces';
-import { loadBusinessesCache } from '../utils/offlineCache';
+import {
+  getCachedAudioBlob,
+  loadBusinessesCache,
+  saveCachedAudioBlob,
+} from '../utils/offlineCache';
 import {
   BusinessRecord,
   mapBusinessDoc,
@@ -119,13 +125,17 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   onSetTourActive,
 }) => {
   const { allPlaces, loadingCustom } = useAllPlaces();
+  const { allCities } = useAllCities();
 
   const place = useMemo(
     () => allPlaces.find((p) => p.id === placeId),
     [allPlaces, placeId]
   );
   const placeCityId = place?.cityId || 'motupe';
-  const placeCity = useMemo(() => getCityById(placeCityId), [placeCityId]);
+  const placeCity = useMemo(
+    () => allCities.find((c) => c.id === placeCityId) ?? getCityById(placeCityId),
+    [allCities, placeCityId]
+  );
   const cityPlaces = useMemo(
     () => allPlaces.filter((p) => (p.cityId || 'motupe') === placeCityId),
     [allPlaces, placeCityId]
@@ -269,14 +279,43 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   }, [touristBusinesses, coordinates, placeCity.center, placeCityId]);
   const speechSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const audioSupported =
+    speechSupported || typeof Audio !== 'undefined';
 
-  const speakPlace = useCallback(
-    (targetName: string, targetDesc: string, extraHint?: string) => {
-      if (!speechSupported) return;
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  const audioObjectUrlRef = useRef<string | null>(null);
+  const audioRequestIdRef = useRef(0);
+  const [loadingAudio, setLoadingAudio] = useState(false);
+  const [audioSourceKind, setAudioSourceKind] = useState<'ai' | 'device' | null>(null);
+
+  const stopAllAudio = useCallback(() => {
+    audioRequestIdRef.current += 1;
+    if (audioElementRef.current) {
+      audioElementRef.current.pause();
+      audioElementRef.current.onended = null;
+      audioElementRef.current.onerror = null;
+      audioElementRef.current = null;
+    }
+    if (audioObjectUrlRef.current) {
+      URL.revokeObjectURL(audioObjectUrlRef.current);
+      audioObjectUrlRef.current = null;
+    }
+    if (speechSupported) {
       window.speechSynthesis.cancel();
-      const script = extraHint
-        ? `${targetName}. ${targetDesc} ${extraHint}`
-        : `${targetName}. ${targetDesc}`;
+    }
+    setLoadingAudio(false);
+    setIsSpeaking(false);
+    setIsPausedSpeech(false);
+    setAudioSourceKind(null);
+  }, [speechSupported]);
+
+  const speakWithDeviceSpeech = useCallback(
+    (script: string, requestId: number) => {
+      if (!speechSupported || requestId !== audioRequestIdRef.current) {
+        setLoadingAudio(false);
+        return;
+      }
+      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(script);
       utterance.lang = lang === 'en' ? 'en-US' : 'es-PE';
       const voice = pickPreferredVoice(lang);
@@ -285,16 +324,114 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       utterance.onend = () => {
         setIsSpeaking(false);
         setIsPausedSpeech(false);
+        setAudioSourceKind(null);
       };
       utterance.onerror = () => {
         setIsSpeaking(false);
         setIsPausedSpeech(false);
+        setAudioSourceKind(null);
       };
+      setLoadingAudio(false);
+      setAudioSourceKind('device');
       setIsSpeaking(true);
       setIsPausedSpeech(false);
       window.speechSynthesis.speak(utterance);
     },
     [lang, speechSupported]
+  );
+
+  const speakPlace = useCallback(
+    (targetName: string, targetDesc: string, extraHint?: string) => {
+      stopAllAudio();
+      const requestId = audioRequestIdRef.current;
+      const script = extraHint
+        ? `${targetName}. ${targetDesc} ${extraHint}`
+        : `${targetName}. ${targetDesc}`;
+
+      const playWavBlob = async (blob: Blob): Promise<boolean> => {
+        if (requestId !== audioRequestIdRef.current || typeof Audio === 'undefined') {
+          return false;
+        }
+        const objUrl = URL.createObjectURL(blob);
+        audioObjectUrlRef.current = objUrl;
+        const audio = new Audio(objUrl);
+        audioElementRef.current = audio;
+        audio.onended = () => {
+          stopAllAudio();
+        };
+        audio.onerror = () => {
+          stopAllAudio();
+        };
+        try {
+          await audio.play();
+          if (requestId !== audioRequestIdRef.current) {
+            stopAllAudio();
+            return false;
+          }
+          setLoadingAudio(false);
+          setAudioSourceKind('ai');
+          setIsSpeaking(true);
+          setIsPausedSpeech(false);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      const cacheKey = `tts_v1_${place?.id || 'custom'}_${lang}_${targetName.slice(0, 32)}`;
+
+      void (async () => {
+        try {
+          const cachedBlob = await getCachedAudioBlob(cacheKey);
+          if (requestId !== audioRequestIdRef.current) return;
+          if (cachedBlob && (await playWavBlob(cachedBlob))) {
+            return;
+          }
+
+          if (navigator.onLine) {
+            setLoadingAudio(true);
+            const response = await fetch('/api/tts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: script,
+                lang,
+                placeId: place?.id || '',
+              }),
+              signal: AbortSignal.timeout(18000),
+            });
+
+            if (requestId !== audioRequestIdRef.current) return;
+
+            if (response.ok) {
+              const payload = (await response.json()) as {
+                audioBase64?: string;
+                mimeType?: string;
+              };
+              if (payload.audioBase64) {
+                const binary = window.atob(payload.audioBase64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i += 1) {
+                  bytes[i] = binary.charCodeAt(i);
+                }
+                const wavBlob = new Blob([bytes], {
+                  type: payload.mimeType || 'audio/wav',
+                });
+                void saveCachedAudioBlob(cacheKey, wavBlob);
+                if (await playWavBlob(wavBlob)) {
+                  return;
+                }
+              }
+            }
+          }
+        } catch {
+          // fallback seamlessly to browser speech synthesis
+        }
+
+        speakWithDeviceSpeech(script, requestId);
+      })();
+    },
+    [lang, place?.id, speakWithDeviceSpeech, stopAllAudio]
   );
 
   useEffect(() => {
@@ -304,17 +441,13 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     setShowInfoMenu(false);
     setTourSecondsLeft(TOUR_SECONDS_PER_STOP);
 
-    if (speechSupported) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-      setIsPausedSpeech(false);
-    }
+    stopAllAudio();
 
     if (isTourActive) {
       const text = getPlaceText(place, lang);
       speakPlace(text.name, text.descriptionLong);
     }
-  }, [place, isTourActive, lang, speechSupported, speakPlace]);
+  }, [place, isTourActive, lang, stopAllAudio, speakPlace]);
 
   useEffect(() => {
     if (!place) return;
@@ -328,11 +461,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
   useEffect(() => {
     return () => {
-      if (speechSupported) {
-        window.speechSynthesis.cancel();
-      }
+      stopAllAudio();
     };
-  }, [speechSupported]);
+  }, [stopAllAudio]);
 
   useEffect(() => {
     if (!isTourActive || !nextPlace) return;
@@ -373,7 +504,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
     const pageTitle = `${loc.name} · ${placeCity.name} | Perú en 360°`;
     const absImage = resolveAbsUrl(place.thumbnail);
-    const absUrl = `${window.location.origin}/#/place/${encodeURIComponent(place.id)}`;
+    const absUrl = `${window.location.origin}/share/place/${encodeURIComponent(place.id)}`;
     document.title = pageTitle;
     setMeta('name', 'description', loc.description);
     setMeta('property', 'og:url', absUrl);
@@ -437,7 +568,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   }
 
   const localized = getPlaceText(place, lang);
-  const directUrl = `${window.location.origin}/#/place/${encodeURIComponent(place.id)}`;
+  const directUrl = `${window.location.origin}/share/place/${encodeURIComponent(place.id)}`;
   const audioScriptText = `${localized.descriptionLong} ${
     lang === 'en'
       ? `Recommended time: ${localized.duration}. Best time: ${localized.bestTime}.`
@@ -489,17 +620,29 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   };
 
   const handleToggleAudioGuide = () => {
-    if (!speechSupported) {
+    if (loadingAudio) {
+      stopAllAudio();
+      return;
+    }
+    if (!audioSupported) {
       setShowScriptDrawer(true);
       return;
     }
     if (isSpeaking && !isPausedSpeech) {
-      window.speechSynthesis.pause();
+      if (audioElementRef.current) {
+        audioElementRef.current.pause();
+      } else if (speechSupported) {
+        window.speechSynthesis.pause();
+      }
       setIsPausedSpeech(true);
       return;
     }
     if (isSpeaking && isPausedSpeech) {
-      window.speechSynthesis.resume();
+      if (audioElementRef.current) {
+        void audioElementRef.current.play();
+      } else if (speechSupported) {
+        window.speechSynthesis.resume();
+      }
       setIsPausedSpeech(false);
       return;
     }
@@ -511,7 +654,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   };
 
   const handleRestartAudioGuide = () => {
-    if (!speechSupported) return;
+    if (!audioSupported) return;
     const extra =
       lang === 'en'
         ? `Recommended time: ${localized.duration}. Best time: ${localized.bestTime}.`
@@ -520,10 +663,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   };
 
   const handleStopAudioGuide = () => {
-    if (!speechSupported) return;
-    window.speechSynthesis.cancel();
-    setIsSpeaking(false);
-    setIsPausedSpeech(false);
+    stopAllAudio();
   };
 
   const handleToggleTour = () => {
@@ -998,24 +1138,41 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                     <Volume2 size={19} className={isSpeaking && !isPausedSpeech ? 'animate-pulse' : ''} />
                   </div>
                   <div>
-                    <h2 className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
-                      {t.audioGuideTitle}
-                    </h2>
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
+                        {t.audioGuideTitle}
+                      </h2>
+                      {audioSourceKind === 'ai' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7DF] px-2 py-0.5 text-[10px] font-bold text-[#9E7B00] dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f]">
+                          <Sparkles size={10} />
+                          IA
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-[#4A4752] dark:text-[#C6C2CE]">
-                      {t.audioGuideOfflineHint}
+                      {loadingAudio
+                        ? lang === 'en'
+                          ? 'Generating natural voice narration…'
+                          : 'Preparando voz natural de guía…'
+                        : t.audioGuideOfflineHint}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {speechSupported && (
+                  {audioSupported && (
                     <>
                       <button
                         type="button"
                         onClick={handleToggleAudioGuide}
                         className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3.5 text-xs font-semibold text-white transition-all hover:brightness-110 cursor-pointer"
                       >
-                        {isSpeaking && !isPausedSpeech ? (
+                        {loadingAudio ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" />
+                            <span>{lang === 'en' ? 'Loading…' : 'Cargando…'}</span>
+                          </>
+                        ) : isSpeaking && !isPausedSpeech ? (
                           <>
                             <Pause size={14} />
                             <span>{t.audioGuidePause}</span>

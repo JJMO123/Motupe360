@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { VisitorPassport } from '../components/VisitorPassport';
-import { getCityById } from '../data/cities';
+import { getCityById, useAllCities } from '../data/cities';
 import {
   getCoordinates,
   getPlaceText,
@@ -59,7 +59,11 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
   const [geoError, setGeoError] = useState<string | null>(null);
   const [showPassportModal, setShowPassportModal] = useState(false);
   const t = uiText[lang];
-  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+  const allCities = useAllCities();
+  const activeCity = useMemo(
+    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
+    [allCities, activeCityId]
+  );
 
   useEffect(() => {
     setSelectedRouteId(null);

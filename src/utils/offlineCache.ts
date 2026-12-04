@@ -1,13 +1,15 @@
 import { places } from '../data/places';
 
 const IDB_NAME = 'motupe360_offline_db';
-const IDB_VERSION = 1;
+const IDB_VERSION = 2;
 const STORE_KV = 'kv_store';
 const STORE_QUEUE = 'community_queue';
+const STORE_AUDIO = 'audio_store';
 
 const KEY_COMMUNITY_CACHE = 'approved_community_photos_v1';
 const KEY_BUSINESSES_CACHE = 'active_businesses_v1';
 const KEY_CUSTOM_PLACES_CACHE = 'active_custom_places_v1';
+const KEY_CUSTOM_CITIES_CACHE = 'active_custom_cities_v1';
 const KEY_OFFLINE_PACK_READY = 'motupe360_offline_pack_ready_v1';
 const OFFLINE_CACHE_NAME = 'motupe360-panoramas-cache';
 
@@ -105,6 +107,9 @@ function openOfflineDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_QUEUE)) {
           db.createObjectStore(STORE_QUEUE, { keyPath: 'id' });
         }
+        if (!db.objectStoreNames.contains(STORE_AUDIO)) {
+          db.createObjectStore(STORE_AUDIO);
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
@@ -175,6 +180,48 @@ export async function saveCustomPlacesCache(
 export async function loadCustomPlacesCache(): Promise<CachedCustomPlace[]> {
   const cached = await idbGet<CachedCustomPlace[]>(KEY_CUSTOM_PLACES_CACHE);
   return Array.isArray(cached) ? cached : [];
+}
+
+export async function saveCustomCitiesCache<T>(items: T[]): Promise<void> {
+  await idbSet(KEY_CUSTOM_CITIES_CACHE, items.slice(0, 60));
+}
+
+export async function loadCustomCitiesCache<T>(): Promise<T[]> {
+  const cached = await idbGet<T[]>(KEY_CUSTOM_CITIES_CACHE);
+  return Array.isArray(cached) ? cached : [];
+}
+
+export async function getCachedAudioBlob(cacheKey: string): Promise<Blob | null> {
+  const db = await openOfflineDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_AUDIO, 'readonly');
+      const req = tx.objectStore(STORE_AUDIO).get(cacheKey);
+      req.onsuccess = () => {
+        const res = req.result;
+        resolve(res instanceof Blob ? res : null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function saveCachedAudioBlob(cacheKey: string, blob: Blob): Promise<void> {
+  const db = await openOfflineDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_AUDIO, 'readwrite');
+      tx.objectStore(STORE_AUDIO).put(blob, cacheKey);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
 }
 
 export async function enqueueCommunitySubmission(

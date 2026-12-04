@@ -29,8 +29,8 @@ import {
   getCityById,
   getCitySubtitle,
   getSavedActiveCityId,
-  PERU_CITIES,
   saveActiveCityId,
+  useAllCities,
 } from './data/cities';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
 import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
@@ -47,10 +47,10 @@ import { usePWAUpdate } from './utils/pwaUpdates';
 
 type AppRoute =
   | { screen: 'welcome' }
-  | { screen: 'tabs'; tab: TabKey; sharedPhotoId?: string }
+  | { screen: 'tabs'; tab: TabKey; sharedPhotoId?: string; highlightedBizId?: string }
   | { screen: 'photo360'; placeId: string; returnTab: TabKey };
 
-function parseHashRoute(): AppRoute {
+function parseAppRoute(): AppRoute {
   const rawHash = window.location.hash.replace(/^#/, '');
   const [hashPath, queryString] = rawHash.split('?');
   if (hashPath.startsWith('/place/')) {
@@ -72,7 +72,9 @@ function parseHashRoute(): AppRoute {
     return { screen: 'tabs', tab: 'community', sharedPhotoId };
   }
   if (hashPath === '/businesses') {
-    return { screen: 'tabs', tab: 'businesses' };
+    const params = new URLSearchParams(queryString || '');
+    const highlightedBizId = params.get('biz') || undefined;
+    return { screen: 'tabs', tab: 'businesses', highlightedBizId };
   }
   if (hashPath === '/about') {
     return { screen: 'tabs', tab: 'about' };
@@ -83,6 +85,22 @@ function parseHashRoute(): AppRoute {
   if (hashPath === '/explore') {
     return { screen: 'tabs', tab: 'explore' };
   }
+
+  // Direct clean OpenGraph share paths served by Vercel/Express
+  const pathname = window.location.pathname || '/';
+  if (pathname.startsWith('/share/place/')) {
+    const placeId = decodeURIComponent(pathname.slice('/share/place/'.length).replace(/\/+$/, ''));
+    if (placeId) {
+      return { screen: 'photo360', placeId, returnTab: 'explore' };
+    }
+  }
+  if (pathname.startsWith('/share/community/')) {
+    const sharedPhotoId =
+      decodeURIComponent(pathname.slice('/share/community/'.length).replace(/\/+$/, '')) ||
+      undefined;
+    return { screen: 'tabs', tab: 'community', sharedPhotoId };
+  }
+
   return { screen: 'welcome' };
 }
 
@@ -105,7 +123,8 @@ function AppContent({
   onToggleTheme: () => void;
   onChangeTheme: (nextTheme: ThemeMode) => void;
 }) {
-  const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
+  const [route, setRoute] = useState<AppRoute>(() => parseAppRoute());
+  const { allCities } = useAllCities();
   const [activeCityId, setActiveCityId] = useState<string>(() => getSavedActiveCityId());
   const [showCityMenu, setShowCityMenu] = useState(false);
   const [suggestedCityId, setSuggestedCityId] = useState<string | null>(null);
@@ -136,10 +155,13 @@ function AppContent({
     signOutUser,
   } = useAuth();
   const t = uiText[lang];
-  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+  const activeCity = useMemo(
+    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
+    [allCities, activeCityId]
+  );
   const suggestedCity = useMemo(
-    () => (suggestedCityId ? getCityById(suggestedCityId) : null),
-    [suggestedCityId]
+    () => (suggestedCityId ? allCities.find((c) => c.id === suggestedCityId) ?? null : null),
+    [allCities, suggestedCityId]
   );
 
   const showBriefCityToast = useCallback((msg: string) => {
@@ -158,7 +180,7 @@ function AppContent({
 
   const checkCoordsForCitySwitch = useCallback(
     (coords: GeoCoords, manual = false) => {
-      const closestMatch = PERU_CITIES.map((city) => ({
+      const closestMatch = allCities.map((city) => ({
         city,
         distKm: haversineKm(coords, city.center),
       }))
@@ -176,7 +198,7 @@ function AppContent({
         showBriefCityToast(t.cityNoDetectedChange);
       }
     },
-    [activeCityId, showBriefCityToast, t.cityNoDetectedChange]
+    [allCities, activeCityId, showBriefCityToast, t.cityNoDetectedChange]
   );
 
   const handleManualDetectCity = useCallback(() => {
@@ -244,11 +266,15 @@ function AppContent({
   }, [route.screen, checkCoordsForCitySwitch]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setRoute(parseHashRoute());
+    const syncRoute = () => {
+      setRoute(parseAppRoute());
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
   }, []);
 
   useEffect(() => {
@@ -269,6 +295,9 @@ function AppContent({
     setShowAccountMenu(false);
     setShowPrefsMenu(false);
     setShowCityMenu(false);
+    if (window.location.pathname !== '/') {
+      window.history.replaceState(null, '', '/');
+    }
     window.location.hash = `/${tab}`;
     setRoute({ screen: 'tabs', tab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -278,6 +307,9 @@ function AppContent({
     setShowAccountMenu(false);
     setShowPrefsMenu(false);
     setShowCityMenu(false);
+    if (window.location.pathname !== '/') {
+      window.history.replaceState(null, '', '/');
+    }
     window.location.hash = `/place/${encodeURIComponent(placeId)}`;
     setRoute({ screen: 'photo360', placeId, returnTab });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -378,7 +410,7 @@ function AppContent({
                     </div>
 
                     <div className="mt-1 max-h-64 space-y-1 overflow-y-auto pr-0.5">
-                      {PERU_CITIES.map((city) => {
+                      {allCities.map((city) => {
                         const selected = city.id === activeCityId;
                         return (
                           <button
@@ -911,7 +943,11 @@ function AppContent({
             />
           )}
           {route.tab === 'businesses' && (
-            <BusinessesScreen lang={lang} activeCityId={activeCityId} />
+            <BusinessesScreen
+              lang={lang}
+              activeCityId={activeCityId}
+              highlightedBizId={route.highlightedBizId}
+            />
           )}
           {route.tab === 'about' && (
             <AboutMotupeScreen

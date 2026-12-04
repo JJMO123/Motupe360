@@ -40,25 +40,58 @@ import {
   parseBusinessPlanTier,
 } from '../utils/businesses';
 import { loadBusinessesCache, saveBusinessesCache } from '../utils/offlineCache';
-import { getCityById } from '../data/cities';
+import { getCityById, useAllCities } from '../data/cities';
 
 type BusinessesScreenProps = {
   lang: Language;
   activeCityId: string;
+  highlightedBizId?: string;
 };
 
-export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, activeCityId }) => {
+export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
+  lang,
+  activeCityId,
+  highlightedBizId,
+}) => {
   const { user } = useAuth();
   const t = uiText[lang];
-  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+  const { allCities } = useAllCities();
+  const activeCity = useMemo(
+    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
+    [allCities, activeCityId]
+  );
   const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<'all' | BusinessCategory>('all');
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(
+    highlightedBizId || null
+  );
 
   useEffect(() => {
     setCategoryFilter('all');
   }, [activeCityId]);
+
+  useEffect(() => {
+    if (!highlightedBizId) return;
+    setCategoryFilter('all');
+    setActiveHighlightId(highlightedBizId);
+    const timer = window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>(
+        `[data-biz-id="${CSS.escape(highlightedBizId)}"]`
+      );
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 180);
+    const fadeTimer = window.setTimeout(() => {
+      setActiveHighlightId((prev) => (prev === highlightedBizId ? null : prev));
+    }, 4500);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(fadeTimer);
+    };
+  }, [highlightedBizId, businesses]);
 
   // Quick plan request modal state
   const [selectedPlanTier, setSelectedPlanTier] = useState<BusinessPlanTier | null>(null);
@@ -133,8 +166,11 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
   );
 
   const cityBusinesses = useMemo(
-    () => businesses.filter((b) => (b.cityId || 'motupe') === activeCityId),
-    [businesses, activeCityId]
+    () =>
+      businesses.filter(
+        (b) => (b.cityId || 'motupe') === activeCityId || (highlightedBizId && b.id === highlightedBizId)
+      ),
+    [businesses, activeCityId, highlightedBizId]
   );
 
   const filteredBusinesses = useMemo(() => {
@@ -478,14 +514,18 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
               const cleanWa = biz.whatsapp.replace(/[^0-9]/g, '');
               const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.latitude},${biz.longitude}`;
               const has360 = biz.is360 !== false;
+              const isHighlighted = activeHighlightId === biz.id;
 
               return (
                 <article
                   key={biz.id}
-                  className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_6px_20px_rgba(22,21,23,0.06)] transition-colors hover:border-[#FF5412]/60 dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] dark:hover:border-[#f3cf1f]/60 ${
-                    biz.planTier === 'tourist'
-                      ? 'border-[#E5BD0F] dark:border-[#f3cf1f]/60'
-                      : 'border-[#E2DFE7] dark:border-[#34313A]'
+                  data-biz-id={biz.id}
+                  className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_6px_20px_rgba(22,21,23,0.06)] transition-all hover:border-[#FF5412]/60 dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] dark:hover:border-[#f3cf1f]/60 ${
+                    isHighlighted
+                      ? 'border-[#f3cf1f] ring-2 ring-[#f3cf1f] shadow-[0_0_0_4px_rgba(243,207,31,0.22)]'
+                      : biz.planTier === 'tourist'
+                        ? 'border-[#E5BD0F] dark:border-[#f3cf1f]/60'
+                        : 'border-[#E2DFE7] dark:border-[#34313A]'
                   }`}
                 >
                   <button
@@ -496,6 +536,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({ lang, active
                     <img
                       src={biz.imageDataUrl}
                       alt={biz.name}
+                      loading="lazy"
                       className="h-56 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                     />
                     {has360 && (

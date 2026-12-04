@@ -3,7 +3,7 @@ import L from 'leaflet';
 import { Compass, LocateFixed, MessageCircle, Navigation, Store, View, X } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
-import { CityPreviewSpot, getCityById } from '../data/cities';
+import { CityPreviewSpot, getCityById, useAllCities } from '../data/cities';
 import {
   getCoordinates,
   getPlaceText,
@@ -111,7 +111,11 @@ export const MapScreen: React.FC<MapScreenProps> = ({
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const t = uiText[lang];
-  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+  const allCities = useAllCities();
+  const activeCity = useMemo(
+    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
+    [allCities, activeCityId]
+  );
 
   const cityPlaces = useMemo(
     () => allPlaces.filter((p) => (p.cityId || 'motupe') === activeCityId),

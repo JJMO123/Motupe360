@@ -12,15 +12,21 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import {
+  AlertTriangle,
+  ArrowUpRight,
   BarChart3,
+  CalendarDays,
   Camera,
   Check,
   ChevronDown,
   ChevronUp,
   Compass,
+  Copy,
   ExternalLink,
   Eye,
+  FileBarChart2,
   Flag,
+  Globe2,
   ImagePlus,
   Loader2,
   LocateFixed,
@@ -29,6 +35,7 @@ import {
   Pencil,
   Play,
   Plus,
+  QrCode,
   RefreshCw,
   Smartphone,
   Sparkles,
@@ -40,7 +47,20 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { DEFAULT_CITY_ID, getCityById, PERU_CITIES } from '../data/cities';
+import {
+  CityEvent,
+  CityPreviewSpot,
+  createCustomCity,
+  CustomCityRecord,
+  DEFAULT_CITY_ID,
+  deleteCustomCity,
+  getCityById,
+  PERU_CITIES,
+  setCustomCityStatus,
+  subscribeAllCustomCitiesAdmin,
+  updateCustomCity,
+  useAllCities,
+} from '../data/cities';
 import {
   extractCoordinatesFromMapsUrl,
   extractGoogleMapsEmbedSrc,
@@ -60,10 +80,11 @@ import { CommunityCategory, CommunityPhotoRecord } from '../screens/CommunityScr
 import { invalidatePlaceSummaryCache } from '../utils/cloudSync';
 import { CustomPlaceRecord, mapCustomPlaceDoc } from '../utils/customPlaces';
 import {
-  compressImageFileToDataUrl,
-  compressPanoramaAndThumbnail,
-} from '../utils/imageStitcher';
+  uploadHighResPhotoWithFallback,
+  uploadPanorama4KWithFallback,
+} from '../utils/mediaStorage';
 import { PanoramaModal, PanoramaModalItem } from './PanoramaModal';
+import { QRCodeModal } from './QRCodeModal';
 
 type AdminUserRecord = {
   uid: string;
@@ -151,9 +172,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   activeCityId = DEFAULT_CITY_ID,
 }) => {
   const { user, isAdmin } = useAuth();
+  const allCities = useAllCities();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'places' | 'users' | 'comments' | 'reports' | 'community' | 'businesses'
+    'overview' | 'places' | 'cities' | 'community' | 'businesses' | 'users' | 'comments' | 'reports'
   >('overview');
 
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
@@ -164,6 +186,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
   const [businessInquiries, setBusinessInquiries] = useState<AdminInquiryRecord[]>([]);
   const [customPlaces, setCustomPlaces] = useState<CustomPlaceRecord[]>([]);
+  const [customCities, setCustomCities] = useState<CustomCityRecord[]>([]);
   const [previewItem, setPreviewItem] = useState<PanoramaModalItem | null>(null);
   const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
 
@@ -207,6 +230,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [placeThumbnailDataUrl, setPlaceThumbnailDataUrl] = useState('');
   const [placeImageDims, setPlaceImageDims] = useState<{ width: number; height: number } | null>(null);
   const [placeIsFull360, setPlaceIsFull360] = useState<boolean | null>(null);
+  const [uploadingPlaceImage, setUploadingPlaceImage] = useState(false);
+  const [placeStorageUploaded, setPlaceStorageUploaded] = useState(false);
   const [analyzingPlace, setAnalyzingPlace] = useState(false);
   const [placeAiMessage, setPlaceAiMessage] = useState<string | null>(null);
   const [placeAiGroundingLinks, setPlaceAiGroundingLinks] = useState<
@@ -217,7 +242,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [savingPlace, setSavingPlace] = useState(false);
   const placeFileRef = useRef<HTMLInputElement | null>(null);
 
-  // Business form state
+  // Business form & report/QR state
   const [showBizForm, setShowBizForm] = useState(false);
   const [editingBizId, setEditingBizId] = useState<string | null>(null);
   const [bizCityId, setBizCityId] = useState(activeCityId || DEFAULT_CITY_ID);
@@ -239,6 +264,37 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [bizFormError, setBizFormError] = useState<string | null>(null);
   const [savingBiz, setSavingBiz] = useState(false);
   const bizFileRef = useRef<HTMLInputElement | null>(null);
+  const [bizReportTarget, setBizReportTarget] = useState<BusinessRecord | null>(null);
+  const [copiedBizReport, setCopiedBizReport] = useState(false);
+  const [bizQrTarget, setBizQrTarget] = useState<BusinessRecord | null>(null);
+
+  // Dynamic Cities CMS form state
+  const [showCityForm, setShowCityForm] = useState(false);
+  const [editingCitySlug, setEditingCitySlug] = useState<string | null>(null);
+  const [citySlug, setCitySlug] = useState('');
+  const [cityName, setCityName] = useState('');
+  const [cityDepartment, setCityDepartment] = useState('');
+  const [cityLat, setCityLat] = useState('-12.0464');
+  const [cityLng, setCityLng] = useState('-77.0428');
+  const [cityRadiusKm, setCityRadiusKm] = useState('15');
+  const [cityZoom, setCityZoom] = useState('13');
+  const [cityHeroImage, setCityHeroImage] = useState('');
+  const [cityTaglineEs, setCityTaglineEs] = useState('');
+  const [cityTaglineEn, setCityTaglineEn] = useState('');
+  const [cityHeroSubtitleEs, setCityHeroSubtitleEs] = useState('');
+  const [cityDistanceEs, setCityDistanceEs] = useState('');
+  const [cityIntroEs, setCityIntroEs] = useState('');
+  const [cityTransitEs, setCityTransitEs] = useState('');
+  const [cityFestivitiesEs, setCityFestivitiesEs] = useState('');
+  const [cityClimateEs, setCityClimateEs] = useState('');
+  const [cityFoodEs, setCityFoodEs] = useState('');
+  const [cityEvents, setCityEvents] = useState<CityEvent[]>([]);
+  const [cityPreviewSpots, setCityPreviewSpots] = useState<CityPreviewSpot[]>([]);
+  const [cityStatus, setCityStatus] = useState<'active' | 'paused'>('active');
+  const [uploadingCityHero, setUploadingCityHero] = useState(false);
+  const [cityFormError, setCityFormError] = useState<string | null>(null);
+  const [savingCity, setSavingCity] = useState(false);
+  const cityHeroFileRef = useRef<HTMLInputElement | null>(null);
 
   const t = uiText[lang];
 
@@ -416,9 +472,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   }, [isAdmin]);
 
   useEffect(() => {
-    if (isOpen && isAdmin) {
-      void loadAnalytics();
-    }
+    if (!isOpen || !isAdmin) return;
+    void loadAnalytics();
+    const unsubCities = subscribeAllCustomCitiesAdmin(setCustomCities);
+    return () => unsubCities();
   }, [isOpen, isAdmin, loadAnalytics]);
 
   const usersByUid = useMemo(() => {
@@ -483,6 +540,18 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     () => communityPhotos.filter((p) => p.status !== 'pending'),
     [communityPhotos]
   );
+
+  const expiringBusinesses = useMemo(() => {
+    const now = Date.now();
+    return businesses
+      .filter((b) => b.status === 'active')
+      .map((b) => ({
+        biz: b,
+        daysLeft: Math.ceil((b.membershipExpiresAtMs - now) / (24 * 60 * 60 * 1000)),
+      }))
+      .filter((entry) => entry.daysLeft <= 5)
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+  }, [businesses]);
 
   const handleDeleteComment = async (commentId: string) => {
     try {
@@ -584,9 +653,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     e.target.value = '';
     if (!file) return;
     try {
-      const processed = await compressImageFileToDataUrl(file);
-      setEditCommImageDataUrl(processed.dataUrl);
-      setEditCommIs360(processed.is360);
+      const uploaded = await uploadHighResPhotoWithFallback(file, 'community', editingCommId || 'edit');
+      setEditCommImageDataUrl(uploaded.url);
+      setEditCommIs360(uploaded.is360);
       setEditCommError(null);
     } catch {
       setEditCommError(t.communityErrorPhoto);
@@ -705,8 +774,13 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     e.target.value = '';
     if (!file) return;
     try {
-      const processed = await compressImageFileToDataUrl(file);
-      setBizImageDataUrl(processed.dataUrl);
+      const uploaded = await uploadHighResPhotoWithFallback(
+        file,
+        'businesses',
+        editingBizId || bizName || 'biz'
+      );
+      setBizImageDataUrl(uploaded.url);
+      setBizIs360(uploaded.is360);
       setBizFormError(null);
     } catch {
       setBizFormError(t.communityErrorPhoto);
@@ -898,11 +972,48 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceThumbnailDataUrl('');
     setPlaceImageDims(null);
     setPlaceIsFull360(null);
+    setUploadingPlaceImage(false);
+    setPlaceStorageUploaded(false);
     setAnalyzingPlace(false);
     setPlaceAiMessage(null);
     setPlaceAiGroundingLinks([]);
     setShowPlaceDetails(false);
     setPlaceFormError(null);
+  };
+
+  const handlePromoteCommunityToPlace = (item: CommunityPhotoRecord) => {
+    resetPlaceForm();
+    const targetCity = getCityById(item.cityId || activeCityId || DEFAULT_CITY_ID);
+    const mappedCategory: PlaceCategory =
+      item.category === 'culture' || item.category === 'religious' ? item.category : 'nature';
+    setPlaceCityId(targetCity.id);
+    setPlaceName(item.title);
+    setPlaceNameEn(item.title);
+    setPlaceCategory(mappedCategory);
+    setPlaceDesc(item.description.slice(0, 240));
+    setPlaceDescEn(item.description.slice(0, 240));
+    setPlaceDescLong(`${item.locationName}. ${item.description}`.slice(0, 1400));
+    setPlaceDescLongEn(`${item.locationName}. ${item.description}`.slice(0, 1400));
+    if (typeof item.latitude === 'number' && typeof item.longitude === 'number') {
+      setPlaceLatitude(item.latitude.toFixed(6));
+      setPlaceLongitude(item.longitude.toFixed(6));
+    } else {
+      setPlaceLatitude(targetCity.center.latitude.toFixed(4));
+      setPlaceLongitude(targetCity.center.longitude.toFixed(4));
+    }
+    setPlaceDistance(`${item.locationName} · ${targetCity.name}`);
+    setPlaceSourceType('local');
+    setPlacePanoramaDataUrl(item.imageDataUrl);
+    setPlaceThumbnailDataUrl(item.imageDataUrl);
+    setPlaceIsFull360(item.is360);
+    setPlaceAuthor(item.authorName || 'Comunidad Perú 360°');
+    setPlaceStatus('active');
+    setPlaceAiMessage(
+      `Foto de comunidad "${item.title}" lista para promover. Toca "Autocompletar con IA" si deseas ampliar la historia o pulsa Guardar.`
+    );
+    setShowPlaceDetails(true);
+    setShowPlaceForm(true);
+    setActiveTab('places');
   };
 
   const startEditCustomPlace = (item: CustomPlaceRecord) => {
@@ -975,7 +1086,15 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         },
         body: JSON.stringify({
           mapsUrl: targetUrl || undefined,
-          imageDataUrl: placeThumbnailDataUrl || undefined,
+          imageDataUrl:
+            placeThumbnailDataUrl && placeThumbnailDataUrl.startsWith('data:image/')
+              ? placeThumbnailDataUrl
+              : undefined,
+          availableCities: allCities.map((c) => ({
+            id: c.id,
+            name: c.name,
+            department: c.department,
+          })),
         }),
       });
 
@@ -1054,15 +1173,19 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setUploadingPlaceImage(true);
+    setPlaceFormError(null);
     try {
-      const processed = await compressPanoramaAndThumbnail(file);
-      setPlacePanoramaDataUrl(processed.panoramaDataUrl);
-      setPlaceThumbnailDataUrl(processed.thumbnailDataUrl);
-      setPlaceImageDims({ width: processed.width, height: processed.height });
-      setPlaceIsFull360(processed.isFull360);
-      setPlaceFormError(null);
+      const uploaded = await uploadPanorama4KWithFallback(file, placeName || 'lugar360');
+      setPlacePanoramaDataUrl(uploaded.panoramaUrl);
+      setPlaceThumbnailDataUrl(uploaded.thumbnailUrl);
+      setPlaceImageDims({ width: uploaded.width, height: uploaded.height });
+      setPlaceIsFull360(uploaded.isFull360);
+      setPlaceStorageUploaded(uploaded.storageUploaded);
     } catch {
       setPlaceFormError('No se pudo procesar la foto 360°. Prueba con otra imagen JPG/PNG.');
+    } finally {
+      setUploadingPlaceImage(false);
     }
   };
 
@@ -1239,6 +1362,156 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     }
   };
 
+  // Dynamic Cities CMS helpers
+  const resetCityForm = () => {
+    setShowCityForm(false);
+    setEditingCitySlug(null);
+    setCitySlug('');
+    setCityName('');
+    setCityDepartment('');
+    setCityLat('-12.0464');
+    setCityLng('-77.0428');
+    setCityRadiusKm('15');
+    setCityZoom('13');
+    setCityHeroImage('');
+    setCityTaglineEs('');
+    setCityTaglineEn('');
+    setCityHeroSubtitleEs('');
+    setCityDistanceEs('');
+    setCityIntroEs('');
+    setCityTransitEs('');
+    setCityFestivitiesEs('');
+    setCityClimateEs('');
+    setCityFoodEs('');
+    setCityEvents([]);
+    setCityPreviewSpots([]);
+    setCityStatus('active');
+    setCityFormError(null);
+  };
+
+  const startEditCityRecord = (city: CustomCityRecord) => {
+    setEditingCitySlug(city.slug);
+    setCitySlug(city.slug);
+    setCityName(city.name);
+    setCityDepartment(city.department);
+    setCityLat(String(city.center.latitude));
+    setCityLng(String(city.center.longitude));
+    setCityRadiusKm(String(city.radiusKm));
+    setCityZoom(String(city.defaultZoom));
+    setCityHeroImage(city.heroImage);
+    setCityTaglineEs(city.taglineEs);
+    setCityTaglineEn(city.taglineEn);
+    setCityHeroSubtitleEs(city.heroSubtitleEs);
+    setCityDistanceEs(city.statDistanceEs || '');
+    setCityIntroEs(city.introEs);
+    setCityTransitEs(city.transitEs);
+    setCityFestivitiesEs(city.festivitiesEs);
+    setCityClimateEs(city.climateEs);
+    setCityFoodEs(city.foodEs);
+    setCityEvents(city.events || []);
+    setCityPreviewSpots(city.previewSpots || []);
+    setCityStatus(city.status);
+    setCityFormError(null);
+    setShowCityForm(true);
+  };
+
+  const handleCityHeroPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingCityHero(true);
+    setCityFormError(null);
+    try {
+      const uploaded = await uploadHighResPhotoWithFallback(file, 'cities', citySlug || cityName || 'city');
+      setCityHeroImage(uploaded.url);
+    } catch {
+      setCityFormError('No se pudo cargar la imagen principal de la ciudad.');
+    } finally {
+      setUploadingCityHero(false);
+    }
+  };
+
+  const handleSaveCity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nameTrim = cityName.trim();
+    const deptTrim = cityDepartment.trim();
+    const latNum = Number(cityLat);
+    const lngNum = Number(cityLng);
+
+    if (nameTrim.length < 2 || deptTrim.length < 2) {
+      setCityFormError('Ingresa el nombre de la ciudad y su departamento.');
+      return;
+    }
+    if (Number.isNaN(latNum) || latNum < -90 || latNum > 90 || Number.isNaN(lngNum) || lngNum < -180 || lngNum > 180) {
+      setCityFormError('Las coordenadas del centro de ciudad son inválidas.');
+      return;
+    }
+    if (!cityHeroImage.trim()) {
+      setCityFormError('Sube una imagen de portada para la ciudad.');
+      return;
+    }
+    if (cityTaglineEs.trim().length < 3 || cityIntroEs.trim().length < 10) {
+      setCityFormError('Completa el lema corto y una descripción introductoria.');
+      return;
+    }
+
+    const derivedSlug = (editingCitySlug || citySlug || nameTrim)
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40);
+
+    setSavingCity(true);
+    setCityFormError(null);
+    try {
+      const payload = {
+        slug: derivedSlug,
+        name: nameTrim,
+        shortName: nameTrim,
+        department: deptTrim,
+        country: 'Perú',
+        regionLabel: `${deptTrim} · Perú`,
+        latitude: latNum,
+        longitude: lngNum,
+        radiusKm: Number(cityRadiusKm) || 15,
+        defaultZoom: Number(cityZoom) || 13,
+        heroImage: cityHeroImage.trim(),
+        taglineEs: cityTaglineEs.trim(),
+        taglineEn: cityTaglineEn.trim() || cityTaglineEs.trim(),
+        heroSubtitleEs: cityHeroSubtitleEs.trim() || cityTaglineEs.trim(),
+        heroSubtitleEn: cityTaglineEn.trim() || cityHeroSubtitleEs.trim() || cityTaglineEs.trim(),
+        introEs: cityIntroEs.trim(),
+        introEn: cityIntroEs.trim(),
+        statDistanceEs: cityDistanceEs.trim() || `${deptTrim}, Perú`,
+        statDistanceEn: cityDistanceEs.trim() || `${deptTrim}, Peru`,
+        transitEs: cityTransitEs.trim() || `Acceso por vía terrestre o aérea hacia ${nameTrim}, ${deptTrim}.`,
+        transitEn: cityTransitEs.trim() || `Accessible by road or regional transit to ${nameTrim}, ${deptTrim}.`,
+        festivitiesEs: cityFestivitiesEs.trim() || `Celebraciones patronales, ferias artesanales y cultura viva de ${nameTrim}.`,
+        festivitiesEn: cityFestivitiesEs.trim() || `Patron festivities, craft fairs, and living heritage of ${nameTrim}.`,
+        climateEs: cityClimateEs.trim() || 'Verifica el clima estacional y lleva protección solar e hidratación.',
+        climateEn: cityClimateEs.trim() || 'Check seasonal weather and bring sun protection and water.',
+        foodEs: cityFoodEs.trim() || `Platos típicos y especialidades tradicionales de ${nameTrim}.`,
+        foodEn: cityFoodEs.trim() || `Regional specialties and local cuisine of ${nameTrim}.`,
+        events: cityEvents,
+        previewSpots: cityPreviewSpots,
+        status: cityStatus,
+      };
+      if (editingCitySlug) {
+        await updateCustomCity(editingCitySlug, payload);
+      } else {
+        await createCustomCity(payload);
+      }
+      resetCityForm();
+    } catch (error) {
+      setCityFormError(error instanceof Error ? error.message : 'No se pudo guardar la ciudad.');
+    } finally {
+      setSavingCity(false);
+    }
+  };
+
   if (!isOpen || !isAdmin) return null;
 
   return (
@@ -1308,6 +1581,20 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab('cities')}
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'cities'
+                ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                : 'text-[#4A4752] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C]'
+            }`}
+          >
+            <Globe2 size={12} />
+            <span>
+              {lang === 'en' ? 'Cities' : 'Ciudades'} ({customCities.length})
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('community')}
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'community'
@@ -1328,7 +1615,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'businesses'
                 ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                : 'text-[#4A4752] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C]'
+                : expiringBusinesses.length > 0
+                  ? 'bg-[#FFEBE8] text-[#B32812] hover:bg-[#FFD8D2] dark:bg-red-950/60 dark:text-red-300'
+                  : 'text-[#4A4752] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C]'
             }`}
           >
             <Store size={12} />
@@ -1380,6 +1669,25 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {activeTab === 'overview' && (
             <>
+              {expiringBusinesses.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FF5412]/40 bg-[#FFEBE8] px-3.5 py-2.5 text-xs text-[#B32812] dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-200">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle size={15} className="shrink-0" />
+                    <span className="font-semibold">
+                      {expiringBusinesses.length} negocio(s) por vencer o vencido(s) (≤ 5 días):{' '}
+                      {expiringBusinesses.slice(0, 2).map((e) => e.biz.name).join(', ')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('businesses')}
+                    className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#161517] shadow-xs hover:bg-[#FFF7DF] dark:bg-[#1F1E22] dark:text-[#f3cf1f] cursor-pointer"
+                  >
+                    Gestionar negocios
+                  </button>
+                </div>
+              )}
+
               <div className="rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] p-3 text-xs leading-relaxed text-[#785C00] dark:border-[#f3cf1f]/30 dark:bg-[#f3cf1f]/10 dark:text-[#f3cf1f]">
                 {t.analyticsPrivacyNote}
               </div>
@@ -1602,6 +1910,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                               </button>
                               <button
                                 type="button"
+                                onClick={() => handlePromoteCommunityToPlace(item)}
+                                className="flex min-h-[38px] items-center gap-1 rounded-full bg-[#f3cf1f] px-3 text-xs font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
+                              >
+                                <ArrowUpRight size={13} />
+                                <span>Promover a Lugar 360°</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => void handleDeleteCommunityPhoto(item.id)}
                                 className="flex min-h-[38px] items-center gap-1 rounded-full border border-[#E2DFE7] bg-white px-3 text-xs font-semibold text-[#4A4752] hover:border-red-400 hover:text-red-600 dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-red-500/60 dark:hover:text-red-300 cursor-pointer"
                               >
@@ -1668,7 +1984,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       onChange={(e) => setEditCommCityId(e.target.value)}
                       className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f]"
                     >
-                      {PERU_CITIES.map((c) => (
+                      {allCities.map((c) => (
                         <option key={c.id} value={c.id}>
                           {t.adminCityLabel}: {c.name}
                         </option>
@@ -1790,7 +2106,15 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                             </p>
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center justify-end gap-2">
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handlePromoteCommunityToPlace(item)}
+                            className="flex min-h-[34px] items-center gap-1 rounded-full bg-[#f3cf1f] px-3 text-[11px] font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
+                          >
+                            <ArrowUpRight size={12} />
+                            <span>Promover a 360°</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => startEditCommunityPhoto(item)}
@@ -1816,9 +2140,410 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             </>
           )}
 
+          {/* Dynamic Cities CMS Tab */}
+          {activeTab === 'cities' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                    Ciudades y Destinos Dinámicos ({allCities.length} activos)
+                  </h3>
+                  <p className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
+                    Agrega nuevas ciudades del Perú en vivo con guía, clima, festividades y mapa sin redesplegar código.
+                  </p>
+                </div>
+                {!showCityForm && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetCityForm();
+                      setShowCityForm(true);
+                    }}
+                    className="flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
+                  >
+                    <Plus size={15} />
+                    <span>Agregar ciudad</span>
+                  </button>
+                )}
+              </div>
+
+              <input
+                ref={cityHeroFileRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleCityHeroPicked(e)}
+                className="hidden"
+              />
+
+              {showCityForm && (
+                <form
+                  onSubmit={(e) => void handleSaveCity(e)}
+                  className="space-y-3 rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]"
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      {editingCitySlug ? `Editar ciudad (${editingCitySlug})` : 'Nueva ciudad del Perú'}
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={resetCityForm}
+                      className="text-xs font-semibold text-[#6F6A7A] hover:text-[#161517] dark:text-[#948F9E] dark:hover:text-[#F7F6F2] cursor-pointer"
+                    >
+                      {t.adminCancelEdit}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={cityName}
+                      onChange={(e) => {
+                        setCityName(e.target.value);
+                        if (!editingCitySlug) {
+                          setCitySlug(
+                            e.target.value
+                              .toLowerCase()
+                              .normalize('NFD')
+                              .replace(/[\u0300-\u036f]/g, '')
+                              .replace(/[^a-z0-9_-]+/g, '-')
+                              .replace(/^-+|-+$/g, '')
+                              .slice(0, 40)
+                          );
+                        }
+                      }}
+                      placeholder="Nombre de la ciudad (ej. Arequipa)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={cityDepartment}
+                      onChange={(e) => setCityDepartment(e.target.value)}
+                      placeholder="Departamento (ej. Arequipa)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <input
+                      type="text"
+                      disabled={Boolean(editingCitySlug)}
+                      maxLength={40}
+                      value={citySlug}
+                      onChange={(e) => setCitySlug(e.target.value)}
+                      placeholder="Identificador URL (ej. arequipa)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] disabled:opacity-60 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={cityDistanceEs}
+                      onChange={(e) => setCityDistanceEs(e.target.value)}
+                      placeholder="Distancia o altitud (ej. 2,335 m s. n. m.)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={cityLat}
+                      onChange={(e) => setCityLat(e.target.value)}
+                      placeholder="Latitud centro (ej. -16.3988)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={cityLng}
+                      onChange={(e) => setCityLng(e.target.value)}
+                      placeholder="Longitud centro (ej. -71.5369)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={140}
+                      value={cityTaglineEs}
+                      onChange={(e) => setCityTaglineEs(e.target.value)}
+                      placeholder="Lema corto (ej. La Ciudad Blanca)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={cityTaglineEn}
+                      onChange={(e) => setCityTaglineEn(e.target.value)}
+                      placeholder="Tagline en inglés (ej. The White City)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={uploadingCityHero}
+                      onClick={() => cityHeroFileRef.current?.click()}
+                      className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#E5BD0F] bg-[#FFFDF5] px-3.5 text-xs font-bold text-[#161517] dark:border-[#f3cf1f]/50 dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                    >
+                      {uploadingCityHero ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />}
+                      <span>{cityHeroImage ? 'Cambiar foto de portada' : 'Subir foto de portada'}</span>
+                    </button>
+                    {cityHeroImage && (
+                      <img
+                        src={cityHeroImage}
+                        alt={cityName || 'Portada'}
+                        className="h-10 w-16 rounded-md border border-[#E2DFE7] object-cover dark:border-[#34313A]"
+                      />
+                    )}
+                  </div>
+
+                  <textarea
+                    required
+                    rows={2}
+                    maxLength={800}
+                    value={cityIntroEs}
+                    onChange={(e) => setCityIntroEs(e.target.value)}
+                    placeholder="Descripción introductoria del destino..."
+                    className="w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-2.5 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                  />
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <textarea
+                      rows={2}
+                      maxLength={800}
+                      value={cityTransitEs}
+                      onChange={(e) => setCityTransitEs(e.target.value)}
+                      placeholder="Cómo llegar y moverse (opcional)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <textarea
+                      rows={2}
+                      maxLength={800}
+                      value={cityFestivitiesEs}
+                      onChange={(e) => setCityFestivitiesEs(e.target.value)}
+                      placeholder="Festividades principales (opcional)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <textarea
+                      rows={2}
+                      maxLength={600}
+                      value={cityClimateEs}
+                      onChange={(e) => setCityClimateEs(e.target.value)}
+                      placeholder="Clima y qué llevar (opcional)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                    <textarea
+                      rows={2}
+                      maxLength={600}
+                      value={cityFoodEs}
+                      onChange={(e) => setCityFoodEs(e.target.value)}
+                      placeholder="Gastronomía típica (opcional)"
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    />
+                  </div>
+
+                  {/* Structured Festivities Builder */}
+                  <div className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-3 dark:border-[#34313A] dark:bg-[#28262C]">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                        <CalendarDays size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                        <span>Fechas festivas ({cityEvents.length}/12)</span>
+                      </span>
+                      {cityEvents.length < 12 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCityEvents((prev) => [
+                              ...prev,
+                              {
+                                id: `ev-${Date.now()}`,
+                                month: 8,
+                                day: 15,
+                                dateLabel: { es: '15 de agosto', en: 'August 15' },
+                                title: { es: '', en: '' },
+                                detail: { es: '', en: '' },
+                              },
+                            ])
+                          }
+                          className="rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-[#161517] dark:bg-[#1F1E22] dark:text-[#f3cf1f] cursor-pointer"
+                        >
+                          + Agregar fecha
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {cityEvents.map((ev, idx) => (
+                        <div key={ev.id} className="grid grid-cols-1 gap-1.5 rounded-lg bg-white p-2 dark:bg-[#1F1E22] sm:grid-cols-12">
+                          <input
+                            type="number"
+                            min={1}
+                            max={12}
+                            value={ev.month}
+                            onChange={(e) => {
+                              const next = [...cityEvents];
+                              next[idx] = { ...ev, month: Number(e.target.value) || 1 };
+                              setCityEvents(next);
+                            }}
+                            placeholder="Mes"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-2"
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            max={31}
+                            value={ev.day}
+                            onChange={(e) => {
+                              const next = [...cityEvents];
+                              next[idx] = { ...ev, day: Number(e.target.value) || 1 };
+                              setCityEvents(next);
+                            }}
+                            placeholder="Día"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-2"
+                          />
+                          <input
+                            type="text"
+                            maxLength={80}
+                            value={ev.dateLabel.es}
+                            onChange={(e) => {
+                              const next = [...cityEvents];
+                              next[idx] = { ...ev, dateLabel: { es: e.target.value, en: e.target.value } };
+                              setCityEvents(next);
+                            }}
+                            placeholder="Etiqueta fecha"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-3"
+                          />
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={ev.title.es}
+                            onChange={(e) => {
+                              const next = [...cityEvents];
+                              next[idx] = { ...ev, title: { es: e.target.value, en: e.target.value } };
+                              setCityEvents(next);
+                            }}
+                            placeholder="Título festividad"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-4"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setCityEvents((prev) => prev.filter((_, i) => i !== idx))}
+                            className="flex items-center justify-center text-red-500 sm:col-span-1 cursor-pointer"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {cityFormError && (
+                    <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                      {cityFormError}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <select
+                      value={cityStatus}
+                      onChange={(e) => setCityStatus(e.target.value as 'active' | 'paused')}
+                      className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-2.5 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                    >
+                      <option value="active">Activa en selector</option>
+                      <option value="paused">Borrador / Pausada</option>
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={savingCity}
+                      className="min-h-[40px] rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                    >
+                      {savingCity ? 'Guardando...' : 'Guardar ciudad'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
+                <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[#6F6A7A] dark:text-[#948F9E]">
+                  Ciudades personalizadas en la nube ({customCities.length})
+                </h4>
+                {customCities.length === 0 ? (
+                  <p className="text-xs text-[#6F6A7A] dark:text-[#948F9E]">
+                    Aún no agregaste ciudades adicionales. Las {PERU_CITIES.length} ciudades base siguen activas.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#ECE8F0] dark:divide-[#2A2830]">
+                    {customCities.map((c) => (
+                      <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <img
+                            src={c.heroImage}
+                            alt={c.name}
+                            className="h-10 w-14 shrink-0 rounded-lg object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                              {c.name} · <span className="font-normal text-[#6F6A7A] dark:text-[#948F9E]">{c.department}</span>
+                            </p>
+                            <p className="truncate text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
+                              /{c.slug} · {c.status === 'active' ? 'Activa' : 'Pausada'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startEditCityRecord(c)}
+                            className="rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[11px] font-bold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void setCustomCityStatus(c.id, c.status === 'active' ? 'paused' : 'active')}
+                            className="rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[11px] font-bold text-[#4A4752] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] cursor-pointer"
+                          >
+                            {c.status === 'active' ? 'Pausar' : 'Activar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteCustomCity(c.id)}
+                            aria-label="Eliminar ciudad"
+                            className="rounded-full p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Businesses Membership CRUD Tab */}
           {activeTab === 'businesses' && (
             <div className="space-y-4">
+              {expiringBusinesses.length > 0 && (
+                <div className="rounded-xl border border-[#FF5412]/40 bg-[#FFEBE8] p-3 text-xs text-[#B32812] dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-200">
+                  <div className="flex items-center gap-2 font-bold">
+                    <AlertTriangle size={14} />
+                    <span>Alertas de vencimiento ({expiringBusinesses.length})</span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {expiringBusinesses.map(({ biz, daysLeft }) => (
+                      <button
+                        key={biz.id}
+                        type="button"
+                        onClick={() => void handleRenewBusiness30Days(biz)}
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#161517] shadow-xs hover:bg-[#FFF7DF] dark:bg-[#1F1E22] dark:text-[#f3cf1f] cursor-pointer"
+                      >
+                        <span>{biz.name} ({daysLeft <= 0 ? 'vencido' : `${daysLeft}d`}) · +30d</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
                   {t.analyticsTabBusinesses} ({businesses.length})
@@ -1878,7 +2603,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       }}
                       className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs font-semibold text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f] sm:col-span-2"
                     >
-                      {PERU_CITIES.map((c) => (
+                      {allCities.map((c) => (
                         <option key={c.id} value={c.id}>
                           {t.adminCityLabel}: {c.name} ({c.department})
                         </option>
@@ -2126,6 +2851,25 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                               className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
                             >
                               {t.adminRenew30Days}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCopiedBizReport(false);
+                                setBizReportTarget(biz);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#FFF7DF] px-3 py-1 text-[11px] font-bold text-[#785C00] hover:bg-[#FDEFB8] dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f] cursor-pointer"
+                            >
+                              <FileBarChart2 size={11} />
+                              <span>Reporte</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBizQrTarget(biz)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#E5BD0F] bg-white px-3 py-1 text-[11px] font-bold text-[#161517] hover:bg-[#FFF7DF] dark:border-[#f3cf1f]/40 dark:bg-[#28262C] dark:text-[#f3cf1f] cursor-pointer"
+                            >
+                              <QrCode size={11} />
+                              <span>Cartel QR</span>
                             </button>
                             <button
                               type="button"
@@ -2378,23 +3122,35 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                             {placeImageDims.width}×{placeImageDims.height}px
                           </span>
                         )}
+                        {placeStorageUploaded && (
+                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            4K–6K Nube
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
+                        disabled={uploadingPlaceImage}
                         onClick={() => placeFileRef.current?.click()}
-                        className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5BD0F] bg-white px-4 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412] hover:bg-[#FFFDF5] dark:border-[#f3cf1f]/50 dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f] dark:hover:bg-[#161517] cursor-pointer"
+                        className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5BD0F] bg-white px-4 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412] hover:bg-[#FFFDF5] disabled:opacity-60 dark:border-[#f3cf1f]/50 dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f] dark:hover:bg-[#161517] cursor-pointer"
                       >
-                        <ImagePlus size={15} className="text-[#9E7B00] dark:text-[#f3cf1f]" />
+                        {uploadingPlaceImage ? (
+                          <Loader2 size={15} className="animate-spin text-[#FF5412] dark:text-[#f3cf1f]" />
+                        ) : (
+                          <ImagePlus size={15} className="text-[#9E7B00] dark:text-[#f3cf1f]" />
+                        )}
                         <span>
-                          {placeSourceType === 'google_maps'
-                            ? placeThumbnailDataUrl
-                              ? 'Cambiar portada (opcional)'
-                              : 'Subir portada (opcional)'
-                            : placePanoramaDataUrl
-                              ? 'Cambiar foto 360°'
-                              : 'Subir foto 360° descargada'}
+                          {uploadingPlaceImage
+                            ? 'Subiendo foto 4K–6K...'
+                            : placeSourceType === 'google_maps'
+                              ? placeThumbnailDataUrl
+                                ? 'Cambiar portada (opcional)'
+                                : 'Subir portada (opcional)'
+                              : placePanoramaDataUrl
+                                ? 'Cambiar foto 360°'
+                                : 'Subir foto 360° descargada'}
                         </span>
                       </button>
 
@@ -2524,7 +3280,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                           }}
                           className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs font-semibold text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f] sm:col-span-2"
                         >
-                          {PERU_CITIES.map((c) => (
+                          {allCities.map((c) => (
                             <option key={c.id} value={c.id}>
                               {t.adminCityLabel}: {c.name} ({c.department})
                             </option>
@@ -2972,6 +3728,100 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         onClose={() => setPreviewItem(null)}
         lang={lang}
       />
+
+      {bizReportTarget && (() => {
+        const engagement = stats.businessEngagement.get(bizReportTarget.id) ?? { views: 0, waClicks: 0 };
+        const ctr = engagement.views > 0 ? ((engagement.waClicks / engagement.views) * 100).toFixed(1) : '0.0';
+        const daysLeft = Math.ceil((bizReportTarget.membershipExpiresAtMs - Date.now()) / (24 * 60 * 60 * 1000));
+        const reportText = [
+          `📊 Reporte Perú en 360° — ${bizReportTarget.name}`,
+          `📍 Ciudad: ${getCityById(bizReportTarget.cityId).name}`,
+          `👁️ Vistas de ficha/360°: ${engagement.views}`,
+          `💬 Clics en WhatsApp: ${engagement.waClicks} (Conversión: ${ctr}%)`,
+          `⏳ Membresía: ${daysLeft <= 0 ? 'Vencida' : `${daysLeft} días restantes`}`,
+          `🔗 Ver ficha: ${window.location.origin}/#/businesses?biz=${encodeURIComponent(bizReportTarget.id)}`,
+        ].join('\n');
+        const cleanWa = bizReportTarget.whatsapp.replace(/[^0-9]/g, '');
+        return (
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#161517]/75 p-4 backdrop-blur-sm"
+            onClick={() => setBizReportTarget(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl border border-[#E2DFE7] bg-white p-5 text-[#161517] shadow-2xl dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-base font-bold">
+                  <FileBarChart2 size={18} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                  <span>Reporte mensual · {bizReportTarget.name}</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setBizReportTarget(null)}
+                  className="rounded-full p-1 text-[#6F6A7A] hover:bg-[#EFECE6] dark:text-[#948F9E] dark:hover:bg-[#28262C] cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-[#F7F6F2] p-3 dark:bg-[#28262C]">
+                  <div className="text-xl font-extrabold">{engagement.views}</div>
+                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Vistas</div>
+                </div>
+                <div className="rounded-xl bg-[#F7F6F2] p-3 dark:bg-[#28262C]">
+                  <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                    {engagement.waClicks}
+                  </div>
+                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Clics WA</div>
+                </div>
+                <div className="rounded-xl bg-[#F7F6F2] p-3 dark:bg-[#28262C]">
+                  <div className="text-xl font-extrabold text-[#FF5412] dark:text-[#f3cf1f]">
+                    {ctr}%
+                  </div>
+                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Conversión</div>
+                </div>
+              </div>
+              <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-[#F7F6F2] p-3 text-xs leading-relaxed text-[#4A4752] dark:bg-[#161517] dark:text-[#C6C2CE]">
+                {reportText}
+              </pre>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(reportText).then(() => setCopiedBizReport(true));
+                  }}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] py-2.5 text-xs font-bold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                >
+                  <Copy size={14} />
+                  <span>{copiedBizReport ? '¡Copiado!' : 'Copiar reporte'}</span>
+                </button>
+                {cleanWa && (
+                  <a
+                    href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(reportText)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    <span>Enviar por WhatsApp</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {bizQrTarget && (
+        <QRCodeModal
+          isOpen
+          onClose={() => setBizQrTarget(null)}
+          url={`${window.location.origin}/#/businesses?biz=${encodeURIComponent(bizQrTarget.id)}`}
+          label={bizQrTarget.name}
+          subtitle={`${getCityById(bizQrTarget.cityId).name} · ${bizQrTarget.address}`}
+          lang={lang}
+        />
+      )}
     </div>
   );
 };

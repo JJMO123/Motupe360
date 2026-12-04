@@ -794,6 +794,189 @@
         "deviceType",
         "createdAt"
       ]
+    },
+    "CustomCity": {
+      "title": "CustomCity",
+      "description": "Dynamic city or tourist destination in Peru managed by the administrator, supporting custom festivities and preview spots.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "shortName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "radiusKm": {
+          "type": "number"
+        },
+        "defaultZoom": {
+          "type": "integer"
+        },
+        "heroImage": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 450000
+        },
+        "heroCredit": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "taglineEs": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "taglineEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "heroSubtitleEs": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "heroSubtitleEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "introEs": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "introEn": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "transitEs": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "transitEn": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "festivitiesEs": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "festivitiesEn": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "climateEs": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "climateEn": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "foodEs": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "foodEn": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "statDistanceEs": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "statDistanceEn": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "events": {
+          "type": "array",
+          "description": "Bounded list of annual city events/festivities (max 12)."
+        },
+        "previewSpots": {
+          "type": "array",
+          "description": "Bounded list of highlighted city preview spots (max 12)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "shortName",
+        "department",
+        "country",
+        "latitude",
+        "longitude",
+        "radiusKm",
+        "defaultZoom",
+        "heroImage",
+        "taglineEs",
+        "taglineEn",
+        "heroSubtitleEs",
+        "heroSubtitleEn",
+        "introEs",
+        "introEn",
+        "transitEs",
+        "transitEn",
+        "festivitiesEs",
+        "festivitiesEn",
+        "climateEs",
+        "climateEn",
+        "foodEs",
+        "foodEn",
+        "events",
+        "previewSpots",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -835,15 +1018,19 @@
     },
     "/businesses/{businessId}": {
       "schema": { "$ref": "#/entities/BusinessListing" },
-      "description": "Paid monthly Motupe business 360° listings managed by the app administrator."
+      "description": "Paid monthly Peru business 360° listings managed by the app administrator."
     },
     "/custom_places/{placeId}": {
       "schema": { "$ref": "#/entities/CustomPlace" },
       "description": "Admin-managed 360° tourist places and parks merged into Explore and Map."
     },
+    "/custom_cities/{cityId}": {
+      "schema": { "$ref": "#/entities/CustomCity" },
+      "description": "Admin-managed dynamic cities and festivities across Peru."
+    },
     "/place_suggestions/{suggestionId}": {
       "schema": { "$ref": "#/entities/PlaceSuggestion" },
-      "description": "Community suggestions for new 360° spots in Motupe, readable by admin only."
+      "description": "Community suggestions for new 360° spots in Peru, readable by admin only."
     },
     "/business_inquiries/{inquiryId}": {
       "schema": { "$ref": "#/entities/BusinessInquiry" },

@@ -34,6 +34,16 @@ service cloud.firestore {
       return isVerifiedEmail() && request.auth.token.email == 'jjunior.mattos23@gmail.com';
     }
 
+    function isFirebaseStorageUrl(url) {
+      return url is string
+        && url.size() >= 30
+        && url.size() <= 1000
+        && (
+          url.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/[a-zA-Z0-9_.\\-]+/o/.*$')
+          || url.matches('^https://storage\\.googleapis\\.com/[a-zA-Z0-9_.\\-]+/.*$')
+        );
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll([
           'uid',
@@ -143,6 +153,141 @@ service cloud.firestore {
         && data.text.size() >= 3
         && data.text.size() <= 500
         && data.createdAt is timestamp;
+    }
+
+    function isValidCustomCity(data) {
+      return data.keys().hasAll([
+          'slug',
+          'name',
+          'shortName',
+          'department',
+          'country',
+          'latitude',
+          'longitude',
+          'radiusKm',
+          'defaultZoom',
+          'heroImage',
+          'taglineEs',
+          'taglineEn',
+          'heroSubtitleEs',
+          'heroSubtitleEn',
+          'introEs',
+          'introEn',
+          'transitEs',
+          'transitEn',
+          'festivitiesEs',
+          'festivitiesEn',
+          'climateEs',
+          'climateEn',
+          'foodEs',
+          'foodEn',
+          'events',
+          'previewSpots',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug',
+          'name',
+          'shortName',
+          'department',
+          'country',
+          'latitude',
+          'longitude',
+          'radiusKm',
+          'defaultZoom',
+          'heroImage',
+          'heroCredit',
+          'taglineEs',
+          'taglineEn',
+          'heroSubtitleEs',
+          'heroSubtitleEn',
+          'introEs',
+          'introEn',
+          'transitEs',
+          'transitEn',
+          'festivitiesEs',
+          'festivitiesEn',
+          'climateEs',
+          'climateEn',
+          'foodEs',
+          'foodEn',
+          'statDistanceEs',
+          'statDistanceEn',
+          'events',
+          'previewSpots',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.slug is string
+        && data.slug.size() >= 2
+        && data.slug.size() <= 40
+        && data.slug.matches('^[a-z0-9_\\-]+$')
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 60
+        && data.shortName is string
+        && data.shortName.size() >= 2
+        && data.shortName.size() <= 40
+        && data.department is string
+        && data.department.size() >= 2
+        && data.department.size() <= 60
+        && data.country is string
+        && data.country.size() >= 2
+        && data.country.size() <= 40
+        && data.latitude is number
+        && data.latitude >= -90
+        && data.latitude <= 90
+        && data.longitude is number
+        && data.longitude >= -180
+        && data.longitude <= 180
+        && data.radiusKm is number
+        && data.radiusKm >= 1
+        && data.radiusKm <= 150
+        && data.defaultZoom is int
+        && data.defaultZoom >= 5
+        && data.defaultZoom <= 18
+        && data.heroImage is string
+        && (
+          (data.heroImage.size() >= 12 && data.heroImage.size() <= 450000 && (data.heroImage[0:11] == 'data:image/' || data.heroImage[0:8] == '/assets/'))
+          || isFirebaseStorageUrl(data.heroImage)
+        )
+        && (!('heroCredit' in data) || (data.heroCredit is string && data.heroCredit.size() <= 80))
+        && data.taglineEs is string && data.taglineEs.size() >= 2 && data.taglineEs.size() <= 120
+        && data.taglineEn is string && data.taglineEn.size() >= 2 && data.taglineEn.size() <= 120
+        && data.heroSubtitleEs is string && data.heroSubtitleEs.size() >= 2 && data.heroSubtitleEs.size() <= 200
+        && data.heroSubtitleEn is string && data.heroSubtitleEn.size() >= 2 && data.heroSubtitleEn.size() <= 200
+        && data.introEs is string && data.introEs.size() >= 10 && data.introEs.size() <= 800
+        && data.introEn is string && data.introEn.size() >= 10 && data.introEn.size() <= 800
+        && data.transitEs is string && data.transitEs.size() >= 5 && data.transitEs.size() <= 600
+        && data.transitEn is string && data.transitEn.size() >= 5 && data.transitEn.size() <= 600
+        && data.festivitiesEs is string && data.festivitiesEs.size() >= 5 && data.festivitiesEs.size() <= 600
+        && data.festivitiesEn is string && data.festivitiesEn.size() >= 5 && data.festivitiesEn.size() <= 600
+        && data.climateEs is string && data.climateEs.size() >= 5 && data.climateEs.size() <= 400
+        && data.climateEn is string && data.climateEn.size() >= 5 && data.climateEn.size() <= 400
+        && data.foodEs is string && data.foodEs.size() >= 5 && data.foodEs.size() <= 400
+        && data.foodEn is string && data.foodEn.size() >= 5 && data.foodEn.size() <= 400
+        && (!('statDistanceEs' in data) || (data.statDistanceEs is string && data.statDistanceEs.size() <= 60))
+        && (!('statDistanceEn' in data) || (data.statDistanceEn is string && data.statDistanceEn.size() <= 60))
+        && data.events is list
+        && data.events.size() <= 12
+        && (data.events.size() == 0 || (
+          data.events[0] is map
+          && data.events[0].keys().hasAll(['id', 'month', 'day', 'dateLabel', 'title', 'detail'])
+          && data.events[0].keys().hasOnly(['id', 'month', 'day', 'dateLabel', 'title', 'detail'])
+        ))
+        && data.previewSpots is list
+        && data.previewSpots.size() <= 12
+        && (data.previewSpots.size() == 0 || (
+          data.previewSpots[0] is map
+          && data.previewSpots[0].keys().hasAll(['id', 'name', 'category', 'summary', 'latitude', 'longitude'])
+          && data.previewSpots[0].keys().hasOnly(['id', 'name', 'category', 'summary', 'latitude', 'longitude'])
+        ))
+        && data.status in ['active', 'paused']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     function isValidRating(data) {
@@ -306,9 +451,10 @@ service cloud.firestore {
         && (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
         && data.category in ['nature', 'culture', 'religious', 'viewpoint']
         && data.imageDataUrl is string
-        && data.imageDataUrl.size() >= 30
-        && data.imageDataUrl.size() <= 550000
-        && data.imageDataUrl[0:11] == 'data:image/'
+        && (
+          (data.imageDataUrl.size() >= 30 && data.imageDataUrl.size() <= 550000 && data.imageDataUrl[0:11] == 'data:image/')
+          || isFirebaseStorageUrl(data.imageDataUrl)
+        )
         && data.is360 is bool
         && data.authorUid is string
         && data.authorUid.size() >= 1
@@ -385,9 +531,10 @@ service cloud.firestore {
         && data.longitude >= -180
         && data.longitude <= 180
         && data.imageDataUrl is string
-        && data.imageDataUrl.size() >= 10
-        && data.imageDataUrl.size() <= 450000
-        && (data.imageDataUrl[0:11] == 'data:image/' || data.imageDataUrl[0:8] == '/assets/')
+        && (
+          (data.imageDataUrl.size() >= 12 && data.imageDataUrl.size() <= 450000 && (data.imageDataUrl[0:11] == 'data:image/' || data.imageDataUrl[0:8] == '/assets/'))
+          || isFirebaseStorageUrl(data.imageDataUrl)
+        )
         && data.planTier in ['standard', 'featured', 'tourist']
         && (!('is360' in data) || data.is360 is bool)
         && (!('promoText' in data) || (data.promoText is string && data.promoText.size() <= 120))
@@ -536,11 +683,15 @@ service cloud.firestore {
         && data.longitude >= -180
         && data.longitude <= 180
         && data.panoramaDataUrl is string
-        && data.panoramaDataUrl.size() >= 10
-        && data.panoramaDataUrl.size() <= 650000
+        && (
+          (data.panoramaDataUrl.size() >= 12 && data.panoramaDataUrl.size() <= 650000 && (data.panoramaDataUrl[0:11] == 'data:image/' || data.panoramaDataUrl[0:8] == '/assets/'))
+          || isFirebaseStorageUrl(data.panoramaDataUrl)
+        )
         && data.thumbnailDataUrl is string
-        && data.thumbnailDataUrl.size() >= 10
-        && data.thumbnailDataUrl.size() <= 180000
+        && (
+          (data.thumbnailDataUrl.size() >= 12 && data.thumbnailDataUrl.size() <= 180000 && (data.thumbnailDataUrl[0:11] == 'data:image/' || data.thumbnailDataUrl[0:8] == '/assets/'))
+          || isFirebaseStorageUrl(data.thumbnailDataUrl)
+        )
         && (!('sourceType' in data) || data.sourceType in ['local', 'google_maps'])
         && (!('googleMapsEmbedUrl' in data) || (data.googleMapsEmbedUrl is string && data.googleMapsEmbedUrl.size() <= 700 && (data.googleMapsEmbedUrl == '' || data.googleMapsEmbedUrl.matches('^https://(www\\.)?google\\.com/maps/embed\\?.*$'))))
         && data.author is string
@@ -925,6 +1076,56 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(suggestionId) && isAdmin();
+    }
+
+    match /custom_cities/{cityId} {
+      allow get: if isValidId(cityId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || resource.data.status == 'active';
+      allow create: if isValidId(cityId)
+        && isAdmin()
+        && incoming().slug == cityId
+        && isValidCustomCity(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cityId)
+        && isAdmin()
+        && isValidCustomCity(incoming())
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'shortName',
+          'department',
+          'country',
+          'latitude',
+          'longitude',
+          'radiusKm',
+          'defaultZoom',
+          'heroImage',
+          'heroCredit',
+          'taglineEs',
+          'taglineEn',
+          'heroSubtitleEs',
+          'heroSubtitleEn',
+          'introEs',
+          'introEn',
+          'transitEs',
+          'transitEn',
+          'festivitiesEs',
+          'festivitiesEn',
+          'climateEs',
+          'climateEn',
+          'foodEs',
+          'foodEn',
+          'statDistanceEs',
+          'statDistanceEn',
+          'events',
+          'previewSpots',
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(cityId) && isAdmin();
     }
 
     match /business_inquiries/{inquiryId} {

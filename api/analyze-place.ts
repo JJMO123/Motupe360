@@ -60,6 +60,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const result = await analyzeGoogleMapsPlace({
       mapsUrl: typeof body.mapsUrl === 'string' ? body.mapsUrl : '',
       imageDataUrl: typeof body.imageDataUrl === 'string' ? body.imageDataUrl : undefined,
+      availableCities: Array.isArray(body.availableCities)
+        ? (body.availableCities as Array<{ id: string; name: string; department: string }>)
+        : undefined,
     });
     res.status(200).json(result);
   } catch (error) {

@@ -1,4 +1,21 @@
+import { useEffect, useState } from 'react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { db } from '../firebase';
 import { Language } from '../i18n/translations';
+import {
+  loadCustomCitiesCache,
+  saveCustomCitiesCache,
+} from '../utils/offlineCache';
 
 export type CityEvent = {
   id: string;
@@ -756,9 +773,275 @@ export const PERU_CITIES: CityGuideConfig[] = [
   },
 ];
 
+export type CustomCityRecord = {
+  id: string;
+  slug: string;
+  name: string;
+  shortName: string;
+  department: string;
+  country: string;
+  regionLabel: string;
+  center: { latitude: number; longitude: number };
+  radiusKm: number;
+  defaultZoom: number;
+  heroImage: string;
+  heroCredit?: string;
+  taglineEs: string;
+  taglineEn: string;
+  heroSubtitleEs: string;
+  heroSubtitleEn: string;
+  introEs: string;
+  introEn: string;
+  statDistanceEs?: string;
+  statDistanceEn?: string;
+  transitEs: string;
+  transitEn: string;
+  festivitiesEs: string;
+  festivitiesEn: string;
+  climateEs: string;
+  climateEn: string;
+  foodEs: string;
+  foodEn: string;
+  events: CityEvent[];
+  previewSpots: CityPreviewSpot[];
+  status: 'active' | 'paused';
+  createdAtMs?: number;
+};
+
+export function mapCustomCityRecordToConfig(record: CustomCityRecord): CityGuideConfig {
+  const distEs = record.statDistanceEs?.trim() || `${record.department}, Perú`;
+  const distEn = record.statDistanceEn?.trim() || `${record.department}, Peru`;
+  return {
+    id: record.slug || record.id,
+    name: record.name,
+    shortName: record.shortName || record.name,
+    department: record.department,
+    country: record.country || 'Perú',
+    regionLabel: record.regionLabel || `${record.department} · Perú`,
+    center: record.center,
+    radiusKm: record.radiusKm || 15,
+    defaultZoom: record.defaultZoom || 13,
+    heroImage: record.heroImage || '/assets/thumbnails/plaza_frontis_iglesia.png',
+    ...(record.heroCredit ? { heroCredit: record.heroCredit } : {}),
+    tagline: {
+      es: record.taglineEs,
+      en: record.taglineEn || record.taglineEs,
+    },
+    heroSubtitle: {
+      es: record.heroSubtitleEs || record.taglineEs,
+      en: record.heroSubtitleEn || record.taglineEn || record.taglineEs,
+    },
+    intro: {
+      es: record.introEs,
+      en: record.introEn || record.introEs,
+    },
+    statPlacesFallback: { es: 'Destino 360°', en: '360° Destination' },
+    statRoutes: { es: 'Guía regional', en: 'Regional Guide' },
+    statDistance: { es: distEs, en: distEn },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: record.transitEs,
+      en: record.transitEn || record.transitEs,
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: record.festivitiesEs,
+      en: record.festivitiesEn || record.festivitiesEs,
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: record.climateEs,
+      en: record.climateEn || record.climateEs,
+    },
+    foodTitle: { es: 'Gastronomía y productos típicos', en: 'Local Cuisine & Specialties' },
+    foodText: {
+      es: record.foodEs,
+      en: record.foodEn || record.foodEs,
+    },
+    events: Array.isArray(record.events) ? record.events : [],
+    previewSpots: Array.isArray(record.previewSpots) ? record.previewSpots : [],
+  };
+}
+
+function normalizeEvents(raw: unknown): CityEvent[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 12)
+    .map((item, idx) => {
+      const obj = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+      const dl = (obj.dateLabel && typeof obj.dateLabel === 'object' ? obj.dateLabel : {}) as Record<string, unknown>;
+      const tt = (obj.title && typeof obj.title === 'object' ? obj.title : {}) as Record<string, unknown>;
+      const dt = (obj.detail && typeof obj.detail === 'object' ? obj.detail : {}) as Record<string, unknown>;
+      return {
+        id: String(obj.id || `evt-${idx + 1}`).slice(0, 60),
+        month: Math.min(12, Math.max(1, Math.round(Number(obj.month) || 1))),
+        day: Math.min(31, Math.max(1, Math.round(Number(obj.day) || 1))),
+        dateLabel: {
+          es: String(dl.es || '').slice(0, 80),
+          en: String(dl.en || dl.es || '').slice(0, 80),
+        },
+        title: {
+          es: String(tt.es || '').slice(0, 120),
+          en: String(tt.en || tt.es || '').slice(0, 120),
+        },
+        detail: {
+          es: String(dt.es || '').slice(0, 320),
+          en: String(dt.en || dt.es || '').slice(0, 320),
+        },
+      };
+    })
+    .filter((e) => e.title.es.trim().length > 0);
+}
+
+function normalizePreviewSpots(raw: unknown): CityPreviewSpot[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 12)
+    .map((item, idx) => {
+      const obj = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+      const nm = (obj.name && typeof obj.name === 'object' ? obj.name : {}) as Record<string, unknown>;
+      const ct = (obj.category && typeof obj.category === 'object' ? obj.category : {}) as Record<string, unknown>;
+      const sm = (obj.summary && typeof obj.summary === 'object' ? obj.summary : {}) as Record<string, unknown>;
+      return {
+        id: String(obj.id || `spot-${idx + 1}`).slice(0, 60),
+        name: {
+          es: String(nm.es || '').slice(0, 120),
+          en: String(nm.en || nm.es || '').slice(0, 120),
+        },
+        category: {
+          es: String(ct.es || 'Atractivo').slice(0, 80),
+          en: String(ct.en || ct.es || 'Landmark').slice(0, 80),
+        },
+        summary: {
+          es: String(sm.es || '').slice(0, 320),
+          en: String(sm.en || sm.es || '').slice(0, 320),
+        },
+        latitude: Number(obj.latitude) || 0,
+        longitude: Number(obj.longitude) || 0,
+      };
+    })
+    .filter((s) => s.name.es.trim().length > 0);
+}
+
+function parseCustomCityDoc(id: string, data: Record<string, unknown>): CustomCityRecord {
+  const centerObj = (data.center && typeof data.center === 'object' ? data.center : {}) as Record<string, unknown>;
+  const createdAt = data.createdAt as { toMillis?: () => number } | undefined;
+  return {
+    id,
+    slug: String(data.slug || id),
+    name: String(data.name || ''),
+    shortName: String(data.shortName || data.name || ''),
+    department: String(data.department || 'Perú'),
+    country: String(data.country || 'Perú'),
+    regionLabel: String(data.regionLabel || `${data.department || 'Perú'} · Perú`),
+    center: {
+      latitude: Number(centerObj.latitude) || -6.1546,
+      longitude: Number(centerObj.longitude) || -79.7169,
+    },
+    radiusKm: Number(data.radiusKm) || 15,
+    defaultZoom: Number(data.defaultZoom) || 13,
+    heroImage: String(data.heroImage || '/assets/thumbnails/plaza_frontis_iglesia.png'),
+    heroCredit: typeof data.heroCredit === 'string' && data.heroCredit ? data.heroCredit : undefined,
+    taglineEs: String(data.taglineEs || ''),
+    taglineEn: String(data.taglineEn || data.taglineEs || ''),
+    heroSubtitleEs: String(data.heroSubtitleEs || data.taglineEs || ''),
+    heroSubtitleEn: String(data.heroSubtitleEn || data.taglineEn || data.taglineEs || ''),
+    introEs: String(data.introEs || ''),
+    introEn: String(data.introEn || data.introEs || ''),
+    statDistanceEs: typeof data.statDistanceEs === 'string' ? data.statDistanceEs : undefined,
+    statDistanceEn: typeof data.statDistanceEn === 'string' ? data.statDistanceEn : undefined,
+    transitEs: String(data.transitEs || ''),
+    transitEn: String(data.transitEn || data.transitEs || ''),
+    festivitiesEs: String(data.festivitiesEs || ''),
+    festivitiesEn: String(data.festivitiesEn || data.festivitiesEs || ''),
+    climateEs: String(data.climateEs || ''),
+    climateEn: String(data.climateEn || data.climateEs || ''),
+    foodEs: String(data.foodEs || ''),
+    foodEn: String(data.foodEn || data.foodEs || ''),
+    events: normalizeEvents(data.events),
+    previewSpots: normalizePreviewSpots(data.previewSpots),
+    status: data.status === 'paused' ? 'paused' : 'active',
+    createdAtMs: typeof createdAt?.toMillis === 'function' ? createdAt.toMillis() : Date.now(),
+  };
+}
+
+let _customCities: CustomCityRecord[] = [];
+let _mergedCities: CityGuideConfig[] = [...PERU_CITIES];
+const _cityListeners = new Set<() => void>();
+let _citySyncStarted = false;
+
+function rebuildMergedCities() {
+  const merged = [...PERU_CITIES];
+  for (const custom of _customCities) {
+    if (custom.status !== 'active') continue;
+    const cfg = mapCustomCityRecordToConfig(custom);
+    const existingIdx = merged.findIndex((c) => c.id === cfg.id);
+    if (existingIdx >= 0) {
+      merged[existingIdx] = cfg;
+    } else {
+      merged.push(cfg);
+    }
+  }
+  _mergedCities = merged;
+  _cityListeners.forEach((listener) => listener());
+}
+
+export function startCustomCitiesSync() {
+  if (_citySyncStarted || typeof window === 'undefined') return;
+  _citySyncStarted = true;
+
+  void loadCustomCitiesCache<CustomCityRecord>().then((cached) => {
+    if (cached.length > 0 && _customCities.length === 0) {
+      _customCities = cached;
+      rebuildMergedCities();
+    }
+  });
+
+  try {
+    const q = query(collection(db, 'custom_cities'), where('status', '==', 'active'));
+    onSnapshot(
+      q,
+      (snap) => {
+        const items = snap.docs.map((d) =>
+          parseCustomCityDoc(d.id, d.data() as Record<string, unknown>)
+        );
+        items.sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0));
+        _customCities = items;
+        rebuildMergedCities();
+        void saveCustomCitiesCache(items);
+      },
+      (err) => {
+        console.warn('Custom cities sync error:', err);
+      }
+    );
+  } catch {
+    // ignore listener initialization failures
+  }
+}
+
+export function getAllCities(): CityGuideConfig[] {
+  return _mergedCities;
+}
+
+export function useAllCities(): CityGuideConfig[] {
+  const [cities, setCities] = useState<CityGuideConfig[]>(() => _mergedCities);
+
+  useEffect(() => {
+    startCustomCitiesSync();
+    setCities(_mergedCities);
+    const listener = () => setCities([..._mergedCities]);
+    _cityListeners.add(listener);
+    return () => {
+      _cityListeners.delete(listener);
+    };
+  }, []);
+
+  return cities;
+}
+
 export function getCityById(cityId: string | undefined | null): CityGuideConfig {
-  const matched = PERU_CITIES.find((c) => c.id === cityId);
-  return matched ?? PERU_CITIES[0];
+  const matched = _mergedCities.find((c) => c.id === cityId);
+  return matched ?? _mergedCities[0];
 }
 
 export function getCitySubtitle(city: CityGuideConfig, lang: Language): string {
@@ -770,7 +1053,10 @@ export function getCitySubtitle(city: CityGuideConfig, lang: Language): string {
 export function getSavedActiveCityId(): string {
   try {
     const saved = window.localStorage.getItem(ACTIVE_CITY_STORAGE_KEY);
-    if (saved && PERU_CITIES.some((c) => c.id === saved)) {
+    if (saved && _mergedCities.some((c) => c.id === saved)) {
+      return saved;
+    }
+    if (saved && /^[a-z0-9_-]{2,40}$/.test(saved)) {
       return saved;
     }
   } catch {
@@ -787,47 +1073,190 @@ export function saveActiveCityId(cityId: string): void {
   }
 }
 
-export const PERU_LANDMARK_PRESETS: PeruLandmarkPreset[] = [
-  ...PERU_CITIES.map((city) => ({
-    id: `city-${city.id}`,
-    name: `${city.name}, ${city.department}`,
-    subtitle: `${city.tagline.es} · ${city.country}`,
-    cityId: city.id,
-    latitude: city.center.latitude,
-    longitude: city.center.longitude,
-  })),
-  ...PERU_CITIES.flatMap((city) =>
-    city.previewSpots.map((spot) => ({
-      id: `spot-${spot.id}`,
-      name: `${spot.name.es}, ${city.name}`,
-      subtitle: `${spot.category.es} · ${city.department}`,
+export function getPeruLandmarkPresets(): PeruLandmarkPreset[] {
+  const cities = getAllCities();
+  return [
+    ...cities.map((city) => ({
+      id: `city-${city.id}`,
+      name: `${city.name}, ${city.department}`,
+      subtitle: `${city.tagline.es} · ${city.country}`,
       cityId: city.id,
-      latitude: spot.latitude,
-      longitude: spot.longitude,
-    }))
-  ),
-  {
-    id: 'peru-lima-centro',
-    name: 'Centro Histórico de Lima',
-    subtitle: 'Plaza Mayor y Catedral · Lima',
-    cityId: 'motupe',
-    latitude: -12.0464,
-    longitude: -77.0428,
-  },
-  {
-    id: 'peru-arequipa',
-    name: 'Plaza de Armas de Arequipa',
-    subtitle: 'Ciudad Blanca · Arequipa',
-    cityId: 'motupe',
-    latitude: -16.3988,
-    longitude: -71.5369,
-  },
-  {
-    id: 'peru-machupicchu',
-    name: 'Santuario Histórico Machu Picchu',
-    subtitle: 'Maravilla del Mundo · Cusco',
-    cityId: 'cusco',
-    latitude: -13.1631,
-    longitude: -72.545,
-  },
-];
+      latitude: city.center.latitude,
+      longitude: city.center.longitude,
+    })),
+    ...cities.flatMap((city) =>
+      city.previewSpots.map((spot) => ({
+        id: `spot-${spot.id}`,
+        name: `${spot.name.es}, ${city.name}`,
+        subtitle: `${spot.category.es} · ${city.department}`,
+        cityId: city.id,
+        latitude: spot.latitude,
+        longitude: spot.longitude,
+      }))
+    ),
+    {
+      id: 'peru-lima-centro',
+      name: 'Centro Histórico de Lima',
+      subtitle: 'Plaza Mayor y Catedral · Lima',
+      cityId: cities.find((c) => c.id === 'lima')?.id ?? 'motupe',
+      latitude: -12.0464,
+      longitude: -77.0428,
+    },
+    {
+      id: 'peru-arequipa',
+      name: 'Plaza de Armas de Arequipa',
+      subtitle: 'Ciudad Blanca · Arequipa',
+      cityId: cities.find((c) => c.id === 'arequipa')?.id ?? 'motupe',
+      latitude: -16.3988,
+      longitude: -71.5369,
+    },
+    {
+      id: 'peru-machupicchu',
+      name: 'Santuario Histórico Machu Picchu',
+      subtitle: 'Maravilla del Mundo · Cusco',
+      cityId: 'cusco',
+      latitude: -13.1631,
+      longitude: -72.545,
+    },
+  ];
+}
+
+export const PERU_LANDMARK_PRESETS: PeruLandmarkPreset[] = getPeruLandmarkPresets();
+
+export function subscribeAllCustomCitiesAdmin(
+  onUpdate: (items: CustomCityRecord[]) => void,
+  onError?: (err: Error) => void
+): () => void {
+  const q = query(collection(db, 'custom_cities'));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) =>
+        parseCustomCityDoc(d.id, d.data() as Record<string, unknown>)
+      );
+      items.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+      onUpdate(items);
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+}
+
+export type CustomCityInput = {
+  slug: string;
+  name: string;
+  shortName: string;
+  department: string;
+  country: string;
+  regionLabel: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+  defaultZoom: number;
+  heroImage: string;
+  heroCredit?: string;
+  taglineEs: string;
+  taglineEn: string;
+  heroSubtitleEs: string;
+  heroSubtitleEn: string;
+  introEs: string;
+  introEn: string;
+  statDistanceEs?: string;
+  statDistanceEn?: string;
+  transitEs: string;
+  transitEn: string;
+  festivitiesEs: string;
+  festivitiesEn: string;
+  climateEs: string;
+  climateEn: string;
+  foodEs: string;
+  foodEn: string;
+  events: CityEvent[];
+  previewSpots: CityPreviewSpot[];
+  status: 'active' | 'paused';
+};
+
+function buildCustomCityFirestorePayload(input: CustomCityInput) {
+  const cleanSlug = input.slug
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+
+  const payload: Record<string, unknown> = {
+    slug: cleanSlug,
+    name: input.name.trim().slice(0, 80),
+    shortName: (input.shortName || input.name).trim().slice(0, 50),
+    department: input.department.trim().slice(0, 80),
+    country: (input.country || 'Perú').trim().slice(0, 50),
+    regionLabel: (input.regionLabel || `${input.department} · Perú`).trim().slice(0, 100),
+    center: {
+      latitude: Number(input.latitude),
+      longitude: Number(input.longitude),
+    },
+    radiusKm: Math.min(150, Math.max(1, Number(input.radiusKm) || 15)),
+    defaultZoom: Math.min(18, Math.max(5, Math.round(Number(input.defaultZoom) || 13))),
+    heroImage: input.heroImage.trim(),
+    taglineEs: input.taglineEs.trim().slice(0, 140),
+    taglineEn: (input.taglineEn || input.taglineEs).trim().slice(0, 140),
+    heroSubtitleEs: (input.heroSubtitleEs || input.taglineEs).trim().slice(0, 220),
+    heroSubtitleEn: (input.heroSubtitleEn || input.taglineEn || input.taglineEs).trim().slice(0, 220),
+    introEs: input.introEs.trim().slice(0, 800),
+    introEn: (input.introEn || input.introEs).trim().slice(0, 800),
+    transitEs: input.transitEs.trim().slice(0, 800),
+    transitEn: (input.transitEn || input.transitEs).trim().slice(0, 800),
+    festivitiesEs: input.festivitiesEs.trim().slice(0, 800),
+    festivitiesEn: (input.festivitiesEn || input.festivitiesEs).trim().slice(0, 800),
+    climateEs: input.climateEs.trim().slice(0, 600),
+    climateEn: (input.climateEn || input.climateEs).trim().slice(0, 600),
+    foodEs: input.foodEs.trim().slice(0, 600),
+    foodEn: (input.foodEn || input.foodEs).trim().slice(0, 600),
+    events: normalizeEvents(input.events),
+    previewSpots: normalizePreviewSpots(input.previewSpots),
+    status: input.status === 'paused' ? 'paused' : 'active',
+  };
+
+  if (input.heroCredit?.trim()) {
+    payload.heroCredit = input.heroCredit.trim().slice(0, 100);
+  }
+  if (input.statDistanceEs?.trim()) {
+    payload.statDistanceEs = input.statDistanceEs.trim().slice(0, 60);
+  }
+  if (input.statDistanceEn?.trim()) {
+    payload.statDistanceEn = input.statDistanceEn.trim().slice(0, 60);
+  }
+
+  return { cleanSlug, payload };
+}
+
+export async function createCustomCity(input: CustomCityInput): Promise<string> {
+  const { cleanSlug, payload } = buildCustomCityFirestorePayload(input);
+  if (!cleanSlug || cleanSlug.length < 2) {
+    throw new Error('Ingresa un identificador válido para la ciudad.');
+  }
+  await setDoc(doc(db, 'custom_cities', cleanSlug), {
+    ...payload,
+    createdAt: serverTimestamp(),
+  });
+  return cleanSlug;
+}
+
+export async function updateCustomCity(cityId: string, input: CustomCityInput): Promise<void> {
+  const { payload } = buildCustomCityFirestorePayload({ ...input, slug: cityId });
+  await updateDoc(doc(db, 'custom_cities', cityId), payload);
+}
+
+export async function setCustomCityStatus(
+  cityId: string,
+  status: 'active' | 'paused'
+): Promise<void> {
+  await updateDoc(doc(db, 'custom_cities', cityId), { status });
+}
+
+export async function deleteCustomCity(cityId: string): Promise<void> {
+  await deleteDoc(doc(db, 'custom_cities', cityId));
+}

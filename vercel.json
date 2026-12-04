@@ -6,17 +6,30 @@
   "functions": {
     "api/analyze-place.ts": {
       "includeFiles": "firebase-applet-config.json"
+    },
+    "api/share.ts": {
+      "includeFiles": "{firebase-applet-config.json,dist/index.html}"
     }
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|vendor/|pwa-|apple-touch-icon|sw\\.js|workbox-|manifest\\.webmanifest).*)",
+      "source": "/share/(place|community)/([^/]+)",
+      "destination": "/api/share?type=$1&id=$2"
+    },
+    {
+      "source": "/((?!api/|share/|assets/|vendor/|pwa-|apple-touch-icon|sw\\.js|workbox-|version\\.json|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
       "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/version.json",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]

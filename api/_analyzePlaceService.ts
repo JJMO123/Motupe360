@@ -27,20 +27,18 @@ const ALLOWED_MAPS_HOSTS = new Set([
   'consent.google.com.pe',
 ]);
 
-const VALID_CITY_IDS = [
-  'motupe',
-  'tucume',
-  'lambayeque',
-  'ferrenafe',
-  'chiclayo',
-  'trujillo',
-  'cusco',
-] as const;
-
-type ValidCityId = (typeof VALID_CITY_IDS)[number];
+const BUILTIN_CITIES: Array<{ id: string; name: string; department: string }> = [
+  { id: 'motupe', name: 'Motupe', department: 'Lambayeque' },
+  { id: 'tucume', name: 'Túcume', department: 'Lambayeque' },
+  { id: 'lambayeque', name: 'Lambayeque', department: 'Lambayeque' },
+  { id: 'ferrenafe', name: 'Ferreñafe', department: 'Lambayeque' },
+  { id: 'chiclayo', name: 'Chiclayo', department: 'Lambayeque' },
+  { id: 'trujillo', name: 'Trujillo', department: 'La Libertad' },
+  { id: 'cusco', name: 'Cusco', department: 'Cusco' },
+];
 
 export type AnalyzedPlacePayload = {
-  cityId: ValidCityId;
+  cityId: string;
   name: string;
   nameEn: string;
   category: 'nature' | 'culture' | 'religious';
@@ -732,6 +730,7 @@ async function generateWithModelFallback(
 export async function analyzeGoogleMapsPlace(params: {
   mapsUrl: string;
   imageDataUrl?: string;
+  availableCities?: Array<{ id: string; name: string; department: string }>;
 }): Promise<AnalyzePlaceResult> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -740,6 +739,29 @@ export async function analyzeGoogleMapsPlace(params: {
       'Falta configurar GEMINI_API_KEY en el servidor para analizar enlaces con IA.'
     );
   }
+
+  const cityMap = new Map<string, { id: string; name: string; department: string }>();
+  for (const c of BUILTIN_CITIES) {
+    cityMap.set(c.id, c);
+  }
+  if (Array.isArray(params.availableCities)) {
+    for (const c of params.availableCities) {
+      if (
+        c &&
+        typeof c.id === 'string' &&
+        /^[a-z0-9_-]{2,40}$/.test(c.id.trim()) &&
+        typeof c.name === 'string'
+      ) {
+        const cleanId = c.id.trim();
+        cityMap.set(cleanId, {
+          id: cleanId,
+          name: c.name.trim().slice(0, 60),
+          department: String(c.department || 'Perú').trim().slice(0, 60),
+        });
+      }
+    }
+  }
+  const mergedCities = Array.from(cityMap.values());
 
   const rawMapsUrl = typeof params.mapsUrl === 'string' ? params.mapsUrl.trim() : '';
   const inlineImage = parseOptionalPreviewImage(params.imageDataUrl);
@@ -916,7 +938,7 @@ export async function analyzeGoogleMapsPlace(params: {
       text: [
         'Convierte la siguiente ficha turística del Perú en JSON estructurado para la app Perú en 360°.',
         'Reglas:',
-        `- cityId DEBE ser uno de: ${VALID_CITY_IDS.join(', ')}. Elige la ciudad correspondiente o la más cercana en el Perú si corresponde a otra zona.`,
+        `- cityId DEBE ser uno de los slugs válidos disponibles: ${mergedCities.map((c) => `${c.id} (${c.name}, ${c.department})`).join(', ')}. Elige la ciudad correspondiente o la más cercana en el Perú si corresponde a otra zona.`,
         '- category DEBE ser exactamente: "nature", "culture" o "religious".',
         '- description: máximo 200 caracteres, atractiva en español.',
         '- descriptionEn: traducción natural al inglés (máximo 200 caracteres).',
@@ -947,10 +969,7 @@ export async function analyzeGoogleMapsPlace(params: {
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            cityId: {
-              type: Type.STRING,
-              enum: [...VALID_CITY_IDS],
-            },
+            cityId: { type: Type.STRING },
             name: { type: Type.STRING },
             nameEn: { type: Type.STRING },
             category: {
@@ -1014,9 +1033,8 @@ export async function analyzeGoogleMapsPlace(params: {
     throw new ApiRequestError(502, 'La respuesta de la IA tuvo un formato inesperado.');
   }
 
-  const cityId: ValidCityId = VALID_CITY_IDS.includes(parsed.cityId as ValidCityId)
-    ? (parsed.cityId as ValidCityId)
-    : 'motupe';
+  const rawCityId = typeof parsed.cityId === 'string' ? parsed.cityId.trim().toLowerCase() : '';
+  const cityId = cityMap.has(rawCityId) ? rawCityId : 'motupe';
   const category: AnalyzedPlacePayload['category'] =
     parsed.category === 'culture' || parsed.category === 'religious'
       ? parsed.category
