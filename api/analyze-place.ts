@@ -3,7 +3,7 @@ import {
   analyzeGoogleMapsPlace,
   ApiRequestError,
   verifyAdminBearerToken,
-} from '../server/analyzePlaceService';
+} from './_analyzePlaceService.js';
 
 type VercelRequest = IncomingMessage & {
   method?: string;
@@ -21,7 +21,11 @@ async function readJsonBody(req: VercelRequest): Promise<Record<string, unknown>
     return req.body as Record<string, unknown>;
   }
   if (typeof req.body === 'string') {
-    return JSON.parse(req.body) as Record<string, unknown>;
+    try {
+      return JSON.parse(req.body) as Record<string, unknown>;
+    } catch {
+      throw new ApiRequestError(400, 'El cuerpo de la solicitud JSON no es válido.');
+    }
   }
   const chunks: Buffer[] = [];
   let totalBytes = 0;
@@ -34,7 +38,11 @@ async function readJsonBody(req: VercelRequest): Promise<Record<string, unknown>
     chunks.push(buf);
   }
   if (!chunks.length) return {};
-  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+  } catch {
+    throw new ApiRequestError(400, 'El cuerpo de la solicitud JSON no es válido.');
+  }
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

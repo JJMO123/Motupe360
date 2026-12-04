@@ -1,12 +1,14 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   query,
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import {
@@ -21,6 +23,7 @@ import {
   Map as MapIcon,
   MapPin,
   MessageCircle,
+  Pencil,
   Send,
   Share2,
   Trash2,
@@ -232,8 +235,9 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const [submittingCommentId, setSubmittingCommentId] = useState<string | null>(null);
   const [likingPhotoId, setLikingPhotoId] = useState<string | null>(null);
 
-  // Composer state
+  // Composer & Edit state
   const [showComposer, setShowComposer] = useState(false);
+  const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
   const [showCameraModal, setShowCameraModal] = useState(false);
   const [capturedMedia, setCapturedMedia] = useState<ProcessedPanorama | null>(null);
   const [title, setTitle] = useState('');
@@ -255,6 +259,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const composerRef = useRef<HTMLDivElement | null>(null);
   const openedHighlightRef = useRef<string | null>(null);
   const locationBoxRef = useRef<HTMLDivElement | null>(null);
 
@@ -812,10 +817,57 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     }
   };
 
+  const resetComposer = () => {
+    setEditingPhotoId(null);
+    setCapturedMedia(null);
+    setTitle('');
+    setLocationName('');
+    setSelectedCoords(null);
+    setSelectedCityId(activeCityId);
+    setShowMapPicker(false);
+    setShowLocationDropdown(false);
+    setCategory('viewpoint');
+    setDescription('');
+    setConfirmedTouristOnly(false);
+    setFormError(null);
+    setShowComposer(false);
+  };
+
+  const handleStartEditPhoto = (item: CommunityPhotoRecord) => {
+    setEditingPhotoId(item.id);
+    setCapturedMedia({
+      dataUrl: item.imageDataUrl,
+      is360: item.is360,
+      width: 0,
+      height: 0,
+    });
+    setTitle(item.title);
+    setLocationName(item.locationName);
+    setSelectedCoords(
+      typeof item.latitude === 'number' && typeof item.longitude === 'number'
+        ? { latitude: item.latitude, longitude: item.longitude }
+        : null
+    );
+    setSelectedCityId(item.cityId || activeCityId);
+    setCategory(item.category);
+    setDescription(item.description);
+    setConfirmedTouristOnly(true);
+    setShowMapPicker(false);
+    setShowLocationDropdown(false);
+    setFormError(null);
+    setShowComposer(true);
+    window.setTimeout(() => {
+      composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
+
   const handleOpenCamera = async () => {
     if (!user) {
       const signed = await signInWithGoogle();
       if (!signed) return;
+    }
+    if (!editingPhotoId) {
+      setCapturedMedia(null);
     }
     setShowComposer(true);
     setShowCameraModal(true);
@@ -888,7 +940,6 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
 
     setFormError(null);
     setIsSubmitting(true);
-    const photoId = `cp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
     const derivedCityId =
       selectedCityId ||
@@ -896,6 +947,43 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
         ? findNearestCityId(selectedCoords.latitude, selectedCoords.longitude)
         : undefined) ||
       activeCityId;
+
+    if (editingPhotoId) {
+      try {
+        const updatePayload: Record<string, unknown> = {
+          title: cleanTitle.slice(0, 90),
+          description: modDesc.cleanText.slice(0, 500),
+          locationName: cleanLocation.slice(0, 120),
+          category,
+          imageDataUrl: capturedMedia.dataUrl,
+          is360: capturedMedia.is360,
+        };
+        if (derivedCityId) {
+          updatePayload.cityId = derivedCityId;
+        }
+        if (selectedCoords) {
+          updatePayload.latitude = selectedCoords.latitude;
+          updatePayload.longitude = selectedCoords.longitude;
+        } else {
+          updatePayload.latitude = deleteField();
+          updatePayload.longitude = deleteField();
+        }
+        if (isAdmin) {
+          updatePayload.reviewedAt = serverTimestamp();
+        }
+
+        await updateDoc(doc(db, 'community_photos', editingPhotoId), updatePayload);
+        resetComposer();
+        setToastMsg(t.communityToastUpdated);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `community_photos/${editingPhotoId}`);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    const photoId = `cp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
     const payload: QueuedCommunitySubmission = {
       id: photoId,
@@ -919,19 +1007,6 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
       ),
       authorPhoto: (user.photoURL || '').slice(0, 500),
       createdAtMs: Date.now(),
-    };
-
-    const resetComposer = () => {
-      setCapturedMedia(null);
-      setTitle('');
-      setLocationName('');
-      setSelectedCoords(null);
-      setSelectedCityId(activeCityId);
-      setShowMapPicker(false);
-      setShowLocationDropdown(false);
-      setDescription('');
-      setConfirmedTouristOnly(false);
-      setShowComposer(false);
     };
 
     if (!navigator.onLine) {
@@ -1194,7 +1269,10 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
             </button>
           </div>
         ) : (
-          <div className="mb-6 rounded-2xl border border-[#E2DFE7] bg-white p-4 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:p-5">
+          <div
+            ref={composerRef}
+            className="mb-6 rounded-2xl border border-[#E2DFE7] bg-white p-4 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:p-5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 {user.photoURL ? (
@@ -1234,7 +1312,9 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                   className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-semibold text-[#161517] whitespace-nowrap transition-colors hover:border-[#FF5412]/60 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A] cursor-pointer"
                 >
                   <ImagePlus size={16} className="text-[#FF5412] dark:text-[#f3cf1f]" />
-                  <span>{t.communityUploadPhoto}</span>
+                  <span>
+                    {editingPhotoId ? t.communityChangePhoto : t.communityUploadPhoto}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1244,21 +1324,52 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                 onSubmit={(e) => void handleSubmit(e)}
                 className="mt-4 space-y-3 border-t border-[#ECE8F0] pt-4 dark:border-[#2A2830]"
               >
-                {capturedMedia && (
-                  <div className="relative overflow-hidden rounded-xl border border-[#E2DFE7] bg-[#161517] dark:border-[#34313A]">
-                    <img
-                      src={capturedMedia.dataUrl}
-                      alt={title || t.cameraPreviewTitle}
-                      className="h-56 w-full object-contain"
-                    />
+                {editingPhotoId && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] px-3 py-2 text-xs font-bold text-[#785C00] dark:border-[#f3cf1f]/40 dark:bg-[#f3cf1f]/10 dark:text-[#f3cf1f]">
+                    <span className="flex items-center gap-1.5">
+                      <Pencil size={13} />
+                      <span>{t.communityEditFormTitle}</span>
+                    </span>
                     <button
                       type="button"
-                      onClick={() => setCapturedMedia(null)}
-                      aria-label={t.closeLabel}
-                      className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-[#F7F6F2] backdrop-blur-md hover:bg-[#28262C] cursor-pointer"
+                      onClick={resetComposer}
+                      className="text-[11px] font-semibold underline-offset-2 hover:underline cursor-pointer"
                     >
-                      <X size={16} />
+                      {t.adminCancelEdit}
                     </button>
+                  </div>
+                )}
+
+                {capturedMedia && (
+                  <div className="space-y-2">
+                    <div className="relative overflow-hidden rounded-xl border border-[#E2DFE7] bg-[#161517] dark:border-[#34313A]">
+                      <img
+                        src={capturedMedia.dataUrl}
+                        alt={title || t.cameraPreviewTitle}
+                        className="h-56 w-full object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setCapturedMedia(null)}
+                        aria-label={t.closeLabel}
+                        className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-[#F7F6F2] backdrop-blur-md hover:bg-[#28262C] cursor-pointer"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                      <input
+                        type="checkbox"
+                        checked={capturedMedia.is360}
+                        onChange={(e) =>
+                          setCapturedMedia((prev) =>
+                            prev ? { ...prev, is360: e.target.checked } : prev
+                          )
+                        }
+                        className="h-4 w-4 accent-[#FF5412] dark:accent-[#f3cf1f]"
+                      />
+                      <span>{t.communityIs360Toggle}</span>
+                    </label>
                   </div>
                 )}
 
@@ -1505,10 +1616,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                 <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowComposer(false);
-                      setFormError(null);
-                    }}
+                    onClick={resetComposer}
                     className="min-h-[44px] rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-semibold text-[#4A4752] transition-colors hover:bg-[#E5E0D6] hover:text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:bg-[#34313A] dark:hover:text-[#F7F6F2] cursor-pointer"
                   >
                     {t.adminCancelEdit}
@@ -1519,7 +1627,15 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                     className="flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-5 text-xs font-semibold text-white transition-all hover:brightness-110 disabled:opacity-55 cursor-pointer"
                   >
                     <Send size={15} />
-                    <span>{isSubmitting ? t.communitySubmitting : t.communitySubmitBtn}</span>
+                    <span>
+                      {editingPhotoId
+                        ? isSubmitting
+                          ? t.communitySavingEdit
+                          : t.communitySaveEditBtn
+                        : isSubmitting
+                          ? t.communitySubmitting
+                          : t.communitySubmitBtn}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -1595,14 +1711,27 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteSubmission(item.id)}
-                    aria-label={t.deleteComment}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6F6A7A] hover:bg-red-50 hover:text-red-600 dark:text-[#948F9E] dark:hover:bg-red-950/60 dark:hover:text-red-400 cursor-pointer"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {item.status !== 'rejected' && (
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditPhoto(item)}
+                        aria-label={t.communityEditPost}
+                        title={t.communityEditPost}
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-[#6F6A7A] hover:bg-[#EFECE6] hover:text-[#161517] dark:text-[#948F9E] dark:hover:bg-[#28262C] dark:hover:text-[#f3cf1f] cursor-pointer"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteSubmission(item.id)}
+                      aria-label={t.deleteComment}
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-[#6F6A7A] hover:bg-red-50 hover:text-red-600 dark:text-[#948F9E] dark:hover:bg-red-950/60 dark:hover:text-red-400 cursor-pointer"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1763,14 +1892,28 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(item.id)}
-                          aria-label={t.communityDeletePost}
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#6F6A7A] transition-colors hover:bg-red-50 hover:text-red-600 dark:text-[#948F9E] dark:hover:bg-red-950/60 dark:hover:text-red-400 cursor-pointer"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {(isAdmin || (user && user.uid === item.authorUid && item.status !== 'rejected')) && (
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditPhoto(item)}
+                              aria-label={t.communityEditPost}
+                              title={t.communityEditPost}
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#6F6A7A] transition-colors hover:bg-[#EFECE6] hover:text-[#161517] dark:text-[#948F9E] dark:hover:bg-[#28262C] dark:hover:text-[#f3cf1f] cursor-pointer"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(item.id)}
+                            aria-label={t.communityDeletePost}
+                            title={t.communityDeletePost}
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#6F6A7A] transition-colors hover:bg-red-50 hover:text-red-600 dark:text-[#948F9E] dark:hover:bg-red-950/60 dark:hover:text-red-400 cursor-pointer"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       ))}
                   </div>
 

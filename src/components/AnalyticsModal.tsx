@@ -167,6 +167,19 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [previewItem, setPreviewItem] = useState<PanoramaModalItem | null>(null);
   const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
 
+  // Admin Community photo edit state
+  const [editingCommId, setEditingCommId] = useState<string | null>(null);
+  const [editCommTitle, setEditCommTitle] = useState('');
+  const [editCommLocation, setEditCommLocation] = useState('');
+  const [editCommCityId, setEditCommCityId] = useState(activeCityId || DEFAULT_CITY_ID);
+  const [editCommCategory, setEditCommCategory] = useState<CommunityCategory>('viewpoint');
+  const [editCommDescription, setEditCommDescription] = useState('');
+  const [editCommImageDataUrl, setEditCommImageDataUrl] = useState('');
+  const [editCommIs360, setEditCommIs360] = useState(true);
+  const [editCommError, setEditCommError] = useState<string | null>(null);
+  const [savingCommEdit, setSavingCommEdit] = useState(false);
+  const editCommFileRef = useRef<HTMLInputElement | null>(null);
+
   // Custom 360° place form state
   const [showPlaceForm, setShowPlaceForm] = useState(false);
   const [editingPlaceId, setEditingPlaceId] = useState<string | null>(null);
@@ -336,9 +349,21 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             rawSt === 'approved' || rawSt === 'rejected' ? rawSt : 'pending';
           return {
             id: d.id,
+            cityId:
+              typeof data.cityId === 'string' && data.cityId.trim()
+                ? data.cityId.trim()
+                : undefined,
             title: String(data.title ?? ''),
             description: String(data.description ?? ''),
             locationName: String(data.locationName ?? ''),
+            latitude:
+              typeof data.latitude === 'number' && Number.isFinite(data.latitude)
+                ? data.latitude
+                : undefined,
+            longitude:
+              typeof data.longitude === 'number' && Number.isFinite(data.longitude)
+                ? data.longitude
+                : undefined,
             category: cat,
             imageDataUrl: String(data.imageDataUrl ?? ''),
             is360: Boolean(data.is360),
@@ -522,8 +547,111 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     try {
       await deleteDoc(doc(db, 'community_photos', id));
       setCommunityPhotos((prev) => prev.filter((p) => p.id !== id));
+      if (editingCommId === id) {
+        setEditingCommId(null);
+      }
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `community_photos/${id}`);
+    }
+  };
+
+  const resetCommunityEdit = () => {
+    setEditingCommId(null);
+    setEditCommTitle('');
+    setEditCommLocation('');
+    setEditCommCityId(activeCityId || DEFAULT_CITY_ID);
+    setEditCommCategory('viewpoint');
+    setEditCommDescription('');
+    setEditCommImageDataUrl('');
+    setEditCommIs360(true);
+    setEditCommError(null);
+  };
+
+  const startEditCommunityPhoto = (item: CommunityPhotoRecord) => {
+    setEditingCommId(item.id);
+    setEditCommTitle(item.title);
+    setEditCommLocation(item.locationName);
+    setEditCommCityId(item.cityId || DEFAULT_CITY_ID);
+    setEditCommCategory(item.category);
+    setEditCommDescription(item.description);
+    setEditCommImageDataUrl(item.imageDataUrl);
+    setEditCommIs360(item.is360);
+    setEditCommError(null);
+  };
+
+  const handleEditCommFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const processed = await compressImageFileToDataUrl(file);
+      setEditCommImageDataUrl(processed.dataUrl);
+      setEditCommIs360(processed.is360);
+      setEditCommError(null);
+    } catch {
+      setEditCommError(t.communityErrorPhoto);
+    }
+  };
+
+  const handleSaveCommunityEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCommId) return;
+    const cleanTitle = editCommTitle.trim();
+    const cleanLocation = editCommLocation.trim();
+    const cleanDesc = editCommDescription.trim();
+
+    if (cleanTitle.length < 3) {
+      setEditCommError('El título debe tener al menos 3 caracteres.');
+      return;
+    }
+    if (cleanLocation.length < 2) {
+      setEditCommError('Ingresa la ubicación de la foto.');
+      return;
+    }
+    if (cleanDesc.length < 3) {
+      setEditCommError('La descripción debe tener al menos 3 caracteres.');
+      return;
+    }
+    if (!editCommImageDataUrl) {
+      setEditCommError(t.communityErrorPhoto);
+      return;
+    }
+
+    setSavingCommEdit(true);
+    setEditCommError(null);
+
+    try {
+      await updateDoc(doc(db, 'community_photos', editingCommId), {
+        title: cleanTitle.slice(0, 90),
+        locationName: cleanLocation.slice(0, 120),
+        cityId: editCommCityId,
+        category: editCommCategory,
+        description: cleanDesc.slice(0, 500),
+        imageDataUrl: editCommImageDataUrl,
+        is360: editCommIs360,
+        reviewedAt: serverTimestamp(),
+      });
+      setCommunityPhotos((prev) =>
+        prev.map((p) =>
+          p.id === editingCommId
+            ? {
+                ...p,
+                title: cleanTitle.slice(0, 90),
+                locationName: cleanLocation.slice(0, 120),
+                cityId: editCommCityId,
+                category: editCommCategory,
+                description: cleanDesc.slice(0, 500),
+                imageDataUrl: editCommImageDataUrl,
+                is360: editCommIs360,
+              }
+            : p
+        )
+      );
+      resetCommunityEdit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `community_photos/${editingCommId}`);
+    } finally {
+      setSavingCommEdit(false);
     }
   };
 
@@ -851,7 +979,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         }),
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
+      const rawResponseText = await response.text().catch(() => '');
+      let data: {
         error?: string;
         expandedUrl?: string;
         groundingLinks?: Array<{ title: string; uri: string }>;
@@ -872,12 +1001,21 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           longitude?: number;
           author?: string;
         };
-      };
+      } = {};
+      if (rawResponseText) {
+        try {
+          data = JSON.parse(rawResponseText) as typeof data;
+        } catch {
+          data = {};
+        }
+      }
 
       if (!response.ok || !data.place) {
         setPlaceFormError(
           data.error ||
-            'No se pudo analizar ese enlace con IA. Puedes subir la foto 360° primero y volver a tocar "Autocompletar con IA", o intentar con otro enlace.'
+            (response.status >= 500
+              ? `Error ${response.status} en el servidor de IA. Verifica que Vercel esté redesplegado con GEMINI_API_KEY activa.`
+              : 'No se pudo analizar ese enlace con IA. Puedes subir la foto 360° primero y volver a tocar "Autocompletar con IA", o intentar con otro enlace.')
         );
         return;
       }
@@ -1456,6 +1594,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                               </button>
                               <button
                                 type="button"
+                                onClick={() => startEditCommunityPhoto(item)}
+                                className="flex min-h-[38px] items-center gap-1 rounded-full border border-[#E2DFE7] bg-white px-3 text-xs font-semibold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
+                              >
+                                <Pencil size={13} />
+                                <span>{t.adminEditCommunity}</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => void handleDeleteCommunityPhoto(item.id)}
                                 className="flex min-h-[38px] items-center gap-1 rounded-full border border-[#E2DFE7] bg-white px-3 text-xs font-semibold text-[#4A4752] hover:border-red-400 hover:text-red-600 dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-red-500/60 dark:hover:text-red-300 cursor-pointer"
                               >
@@ -1468,6 +1614,132 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     ))}
                   </div>
                 </div>
+              )}
+
+              <input
+                ref={editCommFileRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleEditCommFilePicked(e)}
+                className="hidden"
+              />
+
+              {editingCommId && (
+                <form
+                  onSubmit={(e) => void handleSaveCommunityEdit(e)}
+                  className="space-y-3 rounded-xl border border-[#E5BD0F] bg-[#FFFDF5] p-4 shadow-xs dark:border-[#f3cf1f]/40 dark:bg-[#1F1E22]"
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      <Pencil size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                      <span>{t.communityEditFormTitle}</span>
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={resetCommunityEdit}
+                      className="text-xs font-semibold text-[#6F6A7A] hover:text-[#161517] dark:text-[#948F9E] dark:hover:text-[#F7F6F2] cursor-pointer"
+                    >
+                      {t.adminCancelEdit}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={90}
+                      value={editCommTitle}
+                      onChange={(e) => setEditCommTitle(e.target.value)}
+                      placeholder={t.communityPlaceTitlePlaceholder}
+                      className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={120}
+                      value={editCommLocation}
+                      onChange={(e) => setEditCommLocation(e.target.value)}
+                      placeholder={t.communityLocationPlaceholder}
+                      className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                    />
+                    <select
+                      aria-label={t.adminCityLabel}
+                      value={editCommCityId}
+                      onChange={(e) => setEditCommCityId(e.target.value)}
+                      className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f]"
+                    >
+                      {PERU_CITIES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {t.adminCityLabel}: {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label={t.communityCategoryLabel}
+                      value={editCommCategory}
+                      onChange={(e) => setEditCommCategory(e.target.value as CommunityCategory)}
+                      className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f]"
+                    >
+                      <option value="viewpoint">{t.communityCatViewpoint}</option>
+                      <option value="nature">{t.communityCatNature}</option>
+                      <option value="culture">{t.communityCatCulture}</option>
+                      <option value="religious">{t.communityCatReligious}</option>
+                    </select>
+                  </div>
+
+                  <textarea
+                    required
+                    maxLength={500}
+                    rows={3}
+                    value={editCommDescription}
+                    onChange={(e) => setEditCommDescription(e.target.value)}
+                    placeholder={t.communityDescriptionPlaceholder}
+                    className="w-full rounded-lg border border-[#E2DFE7] bg-white p-2.5 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                  />
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => editCommFileRef.current?.click()}
+                      className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3.5 text-xs font-bold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
+                    >
+                      <ImagePlus size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                      <span>{t.communityChangePhoto}</span>
+                    </button>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                      <input
+                        type="checkbox"
+                        checked={editCommIs360}
+                        onChange={(e) => setEditCommIs360(e.target.checked)}
+                        className="h-4 w-4 accent-[#FF5412] dark:accent-[#f3cf1f]"
+                      />
+                      <span>{t.communityIs360Toggle}</span>
+                    </label>
+                    {editCommImageDataUrl && (
+                      <img
+                        src={editCommImageDataUrl}
+                        alt={editCommTitle || 'Preview'}
+                        className="h-10 w-16 rounded-md border border-[#E2DFE7] object-cover dark:border-[#34313A]"
+                      />
+                    )}
+                  </div>
+
+                  {editCommError && (
+                    <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                      {editCommError}
+                    </p>
+                  )}
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="submit"
+                      disabled={savingCommEdit}
+                      className="min-h-[40px] rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                    >
+                      {savingCommEdit ? t.communitySavingEdit : t.adminSaveCommunity}
+                    </button>
+                  </div>
+                </form>
               )}
 
               <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
@@ -1519,6 +1791,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEditCommunityPhoto(item)}
+                            className="flex min-h-[34px] items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 text-[11px] font-bold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
+                          >
+                            <Pencil size={12} />
+                            <span>{t.adminEditCommunity}</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => void handleDeleteCommunityPhoto(item.id)}

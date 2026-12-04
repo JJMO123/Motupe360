@@ -823,7 +823,7 @@
     },
     "/community_photos/{photoId}": {
       "schema": { "$ref": "#/entities/CommunityPhoto" },
-      "description": "Community social photo posts published directly and removable by author or admin."
+      "description": "Community social photo posts published directly and editable or removable by the author or admin."
     },
     "/community_likes/{likeId}": {
       "schema": { "$ref": "#/entities/CommunityLike" },

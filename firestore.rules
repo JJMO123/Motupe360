@@ -765,24 +765,49 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().reviewedAt == request.time;
       allow update: if isValidId(photoId)
-        && isAdmin()
+        && isVerifiedEmail()
         && isValidCommunityPhoto(incoming())
         && incoming().authorUid == existing().authorUid
         && incoming().createdAt == existing().createdAt
-        && incoming().reviewedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'status',
-          'rejectionReason',
-          'reviewedAt',
-          'title',
-          'description',
-          'locationName',
-          'cityId',
-          'latitude',
-          'longitude',
-          'category',
-          'is360'
-        ]);
+        && (
+          (
+            isAdmin()
+            && incoming().reviewedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'rejectionReason',
+              'reviewedAt',
+              'title',
+              'description',
+              'locationName',
+              'cityId',
+              'latitude',
+              'longitude',
+              'category',
+              'imageDataUrl',
+              'is360'
+            ])
+          )
+          ||
+          (
+            existing().authorUid == request.auth.uid
+            && existing().status != 'rejected'
+            && incoming().status == existing().status
+            && incoming().rejectionReason == existing().rejectionReason
+            && incoming().reviewedAt == existing().reviewedAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'description',
+              'locationName',
+              'cityId',
+              'latitude',
+              'longitude',
+              'category',
+              'imageDataUrl',
+              'is360'
+            ])
+          )
+        );
       allow delete: if isValidId(photoId)
         && isVerifiedEmail()
         && (isAdmin() || existing().authorUid == request.auth.uid);

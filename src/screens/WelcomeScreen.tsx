@@ -2,18 +2,20 @@ import {
   Coffee,
   Compass,
   Mail,
+  Monitor,
   Moon,
   Sun,
   Type,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { SupportCreatorModal } from '../components/SupportCreatorModal';
 import { Language, uiText } from '../i18n/translations';
 
-const LOGO_VIDEO_SRC = '/assets/aistudio/gemini_generated_video_8ded94e3_a06bf6d5.mp4';
+const LOGO_VIDEO_DARK_SRC = '/assets/aistudio/gemini_generated_video_8ded94e3_a06bf6d5.mp4';
+const LOGO_VIDEO_LIGHT_SRC = '/assets/aistudio/gemini_generated_video_983e2d89_6feb4583.mp4';
 const LOGO_IMAGE_SRC = '/assets/aistudio/1796369095407_0b722a82.jpg';
 
 type WelcomeScreenProps = {
@@ -22,7 +24,8 @@ type WelcomeScreenProps = {
   onToggleLargeText: () => void;
   lang: Language;
   onChangeLang: (lang: Language) => void;
-  theme?: 'light' | 'dark';
+  theme?: 'auto' | 'light' | 'dark';
+  resolvedTheme?: 'light' | 'dark';
   onToggleTheme?: () => void;
 };
 
@@ -32,7 +35,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onToggleLargeText,
   lang,
   onChangeLang,
-  theme = 'light',
+  theme = 'auto',
+  resolvedTheme = 'light',
   onToggleTheme,
 }) => {
   const t = uiText[lang];
@@ -40,6 +44,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [videoFailed, setVideoFailed] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const videoSrc =
+    resolvedTheme === 'dark' ? LOGO_VIDEO_DARK_SRC : LOGO_VIDEO_LIGHT_SRC;
+
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [videoSrc]);
 
   return (
     <main className="relative flex min-h-[100dvh] flex-col justify-between bg-[#F7F6F2] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-7">
@@ -66,12 +76,36 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-pressed={theme === 'dark'}
-              aria-label={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
-              title={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
-              className="flex min-h-[42px] w-[42px] items-center justify-center rounded-xl border border-[#E2DFE7] bg-white text-[#161517] shadow-xs transition-colors hover:border-[#FF5412]/50 hover:bg-[#EFECE6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
+              aria-label={
+                theme === 'auto'
+                  ? t.themeToggleToLight
+                  : theme === 'light'
+                    ? t.themeToggleToDark
+                    : t.themeToggleToAuto
+              }
+              title={`${t.themeLabel}: ${
+                theme === 'auto'
+                  ? t.themeAuto
+                  : theme === 'light'
+                    ? t.themeLight
+                    : t.themeDark
+              }`}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-white px-3 text-xs font-bold text-[#161517] shadow-xs transition-colors hover:border-[#FF5412]/50 hover:bg-[#EFECE6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
             >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === 'auto' ? (
+                <Monitor size={16} />
+              ) : theme === 'dark' ? (
+                <Moon size={16} />
+              ) : (
+                <Sun size={16} />
+              )}
+              <span className="hidden sm:inline">
+                {theme === 'auto'
+                  ? t.themeAuto
+                  : theme === 'dark'
+                    ? t.themeDark
+                    : t.themeLight}
+              </span>
             </button>
           )}
 
@@ -134,10 +168,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               />
               {!videoFailed ? (
                 <>
-                  <div className="relative w-full overflow-hidden rounded-3xl border border-[#E2DFE7] bg-[#161517] shadow-[0_18px_40px_rgba(22,21,23,0.16)] dark:border-[#34313A] dark:shadow-none">
+                  <div className="relative w-full overflow-hidden rounded-3xl border border-[#E2DFE7] bg-[#F7F6F2] shadow-[0_18px_40px_rgba(22,21,23,0.14)] dark:border-[#34313A] dark:bg-[#161517] dark:shadow-none">
                     <video
+                      key={videoSrc}
                       ref={heroVideoRef}
-                      src={LOGO_VIDEO_SRC}
+                      src={videoSrc}
                       autoPlay
                       loop
                       muted={videoMuted}

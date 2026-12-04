@@ -13,7 +13,13 @@
     <meta name="theme-color" content="#F7F6F2" />
     <script>
       try {
-        if (localStorage.getItem('peruen360_theme') === 'dark') {
+        var savedTheme = localStorage.getItem('peruen360_theme');
+        var prefersDark =
+          window.matchMedia &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var useDark =
+          savedTheme === 'dark' || (savedTheme !== 'light' && prefersDark);
+        if (useDark) {
           document.documentElement.classList.add('dark');
           var tc = document.querySelector('meta[name="theme-color"]');
           if (tc) tc.setAttribute('content', '#161517');

@@ -8,6 +8,7 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  Monitor,
   Moon,
   RefreshCw,
   SlidersHorizontal,
@@ -91,14 +92,18 @@ function AppContent({
   largeText,
   onToggleLargeText,
   theme,
+  resolvedTheme,
   onToggleTheme,
+  onChangeTheme,
 }: {
   lang: Language;
   onChangeLang: (nextLang: Language) => void;
   largeText: boolean;
   onToggleLargeText: () => void;
-  theme: 'light' | 'dark';
+  theme: ThemeMode;
+  resolvedTheme: 'light' | 'dark';
   onToggleTheme: () => void;
+  onChangeTheme: (nextTheme: ThemeMode) => void;
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
   const [activeCityId, setActiveCityId] = useState<string>(() => getSavedActiveCityId());
@@ -288,6 +293,7 @@ function AppContent({
           lang={lang}
           onChangeLang={onChangeLang}
           theme={theme}
+          resolvedTheme={resolvedTheme}
           onToggleTheme={onToggleTheme}
         />
       )}
@@ -461,12 +467,36 @@ function AppContent({
                   <button
                     type="button"
                     onClick={onToggleTheme}
-                    aria-pressed={theme === 'dark'}
-                    aria-label={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
-                    title={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] text-[#161517] transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#28262C] cursor-pointer"
+                    aria-label={
+                      theme === 'auto'
+                        ? t.themeToggleToLight
+                        : theme === 'light'
+                          ? t.themeToggleToDark
+                          : t.themeToggleToAuto
+                    }
+                    title={`${t.themeLabel}: ${
+                      theme === 'auto'
+                        ? t.themeAuto
+                        : theme === 'light'
+                          ? t.themeLight
+                          : t.themeDark
+                    }`}
+                    className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-2.5 text-[11px] font-bold text-[#161517] transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#28262C] cursor-pointer"
                   >
-                    {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                    {theme === 'auto' ? (
+                      <Monitor size={15} />
+                    ) : theme === 'dark' ? (
+                      <Moon size={15} />
+                    ) : (
+                      <Sun size={15} />
+                    )}
+                    <span className="hidden md:inline">
+                      {theme === 'auto'
+                        ? t.themeAuto
+                        : theme === 'dark'
+                          ? t.themeDark
+                          : t.themeLight}
+                    </span>
                   </button>
 
                   <button
@@ -492,12 +522,29 @@ function AppContent({
                 <button
                   type="button"
                   onClick={onToggleTheme}
-                  aria-pressed={theme === 'dark'}
-                  aria-label={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
-                  title={theme === 'dark' ? t.themeToggleToLight : t.themeToggleToDark}
+                  aria-label={
+                    theme === 'auto'
+                      ? t.themeToggleToLight
+                      : theme === 'light'
+                        ? t.themeToggleToDark
+                        : t.themeToggleToAuto
+                  }
+                  title={`${t.themeLabel}: ${
+                    theme === 'auto'
+                      ? t.themeAuto
+                      : theme === 'light'
+                        ? t.themeLight
+                        : t.themeDark
+                  }`}
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] text-[#161517] transition-colors hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f] sm:hidden cursor-pointer"
                 >
-                  {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                  {theme === 'auto' ? (
+                    <Monitor size={15} />
+                  ) : theme === 'dark' ? (
+                    <Moon size={15} />
+                  ) : (
+                    <Sun size={15} />
+                  )}
                 </button>
 
                 {/* Mobile grouped preferences button (language, text size, install) */}
@@ -634,24 +681,48 @@ function AppContent({
                       <span className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
                         {t.themeLabel}
                       </span>
-                      <button
-                        type="button"
-                        onClick={onToggleTheme}
-                        aria-pressed={theme === 'dark'}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1.5 text-[11px] font-bold text-[#161517] transition-colors hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] cursor-pointer"
-                      >
-                        {theme === 'dark' ? (
-                          <>
-                            <Sun size={13} className="text-[#f3cf1f]" />
-                            <span>{t.themeDark}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Moon size={13} className="text-[#FF5412]" />
-                            <span>{t.themeLight}</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center rounded-xl border border-[#E2DFE7] bg-[#EFECE6] p-0.5 text-[11px] font-bold dark:border-[#34313A] dark:bg-[#161517]">
+                        <button
+                          type="button"
+                          onClick={() => onChangeTheme('auto')}
+                          title={t.themeAuto}
+                          aria-label={t.themeAuto}
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 transition-colors cursor-pointer ${
+                            theme === 'auto'
+                              ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                              : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
+                          }`}
+                        >
+                          <Monitor size={12} />
+                          <span>{t.themeAuto}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeTheme('light')}
+                          title={t.themeLight}
+                          aria-label={t.themeLight}
+                          className={`rounded-lg p-1.5 transition-colors cursor-pointer ${
+                            theme === 'light'
+                              ? 'bg-[#f3cf1f] text-[#161517]'
+                              : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
+                          }`}
+                        >
+                          <Sun size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeTheme('dark')}
+                          title={t.themeDark}
+                          aria-label={t.themeDark}
+                          className={`rounded-lg p-1.5 transition-colors cursor-pointer ${
+                            theme === 'dark'
+                              ? 'bg-[#161517] text-[#f3cf1f] ring-1 ring-[#f3cf1f]/60'
+                              : 'text-[#4A4752] hover:text-[#161517] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2]'
+                          }`}
+                        >
+                          <Moon size={12} />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#ECE8F0] dark:border-[#34313A] pt-2.5">
@@ -907,7 +978,7 @@ function AppContent({
 
 const LARGE_TEXT_STORAGE_KEY = 'motupe360_large_text';
 const THEME_STORAGE_KEY = 'peruen360_theme';
-type ThemeMode = 'light' | 'dark';
+type ThemeMode = 'auto' | 'light' | 'dark';
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());
@@ -920,28 +991,60 @@ export function App() {
   });
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
-      return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark' || saved === 'auto') {
+        return saved;
+      }
+      return 'auto';
     } catch {
-      return 'light';
+      return 'auto';
     }
   });
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    setSystemPrefersDark(media.matches);
+    const onMediaChange = (event: MediaQueryListEvent) => {
+      setSystemPrefersDark(event.matches);
+    };
+    media.addEventListener('change', onMediaChange);
+    return () => media.removeEventListener('change', onMediaChange);
+  }, []);
+
+  const resolvedTheme: 'light' | 'dark' =
+    theme === 'auto' ? (systemPrefersDark ? 'dark' : 'light') : theme;
 
   useEffect(() => {
     document.documentElement.classList.toggle('motupe-large-text', largeText);
   }, [largeText]);
 
   useEffect(() => {
-    const isDark = theme === 'dark';
+    const isDark = resolvedTheme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', isDark ? '#161517' : '#F7F6F2');
     }
-  }, [theme]);
+  }, [resolvedTheme]);
+
+  const handleChangeTheme = useCallback((next: ThemeMode) => {
+    setTheme(next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => {
-      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      const next: ThemeMode =
+        prev === 'auto' ? 'light' : prev === 'light' ? 'dark' : 'auto';
       try {
         window.localStorage.setItem(THEME_STORAGE_KEY, next);
       } catch {
@@ -977,7 +1080,9 @@ export function App() {
         largeText={largeText}
         onToggleLargeText={handleToggleLargeText}
         theme={theme}
+        resolvedTheme={resolvedTheme}
         onToggleTheme={handleToggleTheme}
+        onChangeTheme={handleChangeTheme}
       />
     </AuthProvider>
   );
