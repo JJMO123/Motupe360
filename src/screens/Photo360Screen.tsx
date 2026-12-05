@@ -9,7 +9,6 @@ import {
   Compass,
   Footprints,
   Heart,
-  Loader2,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -21,14 +20,13 @@ import {
   QrCode,
   RotateCcw,
   Share2,
-  Sparkles,
   Square,
   Store,
   Sun,
   Volume2,
 } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LocationMap } from '../components/LocationMap';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { PanoramaViewer } from '../components/PanoramaViewer';
@@ -47,11 +45,7 @@ import {
   haversineKm,
   useAllPlaces,
 } from '../utils/customPlaces';
-import {
-  getCachedAudioBlob,
-  loadBusinessesCache,
-  saveCachedAudioBlob,
-} from '../utils/offlineCache';
+import { loadBusinessesCache } from '../utils/offlineCache';
 import {
   BusinessRecord,
   mapBusinessDoc,
@@ -125,7 +119,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   onSetTourActive,
 }) => {
   const { allPlaces, loadingCustom } = useAllPlaces();
-  const { allCities } = useAllCities();
+  const allCities = useAllCities();
 
   const place = useMemo(
     () => allPlaces.find((p) => p.id === placeId),
@@ -279,43 +273,23 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   }, [touristBusinesses, coordinates, placeCity.center, placeCityId]);
   const speechSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window;
-  const audioSupported =
-    speechSupported || typeof Audio !== 'undefined';
-
-  const audioElementRef = useRef<HTMLAudioElement | null>(null);
-  const audioObjectUrlRef = useRef<string | null>(null);
-  const audioRequestIdRef = useRef(0);
-  const [loadingAudio, setLoadingAudio] = useState(false);
-  const [audioSourceKind, setAudioSourceKind] = useState<'ai' | 'device' | null>(null);
+  const audioSupported = speechSupported;
 
   const stopAllAudio = useCallback(() => {
-    audioRequestIdRef.current += 1;
-    if (audioElementRef.current) {
-      audioElementRef.current.pause();
-      audioElementRef.current.onended = null;
-      audioElementRef.current.onerror = null;
-      audioElementRef.current = null;
-    }
-    if (audioObjectUrlRef.current) {
-      URL.revokeObjectURL(audioObjectUrlRef.current);
-      audioObjectUrlRef.current = null;
-    }
     if (speechSupported) {
       window.speechSynthesis.cancel();
     }
-    setLoadingAudio(false);
     setIsSpeaking(false);
     setIsPausedSpeech(false);
-    setAudioSourceKind(null);
   }, [speechSupported]);
 
-  const speakWithDeviceSpeech = useCallback(
-    (script: string, requestId: number) => {
-      if (!speechSupported || requestId !== audioRequestIdRef.current) {
-        setLoadingAudio(false);
-        return;
-      }
+  const speakPlace = useCallback(
+    (targetName: string, targetDesc: string, extraHint?: string) => {
+      if (!speechSupported) return;
       window.speechSynthesis.cancel();
+      const script = extraHint
+        ? `${targetName}. ${targetDesc} ${extraHint}`
+        : `${targetName}. ${targetDesc}`;
       const utterance = new SpeechSynthesisUtterance(script);
       utterance.lang = lang === 'en' ? 'en-US' : 'es-PE';
       const voice = pickPreferredVoice(lang);
@@ -324,114 +298,16 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       utterance.onend = () => {
         setIsSpeaking(false);
         setIsPausedSpeech(false);
-        setAudioSourceKind(null);
       };
       utterance.onerror = () => {
         setIsSpeaking(false);
         setIsPausedSpeech(false);
-        setAudioSourceKind(null);
       };
-      setLoadingAudio(false);
-      setAudioSourceKind('device');
       setIsSpeaking(true);
       setIsPausedSpeech(false);
       window.speechSynthesis.speak(utterance);
     },
     [lang, speechSupported]
-  );
-
-  const speakPlace = useCallback(
-    (targetName: string, targetDesc: string, extraHint?: string) => {
-      stopAllAudio();
-      const requestId = audioRequestIdRef.current;
-      const script = extraHint
-        ? `${targetName}. ${targetDesc} ${extraHint}`
-        : `${targetName}. ${targetDesc}`;
-
-      const playWavBlob = async (blob: Blob): Promise<boolean> => {
-        if (requestId !== audioRequestIdRef.current || typeof Audio === 'undefined') {
-          return false;
-        }
-        const objUrl = URL.createObjectURL(blob);
-        audioObjectUrlRef.current = objUrl;
-        const audio = new Audio(objUrl);
-        audioElementRef.current = audio;
-        audio.onended = () => {
-          stopAllAudio();
-        };
-        audio.onerror = () => {
-          stopAllAudio();
-        };
-        try {
-          await audio.play();
-          if (requestId !== audioRequestIdRef.current) {
-            stopAllAudio();
-            return false;
-          }
-          setLoadingAudio(false);
-          setAudioSourceKind('ai');
-          setIsSpeaking(true);
-          setIsPausedSpeech(false);
-          return true;
-        } catch {
-          return false;
-        }
-      };
-
-      const cacheKey = `tts_v1_${place?.id || 'custom'}_${lang}_${targetName.slice(0, 32)}`;
-
-      void (async () => {
-        try {
-          const cachedBlob = await getCachedAudioBlob(cacheKey);
-          if (requestId !== audioRequestIdRef.current) return;
-          if (cachedBlob && (await playWavBlob(cachedBlob))) {
-            return;
-          }
-
-          if (navigator.onLine) {
-            setLoadingAudio(true);
-            const response = await fetch('/api/tts', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                text: script,
-                lang,
-                placeId: place?.id || '',
-              }),
-              signal: AbortSignal.timeout(18000),
-            });
-
-            if (requestId !== audioRequestIdRef.current) return;
-
-            if (response.ok) {
-              const payload = (await response.json()) as {
-                audioBase64?: string;
-                mimeType?: string;
-              };
-              if (payload.audioBase64) {
-                const binary = window.atob(payload.audioBase64);
-                const bytes = new Uint8Array(binary.length);
-                for (let i = 0; i < binary.length; i += 1) {
-                  bytes[i] = binary.charCodeAt(i);
-                }
-                const wavBlob = new Blob([bytes], {
-                  type: payload.mimeType || 'audio/wav',
-                });
-                void saveCachedAudioBlob(cacheKey, wavBlob);
-                if (await playWavBlob(wavBlob)) {
-                  return;
-                }
-              }
-            }
-          }
-        } catch {
-          // fallback seamlessly to browser speech synthesis
-        }
-
-        speakWithDeviceSpeech(script, requestId);
-      })();
-    },
-    [lang, place?.id, speakWithDeviceSpeech, stopAllAudio]
   );
 
   useEffect(() => {
@@ -620,29 +496,17 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   };
 
   const handleToggleAudioGuide = () => {
-    if (loadingAudio) {
-      stopAllAudio();
-      return;
-    }
     if (!audioSupported) {
       setShowScriptDrawer(true);
       return;
     }
     if (isSpeaking && !isPausedSpeech) {
-      if (audioElementRef.current) {
-        audioElementRef.current.pause();
-      } else if (speechSupported) {
-        window.speechSynthesis.pause();
-      }
+      window.speechSynthesis.pause();
       setIsPausedSpeech(true);
       return;
     }
     if (isSpeaking && isPausedSpeech) {
-      if (audioElementRef.current) {
-        void audioElementRef.current.play();
-      } else if (speechSupported) {
-        window.speechSynthesis.resume();
-      }
+      window.speechSynthesis.resume();
       setIsPausedSpeech(false);
       return;
     }
@@ -1138,23 +1002,11 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                     <Volume2 size={19} className={isSpeaking && !isPausedSpeech ? 'animate-pulse' : ''} />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
-                        {t.audioGuideTitle}
-                      </h2>
-                      {audioSourceKind === 'ai' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7DF] px-2 py-0.5 text-[10px] font-bold text-[#9E7B00] dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f]">
-                          <Sparkles size={10} />
-                          IA
-                        </span>
-                      )}
-                    </div>
+                    <h2 className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      {t.audioGuideTitle}
+                    </h2>
                     <p className="text-xs text-[#4A4752] dark:text-[#C6C2CE]">
-                      {loadingAudio
-                        ? lang === 'en'
-                          ? 'Generating natural voice narration…'
-                          : 'Preparando voz natural de guía…'
-                        : t.audioGuideOfflineHint}
+                      {t.audioGuideOfflineHint}
                     </p>
                   </div>
                 </div>
@@ -1167,12 +1019,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                         onClick={handleToggleAudioGuide}
                         className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3.5 text-xs font-semibold text-white transition-all hover:brightness-110 cursor-pointer"
                       >
-                        {loadingAudio ? (
-                          <>
-                            <Loader2 size={14} className="animate-spin" />
-                            <span>{lang === 'en' ? 'Loading…' : 'Cargando…'}</span>
-                          </>
-                        ) : isSpeaking && !isPausedSpeech ? (
+                        {isSpeaking && !isPausedSpeech ? (
                           <>
                             <Pause size={14} />
                             <span>{t.audioGuidePause}</span>

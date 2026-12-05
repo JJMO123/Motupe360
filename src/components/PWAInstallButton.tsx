@@ -80,21 +80,30 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
                     1
                   </span>
-                  <span className="inline-flex flex-wrap items-center gap-1">
-                    {t.iosStep1} <Share size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
-                  </span>
+                  <span>{t.iosStep1Safari}</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
                     2
                   </span>
-                  <span>{t.iosStep2}</span>
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {t.iosStep2Share} <Share size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
+                    3
+                  </span>
+                  <span>{t.iosStep3Home}</span>
                 </li>
               </ol>
+              <p className="mt-3.5 rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs leading-relaxed text-[#4A4752] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#C6C2CE]">
+                {t.iosUpdatesNote}
+              </p>
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-95 cursor-pointer"
+                className="mt-4 w-full rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-95 cursor-pointer"
               >
                 {t.gotIt}
               </button>

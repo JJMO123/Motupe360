@@ -20,7 +20,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useEffect, useMemo, useState } from 'react';
 import { SupportCreatorModal } from '../components/SupportCreatorModal';
 import { useAuth } from '../context/AuthContext';
-import { getCityById } from '../data/cities';
+import { getCityById, useAllCities } from '../data/cities';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
 import { useAllPlaces } from '../utils/customPlaces';
@@ -56,7 +56,11 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   activeCityId,
 }) => {
   const t = uiText[lang];
-  const activeCity = useMemo(() => getCityById(activeCityId), [activeCityId]);
+  const allCities = useAllCities();
+  const activeCity = useMemo(
+    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
+    [allCities, activeCityId]
+  );
   const { allPlaces } = useAllPlaces();
   const cityPlacesCount = useMemo(
     () => allPlaces.filter((p) => (p.cityId || 'motupe') === activeCityId).length,

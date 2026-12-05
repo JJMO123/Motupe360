@@ -18,11 +18,8 @@ import {
   CalendarDays,
   Camera,
   Check,
-  ChevronDown,
-  ChevronUp,
   Compass,
   Copy,
-  ExternalLink,
   Eye,
   FileBarChart2,
   Flag,
@@ -38,7 +35,6 @@ import {
   QrCode,
   RefreshCw,
   Smartphone,
-  Sparkles,
   Store,
   Trash2,
   UserCheck,
@@ -171,7 +167,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   lang,
   activeCityId = DEFAULT_CITY_ID,
 }) => {
-  const { user, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const allCities = useAllCities();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<
@@ -232,12 +228,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [placeIsFull360, setPlaceIsFull360] = useState<boolean | null>(null);
   const [uploadingPlaceImage, setUploadingPlaceImage] = useState(false);
   const [placeStorageUploaded, setPlaceStorageUploaded] = useState(false);
-  const [analyzingPlace, setAnalyzingPlace] = useState(false);
-  const [placeAiMessage, setPlaceAiMessage] = useState<string | null>(null);
-  const [placeAiGroundingLinks, setPlaceAiGroundingLinks] = useState<
-    Array<{ title: string; uri: string }>
-  >([]);
-  const [showPlaceDetails, setShowPlaceDetails] = useState(false);
   const [placeFormError, setPlaceFormError] = useState<string | null>(null);
   const [savingPlace, setSavingPlace] = useState(false);
   const placeFileRef = useRef<HTMLInputElement | null>(null);
@@ -654,7 +644,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     if (!file) return;
     try {
       const uploaded = await uploadHighResPhotoWithFallback(file, 'community', editingCommId || 'edit');
-      setEditCommImageDataUrl(uploaded.url);
+      setEditCommImageDataUrl(uploaded.imageUrl);
       setEditCommIs360(uploaded.is360);
       setEditCommError(null);
     } catch {
@@ -779,7 +769,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         'businesses',
         editingBizId || bizName || 'biz'
       );
-      setBizImageDataUrl(uploaded.url);
+      setBizImageDataUrl(uploaded.imageUrl);
       setBizIs360(uploaded.is360);
       setBizFormError(null);
     } catch {
@@ -974,10 +964,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceIsFull360(null);
     setUploadingPlaceImage(false);
     setPlaceStorageUploaded(false);
-    setAnalyzingPlace(false);
-    setPlaceAiMessage(null);
-    setPlaceAiGroundingLinks([]);
-    setShowPlaceDetails(false);
     setPlaceFormError(null);
   };
 
@@ -1008,10 +994,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceIsFull360(item.is360);
     setPlaceAuthor(item.authorName || 'Comunidad Perú 360°');
     setPlaceStatus('active');
-    setPlaceAiMessage(
-      `Foto de comunidad "${item.title}" lista para promover. Toca "Autocompletar con IA" si deseas ampliar la historia o pulsa Guardar.`
-    );
-    setShowPlaceDetails(true);
     setShowPlaceForm(true);
     setActiveTab('places');
   };
@@ -1046,127 +1028,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setPlaceThumbnailDataUrl(item.thumbnailDataUrl);
     setPlaceImageDims(null);
     setPlaceIsFull360(null);
-    setPlaceAiMessage(null);
-    setPlaceAiGroundingLinks([]);
-    setShowPlaceDetails(true);
     setPlaceFormError(null);
     setShowPlaceForm(true);
-  };
-
-  const handleAnalyzePlaceWithAi = async () => {
-    const targetUrl = (
-      placeSourceType === 'google_maps'
-        ? placeGoogleMapsEmbed || placeMapsCoordsLink
-        : placeMapsCoordsLink || placeGoogleMapsEmbed
-    ).trim();
-
-    if (!targetUrl && !placeThumbnailDataUrl) {
-      setPlaceFormError(
-        'Pega el enlace de Google Maps o sube la foto 360° para que la IA identifique el lugar.'
-      );
-      return;
-    }
-
-    if (!user) {
-      setPlaceFormError('Debes tener tu sesión de administrador activa para usar la IA.');
-      return;
-    }
-
-    setAnalyzingPlace(true);
-    setPlaceFormError(null);
-    setPlaceAiMessage(null);
-
-    try {
-      const idToken = await user.getIdToken();
-      const response = await fetch('/api/analyze-place', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          mapsUrl: targetUrl || undefined,
-          imageDataUrl:
-            placeThumbnailDataUrl && placeThumbnailDataUrl.startsWith('data:image/')
-              ? placeThumbnailDataUrl
-              : undefined,
-          availableCities: allCities.map((c) => ({
-            id: c.id,
-            name: c.name,
-            department: c.department,
-          })),
-        }),
-      });
-
-      const rawResponseText = await response.text().catch(() => '');
-      let data: {
-        error?: string;
-        expandedUrl?: string;
-        groundingLinks?: Array<{ title: string; uri: string }>;
-        place?: {
-          cityId?: string;
-          name?: string;
-          nameEn?: string;
-          category?: PlaceCategory;
-          description?: string;
-          descriptionEn?: string;
-          descriptionLong?: string;
-          descriptionLongEn?: string;
-          bestTime?: string;
-          duration?: string;
-          access?: string;
-          distance?: string;
-          latitude?: number;
-          longitude?: number;
-          author?: string;
-        };
-      } = {};
-      if (rawResponseText) {
-        try {
-          data = JSON.parse(rawResponseText) as typeof data;
-        } catch {
-          data = {};
-        }
-      }
-
-      if (!response.ok || !data.place) {
-        setPlaceFormError(
-          data.error ||
-            (response.status >= 500
-              ? `Error ${response.status} en el servidor de IA. Verifica que Vercel esté redesplegado con GEMINI_API_KEY activa.`
-              : 'No se pudo analizar ese enlace con IA. Puedes subir la foto 360° primero y volver a tocar "Autocompletar con IA", o intentar con otro enlace.')
-        );
-        return;
-      }
-
-      const aiPlace = data.place;
-      if (aiPlace.cityId) setPlaceCityId(aiPlace.cityId);
-      if (aiPlace.name) setPlaceName(aiPlace.name);
-      if (aiPlace.nameEn) setPlaceNameEn(aiPlace.nameEn);
-      if (aiPlace.category) setPlaceCategory(aiPlace.category);
-      if (aiPlace.description) setPlaceDesc(aiPlace.description);
-      if (aiPlace.descriptionEn) setPlaceDescEn(aiPlace.descriptionEn);
-      if (aiPlace.descriptionLong) setPlaceDescLong(aiPlace.descriptionLong);
-      if (aiPlace.descriptionLongEn) setPlaceDescLongEn(aiPlace.descriptionLongEn);
-      if (aiPlace.bestTime) setPlaceBestTime(aiPlace.bestTime);
-      if (aiPlace.duration) setPlaceDuration(aiPlace.duration);
-      if (aiPlace.access) setPlaceAccess(aiPlace.access);
-      if (aiPlace.distance) setPlaceDistance(aiPlace.distance);
-      if (typeof aiPlace.latitude === 'number') setPlaceLatitude(aiPlace.latitude.toFixed(6));
-      if (typeof aiPlace.longitude === 'number') setPlaceLongitude(aiPlace.longitude.toFixed(6));
-      if (aiPlace.author && !placeAuthor.trim()) setPlaceAuthor(aiPlace.author);
-
-      setPlaceAiGroundingLinks(Array.isArray(data.groundingLinks) ? data.groundingLinks : []);
-      setPlaceAiMessage(
-        placePanoramaDataUrl
-          ? `IA completó los datos de "${aiPlace.name || 'lugar'}" (${getCityById(aiPlace.cityId).shortName}). Ya puedes revisar y guardar.`
-          : `IA completó los datos de "${aiPlace.name || 'lugar'}" (${getCityById(aiPlace.cityId).shortName}). Solo sube la foto 360° y guarda.`
-      );
-    } catch {
-      setPlaceFormError('Error de red al conectar con el servicio de análisis IA.');
-    } finally {
-      setAnalyzingPlace(false);
-    }
   };
 
   const handlePlaceFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1181,7 +1044,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       setPlaceThumbnailDataUrl(uploaded.thumbnailUrl);
       setPlaceImageDims({ width: uploaded.width, height: uploaded.height });
       setPlaceIsFull360(uploaded.isFull360);
-      setPlaceStorageUploaded(uploaded.storageUploaded);
+      setPlaceStorageUploaded(uploaded.storedInCloud);
     } catch {
       setPlaceFormError('No se pudo procesar la foto 360°. Prueba con otra imagen JPG/PNG.');
     } finally {
@@ -1219,21 +1082,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     const lng = Number(placeLongitude);
 
     if (cleanName.length < 2) {
-      setShowPlaceDetails(true);
-      setPlaceFormError(
-        'Ingresa el nombre del lugar o usa "Autocompletar con IA" con el enlace de Google Maps.'
-      );
+      setPlaceFormError('Ingresa el nombre del lugar (mínimo 2 caracteres).');
       return;
     }
     if (cleanDesc.length < 6) {
-      setShowPlaceDetails(true);
-      setPlaceFormError(
-        'Ingresa una descripción breve o usa "Autocompletar con IA" para generarla automáticamente.'
-      );
+      setPlaceFormError('Ingresa una descripción breve para el lugar (mínimo 6 caracteres).');
       return;
     }
     if (cleanDescLong.length < 10) {
-      setShowPlaceDetails(true);
       setPlaceFormError('La descripción detallada debe tener al menos 10 caracteres.');
       return;
     }
@@ -1244,7 +1100,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
     if (placeSourceType === 'google_maps') {
       if (!parsedEmbedSrc || parsedEmbedSrc.length > 700) {
-        setShowPlaceDetails(true);
         setPlaceFormError(
           'Pega un código iframe o enlace válido de Google Maps Embed (https://www.google.com/maps/embed?...).'
         );
@@ -1275,7 +1130,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       lng < -180 ||
       lng > 180
     ) {
-      setShowPlaceDetails(true);
       setPlaceFormError('Las coordenadas GPS son inválidas.');
       return;
     }
@@ -1423,7 +1277,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setCityFormError(null);
     try {
       const uploaded = await uploadHighResPhotoWithFallback(file, 'cities', citySlug || cityName || 'city');
-      setCityHeroImage(uploaded.url);
+      setCityHeroImage(uploaded.imageUrl);
     } catch {
       setCityFormError('No se pudo cargar la imagen principal de la ciudad.');
     } finally {
@@ -3025,18 +2879,119 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     </button>
                   </div>
 
-                  {/* Step 1: AI Auto-fill from Google Maps Link OR uploaded 360° photo */}
-                  <div className="rounded-xl border border-[#E5BD0F] bg-gradient-to-br from-[#FFFDF5] to-[#FFF7DF] p-3.5 dark:border-[#f3cf1f]/40 dark:from-[#28262C] dark:to-[#1F1E22]">
-                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold text-[#9E7B00] dark:text-[#f3cf1f]">
-                      <Sparkles size={14} />
-                      <span>1. Pega el enlace de Google Maps o sube tu foto 360°</span>
-                    </div>
-                    <p className="mb-2.5 text-[11px] leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
-                      Pega cualquier link de Google Maps (incluso enlaces cortos{' '}
-                      <code className="rounded bg-[#EFECE6] px-1 text-[#9E7B00] dark:bg-transparent dark:px-0 dark:text-[#f3cf1f]">maps.app.goo.gl/...</code> que rotan al instante) o sube primero la foto abajo y toca{' '}
-                      <strong className="text-[#161517] dark:text-[#F7F6F2]">Autocompletar con IA</strong> para detectar ciudad, nombre, historia, horarios y GPS.
+                  {/* Step 1: Manual Place Info & Free Local GPS Extractor */}
+                  <div className="space-y-3 rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] p-3.5 dark:border-[#34313A] dark:bg-[#28262C]">
+                    <p className="text-xs font-extrabold text-[#161517] dark:text-[#F7F6F2]">
+                      1. Información del lugar y ubicación GPS
                     </p>
-                    <div className="flex flex-col gap-2 sm:flex-row">
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <select
+                        aria-label={t.adminCityLabel}
+                        value={placeCityId}
+                        onChange={(e) => {
+                          const nextCity = getCityById(e.target.value);
+                          setPlaceCityId(nextCity.id);
+                          if (!editingPlaceId && !placeMapsCoordsLink) {
+                            setPlaceLatitude(nextCity.center.latitude.toFixed(4));
+                            setPlaceLongitude(nextCity.center.longitude.toFixed(4));
+                          }
+                        }}
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs font-semibold text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f] sm:col-span-2"
+                      >
+                        {allCities.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {t.adminCityLabel}: {c.name} ({c.department})
+                          </option>
+                        ))}
+                      </select>
+
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={placeName}
+                        onChange={(e) => setPlaceName(e.target.value)}
+                        placeholder="Nombre del lugar * (ej. Plaza de Armas)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs font-semibold text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                      />
+
+                      <select
+                        value={placeCategory}
+                        onChange={(e) => setPlaceCategory(e.target.value as PlaceCategory)}
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f]"
+                      >
+                        <option value="nature">{t.catNature}</option>
+                        <option value="culture">{t.catCulture}</option>
+                        <option value="religious">{t.catReligious}</option>
+                      </select>
+
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={placeNameEn}
+                        onChange={(e) => setPlaceNameEn(e.target.value)}
+                        placeholder="Nombre en inglés (opcional)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f] sm:col-span-2"
+                      />
+                    </div>
+
+                    <input
+                      type="text"
+                      maxLength={250}
+                      value={placeDesc}
+                      onChange={(e) => setPlaceDesc(e.target.value)}
+                      placeholder="Descripción corta * (para la tarjeta en Explorar)"
+                      className="w-full rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                    />
+
+                    <textarea
+                      maxLength={1500}
+                      rows={3}
+                      value={placeDescLong}
+                      onChange={(e) => setPlaceDescLong(e.target.value)}
+                      placeholder="Historia y detalles del lugar * (también se usará en la Audioguía)..."
+                      className="w-full rounded-lg border border-[#E2DFE7] bg-white p-2.5 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                    />
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={placeBestTime}
+                        onChange={(e) => setPlaceBestTime(e.target.value)}
+                        placeholder="Mejor horario (ej. 8am – 5pm)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                      />
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={placeDuration}
+                        onChange={(e) => setPlaceDuration(e.target.value)}
+                        placeholder="Duración (ej. 30 min)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                      />
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={placeAccess}
+                        onChange={(e) => setPlaceAccess(e.target.value)}
+                        placeholder="Acceso (ej. Libre / Mototaxi)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                      />
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={placeDistance}
+                        onChange={(e) => setPlaceDistance(e.target.value)}
+                        placeholder="Distancia desde la Plaza"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                      />
+                    </div>
+
+                    <div className="rounded-lg border border-[#E2DFE7] bg-white p-2.5 dark:border-[#34313A] dark:bg-[#1F1E22]">
+                      <label className="mb-1 block text-[11px] font-bold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Extraer GPS desde un enlace de Google Maps (opcional, sin costo)
+                      </label>
                       <input
                         type="text"
                         value={placeMapsCoordsLink}
@@ -3049,61 +3004,41 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                             setPlaceLongitude(coords.longitude.toFixed(6));
                           }
                         }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            void handleAnalyzePlaceWithAi();
-                          }
-                        }}
-                        placeholder="https://maps.app.goo.gl/... o https://www.google.com/maps/..."
-                        className="flex-1 rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                        placeholder="https://www.google.com/maps/@-6.1530,-79.7140,..."
+                        className="mb-2 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                       />
-                      <button
-                        type="button"
-                        onClick={() => void handleAnalyzePlaceWithAi()}
-                        disabled={analyzingPlace}
-                        className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3.5 text-xs font-bold text-white shadow-xs transition-all hover:brightness-110 disabled:opacity-60 cursor-pointer"
-                      >
-                        {analyzingPlace ? (
-                          <Loader2 size={14} className="animate-spin" />
-                        ) : (
-                          <Sparkles size={14} />
-                        )}
-                        <span>
-                          {analyzingPlace ? 'Analizando lugar...' : 'Autocompletar con IA'}
-                        </span>
-                      </button>
-                    </div>
-
-                    {placeAiMessage && (
-                      <div className="mt-2.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-900 dark:border-emerald-500/35 dark:bg-emerald-950/45 dark:text-emerald-200">
-                        <p>{placeAiMessage}</p>
-                        {placeAiGroundingLinks.length > 0 && (
-                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-emerald-800 dark:text-emerald-300">Fuentes Google Maps:</span>
-                            {placeAiGroundingLinks.map((gl) => (
-                              <a
-                                key={gl.uri}
-                                href={gl.uri}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-md border border-[#E2DFE7] bg-white px-2 py-0.5 text-[10px] font-bold text-[#9E7B00] underline-offset-2 hover:underline dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#f3cf1f]"
-                              >
-                                <span>{gl.title}</span>
-                                <ExternalLink size={10} />
-                              </a>
-                            ))}
-                          </div>
-                        )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={placeLatitude}
+                          onChange={(e) => setPlaceLatitude(e.target.value)}
+                          placeholder="Latitud (ej. -6.1530)"
+                          className="min-w-[130px] flex-1 rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                        />
+                        <input
+                          type="text"
+                          value={placeLongitude}
+                          onChange={(e) => setPlaceLongitude(e.target.value)}
+                          placeholder="Longitud (ej. -79.7140)"
+                          className="min-w-[130px] flex-1 rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleUseCurrentGpsForPlace}
+                          className="flex min-h-[34px] items-center gap-1 rounded-lg border border-[#E5BD0F] bg-[#FFFDF5] px-3 text-[11px] font-bold text-[#9E7B00] hover:border-[#FF5412] dark:border-[#f3cf1f]/50 dark:bg-[#28262C] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f] cursor-pointer"
+                        >
+                          <LocateFixed size={13} />
+                          <span>{t.adminPlaceUseMyGps}</span>
+                        </button>
                       </div>
-                    )}
+                    </div>
                   </div>
 
-                  {/* Step 2: Upload 360° Photo + Live 360° Preview */}
-                  <div className="rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] p-3.5 dark:border-[#34313A] dark:bg-[#28262C]">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  {/* Step 2: Upload 360° Photo or Google Maps Embed + Live 360° Preview */}
+                  <div className="space-y-2.5 rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] p-3.5 dark:border-[#34313A] dark:bg-[#28262C]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-extrabold text-[#161517] dark:text-[#F7F6F2]">
-                        2. Sube la foto 360° descargada
+                        2. Vista 360° (foto propia o embed de Google Maps)
                       </span>
                       <div className="flex items-center gap-1.5">
                         {placeIsFull360 !== null && (
@@ -3129,6 +3064,52 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         )}
                       </div>
                     </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPlaceSourceType('local')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          placeSourceType === 'local'
+                            ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                            : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60'
+                        }`}
+                      >
+                        Visor 360° en la app (como Motupe)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPlaceSourceType('google_maps')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          placeSourceType === 'google_maps'
+                            ? 'bg-[#f3cf1f] text-[#161517]'
+                            : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60'
+                        }`}
+                      >
+                        Enlace embebido Google Maps
+                      </button>
+                    </div>
+
+                    {placeSourceType === 'google_maps' && (
+                      <div className="space-y-1.5">
+                        <textarea
+                          rows={2}
+                          value={placeGoogleMapsEmbed}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPlaceGoogleMapsEmbed(val);
+                            const coords = extractCoordinatesFromMapsUrl(val);
+                            if (coords) {
+                              setPlaceLatitude(coords.latitude.toFixed(6));
+                              setPlaceLongitude(coords.longitude.toFixed(6));
+                            }
+                          }}
+                          placeholder='Pega aquí el <iframe src="https://www.google.com/maps/embed?pb=...">...'
+                          className="w-full rounded-lg border border-[#E2DFE7] bg-white p-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                        />
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
@@ -3184,20 +3165,12 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Step 3: Optional Creator Credits & Summary */}
+                  {/* Step 3: Optional Creator Credits */}
                   <div className="rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] p-3.5 dark:border-[#34313A] dark:bg-[#28262C]">
                     <p className="mb-2 text-xs font-extrabold text-[#161517] dark:text-[#F7F6F2]">
-                      3. Nombre y créditos del creador (opcional)
+                      3. Créditos del creador ({placeSourceType === 'google_maps' ? 'obligatorio' : 'opcional'})
                     </p>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      <input
-                        type="text"
-                        maxLength={100}
-                        value={placeName}
-                        onChange={(e) => setPlaceName(e.target.value)}
-                        placeholder="Nombre del lugar (se llena solo con IA)"
-                        className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs font-semibold text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f] sm:col-span-2"
-                      />
                       <input
                         type="text"
                         maxLength={100}
@@ -3206,7 +3179,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         placeholder={
                           placeSourceType === 'google_maps'
                             ? 'Nombre del creador (obligatorio)'
-                            : 'Nombre del creador en Google Maps (opcional)'
+                            : 'Nombre del creador o fotógrafo (opcional)'
                         }
                         className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                       />
@@ -3220,218 +3193,6 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       />
                     </div>
                   </div>
-
-                  {/* AI-filled Summary Pill + Collapsible Detailed Fields */}
-                  {placeName && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-[11px] text-[#4A4752] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE]">
-                      <div className="min-w-0 flex-1">
-                        <span className="font-bold text-[#9E7B00] dark:text-[#f3cf1f]">
-                          {getCityById(placeCityId).shortName}
-                        </span>{' '}
-                        · {placeCategory} ·{' '}
-                        <span className="tabular-nums">
-                          {placeLatitude}, {placeLongitude}
-                        </span>
-                        {placeDesc && (
-                          <p className="mt-0.5 truncate text-[#6F6A7A] dark:text-[#948F9E]">{placeDesc}</p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowPlaceDetails((prev) => !prev)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1 text-[11px] font-bold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
-                      >
-                        <span>
-                          {showPlaceDetails ? 'Ocultar detalles' : 'Revisar / editar detalles'}
-                        </span>
-                        {showPlaceDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                      </button>
-                    </div>
-                  )}
-
-                  {!placeName && (
-                    <button
-                      type="button"
-                      onClick={() => setShowPlaceDetails((prev) => !prev)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#4A4752] hover:text-[#FF5412] dark:text-[#C6C2CE] dark:hover:text-[#f3cf1f] cursor-pointer"
-                    >
-                      <span>
-                        {showPlaceDetails
-                          ? 'Ocultar edición manual'
-                          : 'O llenar / editar todos los datos manualmente'}
-                      </span>
-                      {showPlaceDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                    </button>
-                  )}
-
-                  {showPlaceDetails && (
-                    <div className="space-y-3 rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] p-3 dark:border-[#34313A] dark:bg-[#28262C]">
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <select
-                          aria-label={t.adminCityLabel}
-                          value={placeCityId}
-                          onChange={(e) => {
-                            const nextCity = getCityById(e.target.value);
-                            setPlaceCityId(nextCity.id);
-                            if (!editingPlaceId && !placeMapsCoordsLink) {
-                              setPlaceLatitude(nextCity.center.latitude.toFixed(4));
-                              setPlaceLongitude(nextCity.center.longitude.toFixed(4));
-                            }
-                          }}
-                          className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs font-semibold text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f] sm:col-span-2"
-                        >
-                          {allCities.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {t.adminCityLabel}: {c.name} ({c.department})
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="text"
-                          maxLength={100}
-                          value={placeNameEn}
-                          onChange={(e) => setPlaceNameEn(e.target.value)}
-                          placeholder="Nombre en inglés (opcional)"
-                          className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                        />
-                        <select
-                          value={placeCategory}
-                          onChange={(e) => setPlaceCategory(e.target.value as PlaceCategory)}
-                          className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:focus:border-[#f3cf1f]"
-                        >
-                          <option value="nature">{t.catNature}</option>
-                          <option value="culture">{t.catCulture}</option>
-                          <option value="religious">{t.catReligious}</option>
-                        </select>
-                        <input
-                          type="text"
-                          maxLength={100}
-                          value={placeBestTime}
-                          onChange={(e) => setPlaceBestTime(e.target.value)}
-                          placeholder="Mejor horario (ej. 8am – 5pm)"
-                          className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                        />
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={placeDuration}
-                          onChange={(e) => setPlaceDuration(e.target.value)}
-                          placeholder="Duración (ej. 30 min)"
-                          className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                        />
-                        <input
-                          type="text"
-                          maxLength={120}
-                          value={placeAccess}
-                          onChange={(e) => setPlaceAccess(e.target.value)}
-                          placeholder="Acceso (ej. Libre / Mototaxi)"
-                          className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                        />
-                        <input
-                          type="text"
-                          maxLength={100}
-                          value={placeDistance}
-                          onChange={(e) => setPlaceDistance(e.target.value)}
-                          placeholder="Distancia desde la Plaza"
-                          className="rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="text"
-                          value={placeLatitude}
-                          onChange={(e) => setPlaceLatitude(e.target.value)}
-                          placeholder="Latitud (ej. -6.1530)"
-                          className="min-w-[130px] flex-1 rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                        />
-                        <input
-                          type="text"
-                          value={placeLongitude}
-                          onChange={(e) => setPlaceLongitude(e.target.value)}
-                          placeholder="Longitud (ej. -79.7140)"
-                          className="min-w-[130px] flex-1 rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleUseCurrentGpsForPlace}
-                          className="flex min-h-[34px] items-center gap-1 rounded-lg border border-[#E5BD0F] bg-white px-3 text-[11px] font-bold text-[#9E7B00] hover:border-[#FF5412] dark:border-[#f3cf1f]/50 dark:bg-[#1F1E22] dark:text-[#f3cf1f] dark:hover:border-[#f3cf1f] cursor-pointer"
-                        >
-                          <LocateFixed size={13} />
-                          <span>{t.adminPlaceUseMyGps}</span>
-                        </button>
-                      </div>
-
-                      <input
-                        type="text"
-                        maxLength={250}
-                        value={placeDesc}
-                        onChange={(e) => setPlaceDesc(e.target.value)}
-                        placeholder="Descripción corta para la tarjeta en Explorar..."
-                        className="w-full rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                      />
-
-                      <textarea
-                        maxLength={1500}
-                        rows={3}
-                        value={placeDescLong}
-                        onChange={(e) => setPlaceDescLong(e.target.value)}
-                        placeholder="Historia y detalles del lugar (también se usará en la Audioguía)..."
-                        className="w-full rounded-lg border border-[#E2DFE7] bg-white p-2.5 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                      />
-
-                      {/* Advanced source mode */}
-                      <div className="rounded-lg border border-[#E2DFE7] bg-white p-2.5 dark:border-[#34313A] dark:bg-[#1F1E22]">
-                        <p className="mb-1.5 text-[10px] font-bold tracking-wide text-[#6F6A7A] uppercase dark:text-[#948F9E]">
-                          Modo de visualización 360°
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPlaceSourceType('local')}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                              placeSourceType === 'local'
-                                ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                                : 'border border-[#E2DFE7] bg-[#EFECE6] text-[#4A4752] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60'
-                            }`}
-                          >
-                            Visor 360° en la app (como Motupe)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPlaceSourceType('google_maps')}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                              placeSourceType === 'google_maps'
-                                ? 'bg-[#f3cf1f] text-[#161517]'
-                                : 'border border-[#E2DFE7] bg-[#EFECE6] text-[#4A4752] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60'
-                            }`}
-                          >
-                            Enlace embebido Google Maps
-                          </button>
-                        </div>
-
-                        {placeSourceType === 'google_maps' && (
-                          <div className="mt-2 space-y-1.5">
-                            <textarea
-                              rows={2}
-                              value={placeGoogleMapsEmbed}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setPlaceGoogleMapsEmbed(val);
-                                const coords = extractCoordinatesFromMapsUrl(val);
-                                if (coords) {
-                                  setPlaceLatitude(coords.latitude.toFixed(6));
-                                  setPlaceLongitude(coords.longitude.toFixed(6));
-                                }
-                              }}
-                              placeholder='Pega aquí el <iframe src="https://www.google.com/maps/embed?pb=...">...'
-                              className="w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
 
                   {placeFormError && (
                     <p className="text-xs font-semibold text-red-600 dark:text-red-400">{placeFormError}</p>

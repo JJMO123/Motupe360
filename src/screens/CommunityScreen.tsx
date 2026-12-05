@@ -39,20 +39,19 @@ import { PanoramicCameraModal } from '../components/PanoramicCameraModal';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { useAuth } from '../context/AuthContext';
 import {
+  CityGuideConfig,
   DEFAULT_CITY_ID,
   getCityById,
-  PERU_CITIES,
-  PERU_LANDMARK_PRESETS,
+  getPeruLandmarkPresets,
+  useAllCities,
 } from '../data/cities';
 import { getCoordinates } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { Language, uiText } from '../i18n/translations';
 import { haversineKm, useAllPlaces } from '../utils/customPlaces';
-import {
-  compressImageFileToDataUrl,
-  ProcessedPanorama,
-} from '../utils/imageStitcher';
+import { ProcessedPanorama } from '../utils/imageStitcher';
+import { uploadHighResPhotoWithFallback } from '../utils/mediaStorage';
 import { moderateComment } from '../utils/moderation';
 import {
   enqueueCommunitySubmission,
@@ -116,10 +115,16 @@ type LocationSuggestion = {
   cityId?: string;
 };
 
-function findNearestCityId(lat: number, lng: number): string | undefined {
+const COMMUNITY_PAGE_SIZE = 8;
+
+function findNearestCityId(
+  lat: number,
+  lng: number,
+  citiesList: CityGuideConfig[]
+): string | undefined {
   let bestCityId: string | undefined;
   let bestKm = Infinity;
-  for (const city of PERU_CITIES) {
+  for (const city of citiesList) {
     const dist = haversineKm({ latitude: lat, longitude: lng }, city.center);
     if (dist <= city.radiusKm * 1.5 && dist < bestKm) {
       bestKm = dist;
@@ -208,7 +213,11 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const { user, isAdmin, authReady, isSigningIn, authError, signInWithGoogle } = useAuth();
   const isOnline = useOnlineStatus();
   const { allPlaces } = useAllPlaces();
-  const activeCity = getCityById(activeCityId);
+  const allCities = useAllCities();
+  const activeCity = useMemo(
+    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
+    [allCities, activeCityId]
+  );
   const t = uiText[lang];
 
   const [approvedPhotos, setApprovedPhotos] = useState<CommunityPhotoRecord[]>([]);
@@ -219,10 +228,16 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<'all' | CommunityCategory>('all');
   const [cityFilter, setCityFilter] = useState<'all' | 'active'>('all');
+  const [visibleCount, setVisibleCount] = useState(COMMUNITY_PAGE_SIZE);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
   const [locationViewerTarget, setLocationViewerTarget] =
     useState<CommunityLocationModalTarget | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(COMMUNITY_PAGE_SIZE);
+  }, [categoryFilter, cityFilter, activeCityId]);
 
   // Social state: likes & comments keyed by photoId
   const [likesByPhoto, setLikesByPhoto] = useState<Record<string, CommunityLikeRecord[]>>({});
@@ -549,7 +564,9 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     for (const p of allPlaces) {
       const coords = getCoordinates(p.link);
       if (!coords) continue;
-      const pCity = getCityById(p.cityId || DEFAULT_CITY_ID);
+      const pCity =
+        allCities.find((c) => c.id === (p.cityId || DEFAULT_CITY_ID)) ??
+        getCityById(p.cityId || DEFAULT_CITY_ID);
       placeItems.push({
         id: `place-${p.id}`,
         label: lang === 'en' ? p.nameEn : p.name,
@@ -559,7 +576,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
         cityId: pCity.id,
       });
     }
-    const presetItems: LocationSuggestion[] = PERU_LANDMARK_PRESETS.map((preset) => ({
+    const presetItems: LocationSuggestion[] = getPeruLandmarkPresets().map((preset) => ({
       id: preset.id,
       label: preset.name,
       subtitle: preset.subtitle,
@@ -568,7 +585,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
       cityId: preset.cityId,
     }));
     return [...placeItems, ...presetItems];
-  }, [allPlaces, lang]);
+  }, [allPlaces, allCities, lang]);
 
   const matchingLocalSuggestions = useMemo(() => {
     const q = locationName.trim().toLowerCase();
@@ -636,7 +653,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
               subtitle: secondary.slice(0, 90),
               latitude: lat,
               longitude: lng,
-              cityId: findNearestCityId(lat, lng),
+              cityId: findNearestCityId(lat, lng, allCities),
             };
           })
           .filter((item): item is LocationSuggestion => item !== null);
@@ -652,7 +669,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [locationName, showLocationDropdown, isOnline, lang]);
+  }, [locationName, showLocationDropdown, isOnline, lang, allCities]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -682,6 +699,12 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     });
   }, [approvedPhotos, categoryFilter, cityFilter, activeCityId]);
 
+  const visiblePhotos = useMemo(
+    () => filteredPhotos.slice(0, visibleCount),
+    [filteredPhotos, visibleCount]
+  );
+  const hasMorePhotos = filteredPhotos.length > visibleCount;
+
   const pendingOrRejectedMine = useMemo(
     () => mySubmissions.filter((item) => item.status !== 'approved'),
     [mySubmissions]
@@ -690,7 +713,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const handleSelectLocationSuggestion = (item: LocationSuggestion) => {
     setLocationName(item.label);
     setSelectedCoords({ latitude: item.latitude, longitude: item.longitude });
-    setSelectedCityId(item.cityId || findNearestCityId(item.latitude, item.longitude));
+    setSelectedCityId(item.cityId || findNearestCityId(item.latitude, item.longitude, allCities));
     setShowLocationDropdown(false);
   };
 
@@ -776,7 +799,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
       (pos) => {
         const { latitude, longitude } = pos.coords;
         setSelectedCoords({ latitude, longitude });
-        const nearCityId = findNearestCityId(latitude, longitude);
+        const nearCityId = findNearestCityId(latitude, longitude, allCities);
         if (nearCityId) {
           setSelectedCityId(nearCityId);
         }
@@ -801,7 +824,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
 
   const handleMapCoordinatesPicked = (lat: number, lng: number) => {
     setSelectedCoords({ latitude: lat, longitude: lng });
-    const nearCityId = findNearestCityId(lat, lng);
+    const nearCityId = findNearestCityId(lat, lng, allCities);
     if (nearCityId) {
       setSelectedCityId(nearCityId);
     }
@@ -877,13 +900,25 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setUploadingMedia(true);
+    setShowComposer(true);
+    setFormError(null);
     try {
-      const processed = await compressImageFileToDataUrl(file);
-      setCapturedMedia(processed);
-      setShowComposer(true);
-      setFormError(null);
+      const uploaded = await uploadHighResPhotoWithFallback(
+        file,
+        'community',
+        editingPhotoId || title || 'community'
+      );
+      setCapturedMedia({
+        dataUrl: uploaded.imageUrl,
+        is360: uploaded.is360,
+        width: uploaded.width,
+        height: uploaded.height,
+      });
     } catch {
       setFormError(t.communityErrorPhoto);
+    } finally {
+      setUploadingMedia(false);
     }
   };
 
@@ -944,7 +979,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     const derivedCityId =
       selectedCityId ||
       (selectedCoords
-        ? findNearestCityId(selectedCoords.latitude, selectedCoords.longitude)
+        ? findNearestCityId(selectedCoords.latitude, selectedCoords.longitude, allCities)
         : undefined) ||
       activeCityId;
 
@@ -1173,7 +1208,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   };
 
   const handleSharePhoto = async (item: CommunityPhotoRecord) => {
-    const shareUrl = `${window.location.origin}/#/community?photo=${encodeURIComponent(
+    const shareUrl = `${window.location.origin}/share/community/${encodeURIComponent(
       item.id
     )}`;
     const shareText = `${item.title} (${item.locationName}) — Perú en 360°`;
@@ -1308,12 +1343,17 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={uploadingMedia}
                   onClick={() => void handleTriggerUpload()}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-semibold text-[#161517] whitespace-nowrap transition-colors hover:border-[#FF5412]/60 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A] cursor-pointer"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-semibold text-[#161517] whitespace-nowrap transition-colors hover:border-[#FF5412]/60 hover:bg-[#E5E0D6] disabled:opacity-60 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A] cursor-pointer"
                 >
                   <ImagePlus size={16} className="text-[#FF5412] dark:text-[#f3cf1f]" />
                   <span>
-                    {editingPhotoId ? t.communityChangePhoto : t.communityUploadPhoto}
+                    {uploadingMedia
+                      ? t.communityPhotoUploading
+                      : editingPhotoId
+                        ? t.communityChangePhoto
+                        : t.communityUploadPhoto}
                   </span>
                 </button>
               </div>
@@ -1797,8 +1837,9 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
             {t.communityEmpty}
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {filteredPhotos.map((item) => {
+            {visiblePhotos.map((item) => {
               const canDeletePost = Boolean(
                 isAdmin || (user && user.uid === item.authorUid)
               );
@@ -1936,6 +1977,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                     <img
                       src={item.imageDataUrl}
                       alt={item.title}
+                      loading="lazy"
                       className="h-64 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                     />
                     {item.is360 && (
@@ -2150,6 +2192,18 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
               );
             })}
           </div>
+          {hasMorePhotos && (
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + COMMUNITY_PAGE_SIZE)}
+                className="min-h-[44px] rounded-xl border border-[#E2DFE7] bg-white px-6 text-xs font-bold text-[#161517] shadow-xs transition-colors hover:border-[#FF5412]/60 hover:bg-[#EFECE6] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#28262C] cursor-pointer"
+              >
+                {t.communityLoadMore} ({filteredPhotos.length - visiblePhotos.length})
+              </button>
+            </div>
+          )}
+          </>
         )}
       </div>
 

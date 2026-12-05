@@ -200,6 +200,99 @@ export async function compressPanoramaAndThumbnail(
   };
 }
 
+function canvasToJpegBlob(
+  canvas: HTMLCanvasElement,
+  quality: number
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Could not encode JPEG blob.'));
+        }
+      },
+      'image/jpeg',
+      quality
+    );
+  });
+}
+
+export async function renderHighResImageBlob(
+  file: File | Blob,
+  maxWidth = 2560,
+  quality = 0.86
+): Promise<{
+  blob: Blob;
+  width: number;
+  height: number;
+  aspectRatio: number;
+}> {
+  const { canvas } = await drawFileToCanvas(file, maxWidth);
+  const blob = await canvasToJpegBlob(canvas, quality);
+  const aspectRatio = Number((canvas.width / Math.max(1, canvas.height)).toFixed(2));
+  return {
+    blob,
+    width: canvas.width,
+    height: canvas.height,
+    aspectRatio,
+  };
+}
+
+export async function renderHighResPanoramaAndThumbBlobs(
+  file: File | Blob,
+  maxWidth = 6144,
+  quality = 0.88
+): Promise<{
+  panoramaBlob: Blob;
+  thumbnailBlob: Blob;
+  width: number;
+  height: number;
+  aspectRatio: number;
+  isFull360: boolean;
+}> {
+  const { canvas } = await drawFileToCanvas(file, maxWidth);
+  const workW = canvas.width;
+  const workH = canvas.height;
+  const panoramaBlob = await canvasToJpegBlob(canvas, quality);
+
+  const thumbW = 640;
+  const thumbH = 426;
+  const thumbCanvas = document.createElement('canvas');
+  thumbCanvas.width = thumbW;
+  thumbCanvas.height = thumbH;
+  const tCtx = thumbCanvas.getContext('2d');
+  if (!tCtx) {
+    throw new Error('Canvas 2D context unavailable.');
+  }
+  const targetAspect = thumbW / thumbH;
+  const srcAspect = workW / Math.max(1, workH);
+  let sx = 0;
+  let sy = 0;
+  let sw = workW;
+  let sh = workH;
+  if (srcAspect > targetAspect) {
+    sw = Math.round(workH * targetAspect);
+    sx = Math.round((workW - sw) / 2);
+  } else {
+    sh = Math.round(workW / targetAspect);
+    sy = Math.round((workH - sh) / 2);
+  }
+  tCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, thumbW, thumbH);
+  const thumbnailBlob = await canvasToJpegBlob(thumbCanvas, 0.84);
+
+  const aspectRatio = Number((workW / Math.max(1, workH)).toFixed(2));
+  return {
+    panoramaBlob,
+    thumbnailBlob,
+    width: workW,
+    height: workH,
+    aspectRatio,
+    isFull360: aspectRatio >= 1.55 && aspectRatio <= 2.35,
+  };
+}
+
 export function stitchCanvasFramesToPanorama(
   frames: HTMLCanvasElement[],
   overlapRatio = 0.16

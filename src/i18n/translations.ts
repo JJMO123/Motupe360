@@ -2,11 +2,20 @@ export type Language = 'es' | 'en';
 
 const LANG_STORAGE_KEY = 'motupe360_lang';
 
+type BrowserEnv = {
+  localStorage?: {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+  };
+  navigator?: { language?: string };
+};
+
 export function getInitialLanguage(): Language {
   try {
-    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    const env = globalThis as unknown as BrowserEnv;
+    const saved = env.localStorage?.getItem(LANG_STORAGE_KEY);
     if (saved === 'en' || saved === 'es') return saved;
-    const browserLang = navigator.language?.toLowerCase() ?? 'es';
+    const browserLang = env.navigator?.language?.toLowerCase() ?? 'es';
     return browserLang.startsWith('en') ? 'en' : 'es';
   } catch {
     return 'es';
@@ -15,7 +24,8 @@ export function getInitialLanguage(): Language {
 
 export function saveLanguage(lang: Language): void {
   try {
-    window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    const env = globalThis as unknown as BrowserEnv;
+    env.localStorage?.setItem(LANG_STORAGE_KEY, lang);
   } catch {
     // ignore storage errors
   }
@@ -550,6 +560,17 @@ export const uiText = {
     communityChangePhoto: 'Cambiar foto',
     adminEditCommunity: 'Editar',
     adminSaveCommunity: 'Guardar cambios',
+    communityLoadMore: 'Ver más fotos',
+    communityPhotoUploading: 'Subiendo en alta resolución...',
+    pwaIslandUpdateBadge: 'Nueva actualización',
+    pwaIslandTapHint: 'Toca para ver detalles',
+    pwaIslandVersionPrefix: 'Versión',
+    pwaIslandDefaultNotes: 'Mejoras de rendimiento, mapas 360° HD y audioguías renovadas.',
+    iosStep1Safari: 'Abre esta app en Safari (en iPhone o iPad).',
+    iosStep2Share: 'Toca el botón Compartir en la barra inferior de Safari.',
+    iosStep3Home: 'Elige "Agregar a inicio" y pulsa "Agregar".',
+    iosUpdatesNote:
+      'Cuando haya una nueva versión, te avisaremos en la Isla Dinámica flotante dentro de la app instalada.',
   },
   en: {
     welcomeTitle: 'Explore Peru in 360°!',
@@ -1078,5 +1099,16 @@ export const uiText = {
     communityChangePhoto: 'Change photo',
     adminEditCommunity: 'Edit',
     adminSaveCommunity: 'Save changes',
+    communityLoadMore: 'Load more photos',
+    communityPhotoUploading: 'Uploading high resolution...',
+    pwaIslandUpdateBadge: 'Update available',
+    pwaIslandTapHint: 'Tap for details',
+    pwaIslandVersionPrefix: 'Version',
+    pwaIslandDefaultNotes: 'Performance upgrades, HD 360° views, and voice tour improvements.',
+    iosStep1Safari: 'Open this app in Safari on your iPhone or iPad.',
+    iosStep2Share: 'Tap the Share button in the Safari toolbar.',
+    iosStep3Home: 'Select "Add to Home Screen" and tap "Add".',
+    iosUpdatesNote:
+      'Whenever a new update arrives, a floating Dynamic Island alert will notify you inside the installed app.',
   },
 } as const;

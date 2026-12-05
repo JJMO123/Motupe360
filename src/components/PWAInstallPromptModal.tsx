@@ -109,25 +109,51 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
             <p className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
               {isIOS ? t.iosModalTitle : t.installModalGuideTitle}
             </p>
-            <ol className="mt-2.5 space-y-2.5 text-sm text-[#4A4752] dark:text-[#C6C2CE]">
-              <li className="flex items-start gap-2.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
-                  1
-                </span>
-                <span className="inline-flex flex-wrap items-center gap-1 leading-snug">
-                  {isIOS ? t.iosStep1 : t.installModalAndroidStep1}
-                  {isIOS && <Share size={15} className="text-[#FF5412] dark:text-[#f3cf1f]" />}
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
-                  2
-                </span>
-                <span className="leading-snug">
-                  {isIOS ? t.iosStep2 : t.installModalAndroidStep2}
-                </span>
-              </li>
-            </ol>
+            {isIOS ? (
+              <>
+                <ol className="mt-2.5 space-y-2.5 text-sm text-[#4A4752] dark:text-[#C6C2CE]">
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
+                      1
+                    </span>
+                    <span className="leading-snug">{t.iosStep1Safari}</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
+                      2
+                    </span>
+                    <span className="inline-flex flex-wrap items-center gap-1 leading-snug">
+                      {t.iosStep2Share}{' '}
+                      <Share size={15} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
+                      3
+                    </span>
+                    <span className="leading-snug">{t.iosStep3Home}</span>
+                  </li>
+                </ol>
+                <p className="mt-3 border-t border-[#E2DFE7] pt-2.5 text-xs leading-relaxed text-[#4A4752] dark:border-[#34313A] dark:text-[#C6C2CE]">
+                  {t.iosUpdatesNote}
+                </p>
+              </>
+            ) : (
+              <ol className="mt-2.5 space-y-2.5 text-sm text-[#4A4752] dark:text-[#C6C2CE]">
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
+                    1
+                  </span>
+                  <span className="leading-snug">{t.installModalAndroidStep1}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f3cf1f] text-xs font-bold text-[#161517]">
+                    2
+                  </span>
+                  <span className="leading-snug">{t.installModalAndroidStep2}</span>
+                </li>
+              </ol>
+            )}
           </div>
         )}
 

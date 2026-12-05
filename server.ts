@@ -2,13 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import type { ViteDevServer } from 'vite';
-import {
-  analyzeGoogleMapsPlace,
-  ApiRequestError,
-  verifyAdminBearerToken,
-} from './api/_analyzePlaceService.js';
 import { renderSharePageHtml } from './api/_shareService.js';
-import { synthesizeTourAudio } from './api/_ttsService.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -18,59 +12,6 @@ async function startServer() {
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '2mb' }));
-
-  app.post('/api/analyze-place', async (req, res) => {
-    try {
-      await verifyAdminBearerToken(req.headers.authorization);
-      const body = (req.body ?? {}) as {
-        mapsUrl?: unknown;
-        imageDataUrl?: unknown;
-        availableCities?: unknown;
-      };
-      const result = await analyzeGoogleMapsPlace({
-        mapsUrl: typeof body.mapsUrl === 'string' ? body.mapsUrl : '',
-        imageDataUrl: typeof body.imageDataUrl === 'string' ? body.imageDataUrl : undefined,
-        availableCities: Array.isArray(body.availableCities)
-          ? (body.availableCities as Array<{ id: string; name: string; department: string }>)
-          : undefined,
-      });
-      res.status(200).json(result);
-    } catch (error) {
-      if (error instanceof ApiRequestError) {
-        res.status(error.status).json({ error: error.message });
-        return;
-      }
-      console.error('Error analyzing place with Gemini:', error);
-      res.status(500).json({
-        error: 'No se pudo analizar el enlace de Google Maps con la IA en este momento.',
-      });
-    }
-  });
-
-  app.post('/api/tts', async (req, res) => {
-    try {
-      const body = (req.body ?? {}) as {
-        text?: unknown;
-        lang?: unknown;
-        placeId?: unknown;
-      };
-      const result = await synthesizeTourAudio({
-        text: typeof body.text === 'string' ? body.text : '',
-        lang: typeof body.lang === 'string' ? body.lang : 'es',
-        placeId: typeof body.placeId === 'string' ? body.placeId : undefined,
-      });
-      res.status(200).json(result);
-    } catch (error) {
-      if (error instanceof ApiRequestError) {
-        res.status(error.status).json({ error: error.message });
-        return;
-      }
-      console.error('Error generating AI audio guide:', error);
-      res.status(500).json({
-        error: 'No se pudo generar la audioguía en este momento.',
-      });
-    }
-  });
 
   let viteDevServer: ViteDevServer | null = null;
   if (!isProduction) {

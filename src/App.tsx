@@ -124,7 +124,7 @@ function AppContent({
   onChangeTheme: (nextTheme: ThemeMode) => void;
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseAppRoute());
-  const { allCities } = useAllCities();
+  const allCities = useAllCities();
   const [activeCityId, setActiveCityId] = useState<string>(() => getSavedActiveCityId());
   const [showCityMenu, setShowCityMenu] = useState(false);
   const [suggestedCityId, setSuggestedCityId] = useState<string | null>(null);

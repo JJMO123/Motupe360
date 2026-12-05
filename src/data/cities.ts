@@ -11,7 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { Language } from '../i18n/translations';
+import type { Language } from '../i18n/translations';
 import {
   loadCustomCitiesCache,
   saveCustomCitiesCache,

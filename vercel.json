@@ -4,9 +4,6 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/analyze-place.ts": {
-      "includeFiles": "firebase-applet-config.json"
-    },
     "api/share.ts": {
       "includeFiles": "{firebase-applet-config.json,dist/index.html}"
     }

@@ -222,19 +222,24 @@ export async function renderSharePageHtml(params: {
     }
   } else if (params.type === 'community') {
     const fields = await fetchPublicFirestoreDoc('community_photos', safeId);
-    if (fields && readStringField(fields, 'status') !== 'hidden') {
-      const placeName = readStringField(fields, 'placeName');
+    const status = fields ? readStringField(fields, 'status') : '';
+    if (fields && status !== 'hidden' && status !== 'rejected') {
+      const postTitle = readStringField(fields, 'title');
+      const locationName = readStringField(fields, 'locationName');
       const authorName = readStringField(fields, 'authorName');
-      const caption = readStringField(fields, 'caption');
-      const photoUrl = readStringField(fields, 'photoDataUrl');
+      const postDesc = readStringField(fields, 'description');
+      const photoUrl = readStringField(fields, 'imageDataUrl');
 
-      title = placeName
-        ? `${placeName} · Comunidad Perú en 360°`
+      const displayHeading = postTitle || locationName;
+      title = displayHeading
+        ? `${displayHeading} · Comunidad Perú en 360°`
         : 'Comunidad Viajera · Perú en 360°';
-      description = caption
-        ? `${caption.slice(0, 175)}${authorName ? ` — Foto de ${authorName}` : ''}`
+      const locPrefix =
+        locationName && locationName !== postTitle ? `${locationName} — ` : '';
+      description = postDesc
+        ? `${locPrefix}${postDesc.slice(0, 165)}${authorName ? ` (Foto de ${authorName})` : ''}`
         : authorName
-          ? `Recuerdo 360° compartido por ${authorName} en Perú en 360°.`
+          ? `Recuerdo 360° en ${locationName || 'Perú'} compartido por ${authorName}.`
           : DEFAULT_DESCRIPTION;
       imageUrl = resolveHttpsImageUrl(photoUrl, cleanOrigin);
     }

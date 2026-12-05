@@ -89,8 +89,26 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/share\//, /^\/version\.json$/],
         runtimeCaching: [
+          {
+            urlPattern: /\/version\.json(?:\?.*)?$/i,
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: /^https:\/\/firebasestorage\.googleapis\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'peru360-firebase-media-cache',
+              expiration: {
+                maxEntries: 80,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
           {
             urlPattern: /\/assets\/images(?:-opt|-preview)?\/.*\.jpg$/i,
             handler: 'CacheFirst',

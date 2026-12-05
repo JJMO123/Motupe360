@@ -55,7 +55,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
 }) => {
   const { user } = useAuth();
   const t = uiText[lang];
-  const { allCities } = useAllCities();
+  const allCities = useAllCities();
   const activeCity = useMemo(
     () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
     [allCities, activeCityId]
