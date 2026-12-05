@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
+import { BusinessDetailModal } from '../components/BusinessDetailModal';
 import { ResilientImage } from '../components/ResilientImage';
 import { VisitorPassport } from '../components/VisitorPassport';
 import { useAuth } from '../context/AuthContext';
@@ -81,7 +81,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
   const [loadingBusinesses, setLoadingBusinesses] = useState(true);
   const [bizLoadError, setBizLoadError] = useState(false);
   const [bizRetryTick, setBizRetryTick] = useState(0);
-  const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [selectedBusinessDetail, setSelectedBusinessDetail] = useState<BusinessRecord | null>(null);
   const [userLocation, setUserLocation] = useState<GeoCoords | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -99,6 +99,12 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
     setCityScope(activeCityId);
     setSelectedRouteId(null);
   }, [activeCityId]);
+
+  useEffect(() => {
+    if (cityScope !== 'motupe' && selectedCategory === 'businesses') {
+      setSelectedCategory('all');
+    }
+  }, [cityScope, selectedCategory]);
 
   useEffect(() => {
     const onStorageUpdated = () => {
@@ -178,7 +184,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
     { key: 'culture', label: t.catHistory },
     { key: 'nature', label: t.catNature },
     { key: 'religious', label: t.catReligious },
-    { key: 'businesses', label: t.catBusinesses },
+    ...(cityScope === 'motupe' ? [{ key: 'businesses' as const, label: t.catBusinesses }] : []),
   ];
 
   const categoryLabelMap: Record<PlaceCategory, string> = {
@@ -337,18 +343,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
       lang,
       user,
     });
-    setViewerItem({
-      title: biz.name,
-      subtitle: bizCategoryLabels[biz.category],
-      description: biz.description,
-      imageUrl: biz.imageDataUrl,
-      is360: biz.is360 !== false,
-      whatsapp: biz.whatsapp,
-      address: biz.address,
-      schedule: biz.schedule,
-      latitude: biz.latitude,
-      longitude: biz.longitude,
-    });
+    setSelectedBusinessDetail(biz);
   };
 
   const resetAllFilters = () => {
@@ -666,7 +661,10 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
                             </span>
                           )}
                         </div>
-                        <h2 className="font-display mt-1 text-lg font-bold leading-snug text-[#161517] dark:text-[#F7F6F2]">
+                        <h2
+                          onClick={() => handleOpenBusinessViewer(biz)}
+                          className="font-display mt-1 text-lg font-bold leading-snug text-[#161517] hover:text-[#FF5412] dark:text-[#F7F6F2] dark:hover:text-[#f3cf1f] cursor-pointer"
+                        >
                           {biz.name}
                         </h2>
                         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
@@ -674,7 +672,15 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
                         </p>
                       </div>
 
-                      <div className="mt-3 flex gap-2 border-t border-[#ECE8F0] pt-3 dark:border-[#2A2830]">
+                      <div className="mt-3 flex flex-wrap gap-2 border-t border-[#ECE8F0] pt-3 dark:border-[#2A2830]">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenBusinessViewer(biz)}
+                          className="flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] px-2.5 text-xs font-bold text-[#161517] hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
+                        >
+                          <Compass size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                          <span>{t.businessViewDetailsLabel}</span>
+                        </button>
                         {cleanWa && (
                           <a
                             href={`https://wa.me/${cleanWa}`}
@@ -952,10 +958,11 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
         )}
       </div>
 
-      <PanoramaModal
-        item={viewerItem}
-        onClose={() => setViewerItem(null)}
+      <BusinessDetailModal
+        business={selectedBusinessDetail}
+        onClose={() => setSelectedBusinessDetail(null)}
         lang={lang}
+        userLocation={userLocation}
       />
 
       {/* Full Visitor Passport Modal */}

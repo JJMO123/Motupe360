@@ -980,6 +980,42 @@ export function mapCustomCityRecordToConfig(record: CustomCityRecord): CityGuide
   };
 }
 
+export function cityConfigToCustomCityRecord(cfg: CityGuideConfig): CustomCityRecord {
+  return {
+    id: cfg.id,
+    slug: cfg.id,
+    name: cfg.name,
+    shortName: cfg.shortName,
+    department: cfg.department,
+    country: cfg.country,
+    regionLabel: cfg.regionLabel,
+    center: cfg.center,
+    radiusKm: cfg.radiusKm,
+    defaultZoom: cfg.defaultZoom,
+    heroImage: cfg.heroImage,
+    heroCredit: cfg.heroCredit,
+    taglineEs: cfg.tagline.es,
+    taglineEn: cfg.tagline.en,
+    heroSubtitleEs: cfg.heroSubtitle.es,
+    heroSubtitleEn: cfg.heroSubtitle.en,
+    introEs: cfg.intro.es,
+    introEn: cfg.intro.en,
+    statDistanceEs: cfg.statDistance.es,
+    statDistanceEn: cfg.statDistance.en,
+    transitEs: cfg.transitText.es,
+    transitEn: cfg.transitText.en,
+    festivitiesEs: cfg.festivitiesText.es,
+    festivitiesEn: cfg.festivitiesText.en,
+    climateEs: cfg.climateText.es,
+    climateEn: cfg.climateText.en,
+    foodEs: cfg.foodText.es,
+    foodEn: cfg.foodText.en,
+    events: cfg.events,
+    previewSpots: cfg.previewSpots,
+    status: 'active',
+  };
+}
+
 function normalizeEvents(raw: unknown): CityEvent[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -1052,8 +1088,8 @@ function parseCustomCityDoc(id: string, data: Record<string, unknown>): CustomCi
     country: String(data.country || 'Perú'),
     regionLabel: String(data.regionLabel || `${data.department || 'Perú'} · Perú`),
     center: {
-      latitude: Number(centerObj.latitude) || -6.1546,
-      longitude: Number(centerObj.longitude) || -79.7169,
+      latitude: Number(data.latitude ?? centerObj.latitude) || -6.1546,
+      longitude: Number(data.longitude ?? centerObj.longitude) || -79.7169,
     },
     radiusKm: Number(data.radiusKm) || 15,
     defaultZoom: Number(data.defaultZoom) || 13,
@@ -1094,7 +1130,11 @@ function rebuildMergedCities() {
     const cfg = mapCustomCityRecordToConfig(custom);
     const existingIdx = merged.findIndex((c) => c.id === cfg.id);
     if (existingIdx >= 0) {
-      merged[existingIdx] = cfg;
+      merged[existingIdx] = {
+        ...cfg,
+        statPlacesFallback: merged[existingIdx].statPlacesFallback,
+        statRoutes: merged[existingIdx].statRoutes,
+      };
     } else {
       merged.push(cfg);
     }
@@ -1276,11 +1316,8 @@ function buildCustomCityFirestorePayload(input: CustomCityInput) {
     shortName: (input.shortName || input.name).trim().slice(0, 50),
     department: input.department.trim().slice(0, 80),
     country: (input.country || 'Perú').trim().slice(0, 50),
-    regionLabel: (input.regionLabel || `${input.department} · Perú`).trim().slice(0, 100),
-    center: {
-      latitude: Number(input.latitude),
-      longitude: Number(input.longitude),
-    },
+    latitude: Number(input.latitude),
+    longitude: Number(input.longitude),
     radiusKm: Math.min(150, Math.max(1, Number(input.radiusKm) || 15)),
     defaultZoom: Math.min(18, Math.max(5, Math.round(Number(input.defaultZoom) || 13))),
     heroImage: input.heroImage.trim(),
@@ -1324,20 +1361,29 @@ export async function createCustomCity(input: CustomCityInput): Promise<string> 
   await setDoc(doc(db, 'custom_cities', cleanSlug), {
     ...payload,
     createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
   });
   return cleanSlug;
 }
 
 export async function updateCustomCity(cityId: string, input: CustomCityInput): Promise<void> {
   const { payload } = buildCustomCityFirestorePayload({ ...input, slug: cityId });
-  await updateDoc(doc(db, 'custom_cities', cityId), payload);
+  const { slug: _slug, ...updatePayload } = payload;
+  void _slug;
+  await updateDoc(doc(db, 'custom_cities', cityId), {
+    ...updatePayload,
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export async function setCustomCityStatus(
   cityId: string,
   status: 'active' | 'paused'
 ): Promise<void> {
-  await updateDoc(doc(db, 'custom_cities', cityId), { status });
+  await updateDoc(doc(db, 'custom_cities', cityId), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export async function deleteCustomCity(cityId: string): Promise<void> {

@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
+import { BusinessDetailModal } from '../components/BusinessDetailModal';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { ResilientImage } from '../components/ResilientImage';
 import { useAuth } from '../context/AuthContext';
@@ -72,6 +73,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
   const [loadError, setLoadError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState<'all' | BusinessCategory>('all');
+  const [selectedBusiness, setSelectedBusiness] = useState<BusinessRecord | null>(null);
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
   const [activeHighlightId, setActiveHighlightId] = useState<string | null>(
     highlightedBizId || null
@@ -93,14 +95,14 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
   }, [allCities]);
 
   useEffect(() => {
-    setCityFilter(activeCityId);
+    setCityFilter(activeCityId === 'motupe' ? 'motupe' : activeCityId);
     setCategoryFilter('all');
   }, [activeCityId]);
 
   useEffect(() => {
     if (!highlightedBizId) return;
     setCategoryFilter('all');
-    setCityFilter('all');
+    setCityFilter('motupe');
     setActiveHighlightId(highlightedBizId);
     const timer = window.setTimeout(() => {
       const target = document.querySelector<HTMLElement>(
@@ -195,11 +197,10 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
     () =>
       businesses.filter(
         (b) =>
-          cityFilter === 'all' ||
-          (b.cityId || 'motupe') === cityFilter ||
+          (b.cityId || 'motupe') === 'motupe' ||
           (highlightedBizId && b.id === highlightedBizId)
       ),
-    [businesses, cityFilter, highlightedBizId]
+    [businesses, highlightedBizId]
   );
 
   const filteredBusinesses = useMemo(() => {
@@ -217,13 +218,6 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
       );
     });
   }, [cityBusinesses, categoryFilter, searchQuery, cityNameById, categoryLabels]);
-
-  const handleSelectCityChip = (nextScope: string) => {
-    setCityFilter(nextScope);
-    if (nextScope !== 'all') {
-      onSelectCity?.(nextScope);
-    }
-  };
 
   const membershipPlans = useMemo(
     () => [
@@ -367,18 +361,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
       lang,
       user,
     });
-    setViewerItem({
-      title: biz.name,
-      subtitle: categoryLabels[biz.category],
-      description: biz.description,
-      imageUrl: biz.imageDataUrl,
-      is360: biz.is360 !== false,
-      whatsapp: biz.whatsapp,
-      address: biz.address,
-      schedule: biz.schedule,
-      latitude: biz.latitude,
-      longitude: biz.longitude,
-    });
+    setSelectedBusiness(biz);
   };
 
   const handleOpenDemoViewer = () => {
@@ -421,68 +404,59 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
           </p>
         </header>
 
-        {/* Search + City Filter Strip */}
-        <div className="mb-4 space-y-2.5">
-          <div className="relative">
-            <Search
-              size={17}
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#6F6A7A] dark:text-[#948F9E]"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.businessesSearchPlaceholder}
-              className="w-full rounded-2xl border border-[#E2DFE7] bg-white py-3 pr-10 pl-10 text-sm text-[#161517] shadow-[0_6px_20px_rgba(22,21,23,0.06)] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:shadow-[0_8px_24px_rgba(0,0,0,0.32)] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
-            />
-            {searchQuery && (
+        {/* Motupe-only guard when user somehow navigates to #/businesses under another active city */}
+        {activeCityId !== 'motupe' && !highlightedBizId ? (
+          <div className="mb-8 flex flex-col items-center justify-center gap-4 rounded-2xl border border-[#E2DFE7] bg-white p-8 text-center shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5412] to-[#F42B6E] text-white">
+              <Store size={24} />
+            </div>
+            <div className="max-w-md">
+              <h2 className="font-display text-lg font-bold text-[#161517] dark:text-[#F7F6F2]">
+                {t.businessesMotupeOnlyTitle}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
+                {t.businessesMotupeOnlyDesc}
+              </p>
+            </div>
+            {onSelectCity && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Limpiar búsqueda"
-                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6F6A7A] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C] cursor-pointer"
+                onClick={() => onSelectCity('motupe')}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-5 text-sm font-bold text-white shadow-[0_6px_18px_rgba(244,43,110,0.28)] transition-all hover:brightness-110 cursor-pointer"
               >
-                <X size={15} />
+                <MapPin size={15} />
+                <span>{t.businessesGoToMotupe}</span>
               </button>
             )}
           </div>
-
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => handleSelectCityChip('all')}
-              className={`min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                cityFilter === 'all'
-                  ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                  : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/50 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
-              }`}
-            >
-              {t.cityFilterAll}
-            </button>
-
-            {allCities.map((city) => {
-              const active = cityFilter === city.id;
-              return (
-                <button
-                  key={city.id}
-                  type="button"
-                  onClick={() => handleSelectCityChip(city.id)}
-                  className={`flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                      : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/50 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
-                  }`}
-                >
-                  <MapPin
-                    size={12}
-                    className={active ? 'text-white' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
-                  />
-                  <span>{city.shortName}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        ) : (
+          <>
+            {/* Search */}
+            <div className="mb-4">
+              <div className="relative">
+                <Search
+                  size={17}
+                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#6F6A7A] dark:text-[#948F9E]"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t.businessesSearchPlaceholder}
+                  className="w-full rounded-2xl border border-[#E2DFE7] bg-white py-3 pr-10 pl-10 text-sm text-[#161517] shadow-[0_6px_20px_rgba(22,21,23,0.06)] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:shadow-[0_8px_24px_rgba(0,0,0,0.32)] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6F6A7A] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C] cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
 
         {/* Category Filter Strip */}
         {!loading && businesses.length > 0 && (
@@ -710,7 +684,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
                         ) : (
                           <ImageIcon size={14} className="text-[#f3cf1f]" />
                         )}
-                        {has360 ? t.view360 : t.businessesViewPhoto}
+                        {t.businessViewDetailsLabel}
                       </span>
                       {biz.planTier === 'tourist' ? (
                         <span className="flex items-center gap-1 text-[11px] font-semibold text-[#f3cf1f]">
@@ -923,7 +897,15 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
             ))}
           </div>
         </section>
+          </>
+        )}
       </div>
+
+      <BusinessDetailModal
+        business={selectedBusiness}
+        onClose={() => setSelectedBusiness(null)}
+        lang={lang}
+      />
 
       <PanoramaModal
         item={viewerItem}

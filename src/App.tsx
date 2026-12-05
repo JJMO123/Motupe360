@@ -172,12 +172,22 @@ function AppContent({
     }, 3200);
   }, []);
 
-  const handleSelectCity = useCallback((nextCityId: string) => {
-    setActiveCityId(nextCityId);
-    saveActiveCityId(nextCityId);
-    setShowCityMenu(false);
-    setSuggestedCityId(null);
-  }, []);
+  const handleSelectCity = useCallback(
+    (nextCityId: string) => {
+      setActiveCityId(nextCityId);
+      saveActiveCityId(nextCityId);
+      setShowCityMenu(false);
+      setSuggestedCityId(null);
+      if (nextCityId !== 'motupe' && route.screen === 'tabs' && route.tab === 'businesses') {
+        if (window.location.pathname !== '/') {
+          window.history.replaceState(null, '', '/');
+        }
+        window.location.hash = '/explore';
+        setRoute({ screen: 'tabs', tab: 'explore' });
+      }
+    },
+    [route]
+  );
 
   const checkCoordsForCitySwitch = useCallback(
     (coords: GeoCoords, manual = false) => {
@@ -634,7 +644,7 @@ function AppContent({
                     className="hidden sm:flex h-9 items-center gap-1.5 rounded-xl border border-[#161517] bg-[#161517] px-3 text-xs font-semibold text-[#f3cf1f] whitespace-nowrap shrink-0 transition-colors hover:bg-[#f3cf1f] hover:text-[#161517] dark:border-[#f3cf1f]/50 dark:bg-[#1F1E22] cursor-pointer"
                   >
                     <BarChart3 size={14} />
-                    <span>{t.analyticsButton}</span>
+                    <span>{t.adminPanelLabel}</span>
                   </button>
                 )}
 
@@ -792,7 +802,7 @@ function AppContent({
                           className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 py-2 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
                         >
                           <BarChart3 size={14} className="text-[#f3cf1f]" />
-                          <span>{t.analyticsButton}</span>
+                          <span>{t.adminPanelLabel}</span>
                         </button>
                       )}
                     </div>
@@ -819,7 +829,7 @@ function AppContent({
                           className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#161517] hover:bg-[#EFECE6] dark:text-[#F7F6F2] dark:hover:bg-[#28262C] cursor-pointer"
                         >
                           <BarChart3 size={14} className="text-[#FF5412] dark:text-[#f3cf1f]" />
-                          <span>{t.analyticsTitle}</span>
+                          <span>{t.adminPanelLabel}</span>
                         </button>
                       )}
                       <button
@@ -972,6 +982,7 @@ function AppContent({
             onSelectTab={navigateToTab}
             lang={lang}
             cityLabel={activeCity.shortName}
+            activeCityId={activeCityId}
           />
         </div>
       )}

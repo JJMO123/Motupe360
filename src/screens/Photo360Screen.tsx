@@ -27,8 +27,8 @@ import {
 } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BusinessDetailModal } from '../components/BusinessDetailModal';
 import { LocationMap } from '../components/LocationMap';
-import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { PanoramaViewer } from '../components/PanoramaViewer';
 import { PlaceComments } from '../components/PlaceComments';
 import { PlaceRatingCard } from '../components/PlaceRatingCard';
@@ -178,7 +178,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [showScriptDrawer, setShowScriptDrawer] = useState(false);
   const [tourSecondsLeft, setTourSecondsLeft] = useState(TOUR_SECONDS_PER_STOP);
   const [touristBusinesses, setTouristBusinesses] = useState<BusinessRecord[]>([]);
-  const [bizViewerItem, setBizViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [detailBiz, setDetailBiz] = useState<BusinessRecord | null>(null);
   const [lowDataMode, setLowDataMode] = useState<boolean>(() => getInitialLowDataMode());
 
   const { user } = useAuth();
@@ -1207,18 +1207,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                               lang,
                               user,
                             });
-                            setBizViewerItem({
-                              title: biz.name,
-                              subtitle: biz.address,
-                              description: biz.description,
-                              imageUrl: biz.imageDataUrl,
-                              is360: biz.is360 !== false,
-                              whatsapp: biz.whatsapp,
-                              address: biz.address,
-                              schedule: biz.schedule,
-                              latitude: biz.latitude,
-                              longitude: biz.longitude,
-                            });
+                            setDetailBiz(biz);
                           }}
                           className="flex flex-1 items-center gap-3 text-left cursor-pointer"
                         >
@@ -1287,9 +1276,9 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
         </div>
       )}
 
-      <PanoramaModal
-        item={bizViewerItem}
-        onClose={() => setBizViewerItem(null)}
+      <BusinessDetailModal
+        business={detailBiz}
+        onClose={() => setDetailBiz(null)}
         lang={lang}
       />
 

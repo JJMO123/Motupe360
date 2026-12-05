@@ -227,16 +227,16 @@ service cloud.firestore {
         && data.slug.matches('^[a-z0-9_\\-]+$')
         && data.name is string
         && data.name.size() >= 2
-        && data.name.size() <= 60
+        && data.name.size() <= 80
         && data.shortName is string
         && data.shortName.size() >= 2
-        && data.shortName.size() <= 40
+        && data.shortName.size() <= 50
         && data.department is string
         && data.department.size() >= 2
-        && data.department.size() <= 60
+        && data.department.size() <= 80
         && data.country is string
         && data.country.size() >= 2
-        && data.country.size() <= 40
+        && data.country.size() <= 50
         && data.latitude is number
         && data.latitude >= -90
         && data.latitude <= 90
@@ -254,21 +254,21 @@ service cloud.firestore {
           (data.heroImage.size() >= 12 && data.heroImage.size() <= 450000 && (data.heroImage[0:11] == 'data:image/' || data.heroImage[0:8] == '/assets/'))
           || isFirebaseStorageUrl(data.heroImage)
         )
-        && (!('heroCredit' in data) || (data.heroCredit is string && data.heroCredit.size() <= 80))
-        && data.taglineEs is string && data.taglineEs.size() >= 2 && data.taglineEs.size() <= 120
-        && data.taglineEn is string && data.taglineEn.size() >= 2 && data.taglineEn.size() <= 120
-        && data.heroSubtitleEs is string && data.heroSubtitleEs.size() >= 2 && data.heroSubtitleEs.size() <= 200
-        && data.heroSubtitleEn is string && data.heroSubtitleEn.size() >= 2 && data.heroSubtitleEn.size() <= 200
+        && (!('heroCredit' in data) || (data.heroCredit is string && data.heroCredit.size() <= 100))
+        && data.taglineEs is string && data.taglineEs.size() >= 2 && data.taglineEs.size() <= 140
+        && data.taglineEn is string && data.taglineEn.size() >= 2 && data.taglineEn.size() <= 140
+        && data.heroSubtitleEs is string && data.heroSubtitleEs.size() >= 2 && data.heroSubtitleEs.size() <= 220
+        && data.heroSubtitleEn is string && data.heroSubtitleEn.size() >= 2 && data.heroSubtitleEn.size() <= 220
         && data.introEs is string && data.introEs.size() >= 10 && data.introEs.size() <= 800
         && data.introEn is string && data.introEn.size() >= 10 && data.introEn.size() <= 800
-        && data.transitEs is string && data.transitEs.size() >= 5 && data.transitEs.size() <= 600
-        && data.transitEn is string && data.transitEn.size() >= 5 && data.transitEn.size() <= 600
-        && data.festivitiesEs is string && data.festivitiesEs.size() >= 5 && data.festivitiesEs.size() <= 600
-        && data.festivitiesEn is string && data.festivitiesEn.size() >= 5 && data.festivitiesEn.size() <= 600
-        && data.climateEs is string && data.climateEs.size() >= 5 && data.climateEs.size() <= 400
-        && data.climateEn is string && data.climateEn.size() >= 5 && data.climateEn.size() <= 400
-        && data.foodEs is string && data.foodEs.size() >= 5 && data.foodEs.size() <= 400
-        && data.foodEn is string && data.foodEn.size() >= 5 && data.foodEn.size() <= 400
+        && data.transitEs is string && data.transitEs.size() >= 5 && data.transitEs.size() <= 800
+        && data.transitEn is string && data.transitEn.size() >= 5 && data.transitEn.size() <= 800
+        && data.festivitiesEs is string && data.festivitiesEs.size() >= 5 && data.festivitiesEs.size() <= 800
+        && data.festivitiesEn is string && data.festivitiesEn.size() >= 5 && data.festivitiesEn.size() <= 800
+        && data.climateEs is string && data.climateEs.size() >= 5 && data.climateEs.size() <= 600
+        && data.climateEn is string && data.climateEn.size() >= 5 && data.climateEn.size() <= 600
+        && data.foodEs is string && data.foodEs.size() >= 5 && data.foodEs.size() <= 600
+        && data.foodEn is string && data.foodEn.size() >= 5 && data.foodEn.size() <= 600
         && (!('statDistanceEs' in data) || (data.statDistanceEs is string && data.statDistanceEs.size() <= 60))
         && (!('statDistanceEn' in data) || (data.statDistanceEn is string && data.statDistanceEn.size() <= 60))
         && data.events is list
@@ -542,6 +542,43 @@ service cloud.firestore {
         && data.status in ['active', 'paused']
         && data.membershipExpiresAtMs is int
         && data.membershipExpiresAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessPhoto(data) {
+      return data.keys().hasAll([
+          'businessId',
+          'imageDataUrl',
+          'label',
+          'is360',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'businessId',
+          'imageDataUrl',
+          'label',
+          'is360',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.businessId is string
+        && isValidId(data.businessId)
+        && data.imageDataUrl is string
+        && (
+          (data.imageDataUrl.size() >= 12 && data.imageDataUrl.size() <= 450000 && (data.imageDataUrl[0:11] == 'data:image/' || data.imageDataUrl[0:8] == '/assets/'))
+          || isFirebaseStorageUrl(data.imageDataUrl)
+        )
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 80
+        && data.is360 is bool
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 100
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -997,6 +1034,49 @@ service cloud.firestore {
           'updatedAt'
         ]);
       allow delete: if isValidId(businessId) && isAdmin();
+
+      match /photos/{photoId} {
+        allow get: if isValidId(businessId)
+          && isValidId(photoId)
+          && (
+            isAdmin()
+            || (
+              exists(/databases/$(database)/documents/businesses/$(businessId))
+              && get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active'
+            )
+          );
+        allow list: if isValidId(businessId)
+          && (
+            isAdmin()
+            || (
+              exists(/databases/$(database)/documents/businesses/$(businessId))
+              && get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active'
+            )
+          );
+        allow create: if isValidId(businessId)
+          && isValidId(photoId)
+          && isAdmin()
+          && exists(/databases/$(database)/documents/businesses/$(businessId))
+          && isValidBusinessPhoto(incoming())
+          && incoming().businessId == businessId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(photoId)
+          && isAdmin()
+          && isValidBusinessPhoto(incoming())
+          && incoming().businessId == existing().businessId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'imageDataUrl',
+            'label',
+            'is360',
+            'sortOrder',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(businessId) && isValidId(photoId) && isAdmin();
+      }
     }
 
     match /community_likes/{likeId} {

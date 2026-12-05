@@ -488,6 +488,52 @@
         "updatedAt"
       ]
     },
+    "BusinessPhoto": {
+      "title": "BusinessPhoto",
+      "description": "Additional 360° or standard angle photo stored under /businesses/{businessId}/photos/{photoId}, managed by the app admin.",
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 450000
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "is360": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "imageDataUrl",
+        "label",
+        "is360",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "CommunityLike": {
       "title": "CommunityLike",
       "description": "Single like per verified user per community photo using deterministic ID {photoId}_{uid}.",
@@ -809,22 +855,22 @@
         "name": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 60
+          "maxLength": 80
         },
         "shortName": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 40
+          "maxLength": 50
         },
         "department": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 60
+          "maxLength": 80
         },
         "country": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 40
+          "maxLength": 50
         },
         "latitude": {
           "type": "number"
@@ -845,27 +891,27 @@
         },
         "heroCredit": {
           "type": "string",
-          "maxLength": 80
+          "maxLength": 100
         },
         "taglineEs": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 120
+          "maxLength": 140
         },
         "taglineEn": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 120
+          "maxLength": 140
         },
         "heroSubtitleEs": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 200
+          "maxLength": 220
         },
         "heroSubtitleEn": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 200
+          "maxLength": 220
         },
         "introEs": {
           "type": "string",
@@ -880,42 +926,42 @@
         "transitEs": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 600
+          "maxLength": 800
         },
         "transitEn": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 600
+          "maxLength": 800
         },
         "festivitiesEs": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 600
+          "maxLength": 800
         },
         "festivitiesEn": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 600
+          "maxLength": 800
         },
         "climateEs": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 400
+          "maxLength": 600
         },
         "climateEn": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 400
+          "maxLength": 600
         },
         "foodEs": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 400
+          "maxLength": 600
         },
         "foodEn": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 400
+          "maxLength": 600
         },
         "statDistanceEs": {
           "type": "string",
@@ -1019,6 +1065,10 @@
     "/businesses/{businessId}": {
       "schema": { "$ref": "#/entities/BusinessListing" },
       "description": "Paid monthly Peru business 360° listings managed by the app administrator."
+    },
+    "/businesses/{businessId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/BusinessPhoto" },
+      "description": "Additional 360° and gallery angle photos belonging to an allied business."
     },
     "/custom_places/{placeId}": {
       "schema": { "$ref": "#/entities/CustomPlace" },

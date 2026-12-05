@@ -34,6 +34,7 @@ import {
   Plus,
   QrCode,
   RefreshCw,
+  RotateCcw,
   Smartphone,
   Store,
   Trash2,
@@ -44,13 +45,16 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
+  cityConfigToCustomCityRecord,
   CityEvent,
+  CityGuideConfig,
   CityPreviewSpot,
   createCustomCity,
   CustomCityRecord,
   DEFAULT_CITY_ID,
   deleteCustomCity,
   getCityById,
+  mapCustomCityRecordToConfig,
   PERU_CITIES,
   setCustomCityStatus,
   subscribeAllCustomCitiesAdmin,
@@ -61,20 +65,31 @@ import {
   extractCoordinatesFromMapsUrl,
   extractGoogleMapsEmbedSrc,
   getPlaceText,
+  Place,
   PlaceCategory,
   places,
 } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
 import {
+  addBusinessPhoto,
   BusinessCategory,
+  BusinessPhotoRecord,
   BusinessPlanTier,
   BusinessRecord,
+  deleteBusinessPhoto,
+  fetchBusinessPhotos,
   mapBusinessDoc,
+  updateBusinessPhoto,
 } from '../utils/businesses';
 import { CommunityCategory, CommunityPhotoRecord } from '../screens/CommunityScreen';
 import { invalidatePlaceSummaryCache } from '../utils/cloudSync';
-import { CustomPlaceRecord, mapCustomPlaceDoc } from '../utils/customPlaces';
+import {
+  CustomPlaceRecord,
+  customPlaceToPlace,
+  mapCustomPlaceDoc,
+  placeToCustomPlaceRecord,
+} from '../utils/customPlaces';
 import {
   uploadHighResPhotoWithFallback,
   uploadPanorama4KWithFallback,
@@ -200,6 +215,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const editCommFileRef = useRef<HTMLInputElement | null>(null);
 
   // Custom 360° place form state
+  const [placeCityFilter, setPlaceCityFilter] = useState<string>('all');
   const [showPlaceForm, setShowPlaceForm] = useState(false);
   const [editingPlaceId, setEditingPlaceId] = useState<string | null>(null);
   const [placeCityId, setPlaceCityId] = useState(activeCityId || DEFAULT_CITY_ID);
@@ -232,7 +248,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [savingPlace, setSavingPlace] = useState(false);
   const placeFileRef = useRef<HTMLInputElement | null>(null);
 
-  // Business form & report/QR state
+  // Business form, multi-photo gallery & report/QR state
   const [showBizForm, setShowBizForm] = useState(false);
   const [editingBizId, setEditingBizId] = useState<string | null>(null);
   const [bizCityId, setBizCityId] = useState(activeCityId || DEFAULT_CITY_ID);
@@ -251,9 +267,16 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [bizStatus, setBizStatus] = useState<'active' | 'paused'>('active');
   const [bizMonths, setBizMonths] = useState(1);
   const [bizImageDataUrl, setBizImageDataUrl] = useState('');
+  const [bizExtraPhotos, setBizExtraPhotos] = useState<BusinessPhotoRecord[]>([]);
+  const [stagedBizPhotos, setStagedBizPhotos] = useState<
+    Array<{ tempId: string; imageDataUrl: string; label: string; is360: boolean }>
+  >([]);
+  const [loadingBizPhotos, setLoadingBizPhotos] = useState(false);
+  const [uploadingBizExtraPhotos, setUploadingBizExtraPhotos] = useState(false);
   const [bizFormError, setBizFormError] = useState<string | null>(null);
   const [savingBiz, setSavingBiz] = useState(false);
   const bizFileRef = useRef<HTMLInputElement | null>(null);
+  const bizExtraFileRef = useRef<HTMLInputElement | null>(null);
   const [bizReportTarget, setBizReportTarget] = useState<BusinessRecord | null>(null);
   const [copiedBizReport, setCopiedBizReport] = useState(false);
   const [bizQrTarget, setBizQrTarget] = useState<BusinessRecord | null>(null);
@@ -263,21 +286,30 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [editingCitySlug, setEditingCitySlug] = useState<string | null>(null);
   const [citySlug, setCitySlug] = useState('');
   const [cityName, setCityName] = useState('');
+  const [cityShortName, setCityShortName] = useState('');
   const [cityDepartment, setCityDepartment] = useState('');
   const [cityLat, setCityLat] = useState('-12.0464');
   const [cityLng, setCityLng] = useState('-77.0428');
   const [cityRadiusKm, setCityRadiusKm] = useState('15');
   const [cityZoom, setCityZoom] = useState('13');
   const [cityHeroImage, setCityHeroImage] = useState('');
+  const [cityHeroCredit, setCityHeroCredit] = useState('');
   const [cityTaglineEs, setCityTaglineEs] = useState('');
   const [cityTaglineEn, setCityTaglineEn] = useState('');
   const [cityHeroSubtitleEs, setCityHeroSubtitleEs] = useState('');
+  const [cityHeroSubtitleEn, setCityHeroSubtitleEn] = useState('');
   const [cityDistanceEs, setCityDistanceEs] = useState('');
+  const [cityDistanceEn, setCityDistanceEn] = useState('');
   const [cityIntroEs, setCityIntroEs] = useState('');
+  const [cityIntroEn, setCityIntroEn] = useState('');
   const [cityTransitEs, setCityTransitEs] = useState('');
+  const [cityTransitEn, setCityTransitEn] = useState('');
   const [cityFestivitiesEs, setCityFestivitiesEs] = useState('');
+  const [cityFestivitiesEn, setCityFestivitiesEn] = useState('');
   const [cityClimateEs, setCityClimateEs] = useState('');
+  const [cityClimateEn, setCityClimateEn] = useState('');
   const [cityFoodEs, setCityFoodEs] = useState('');
+  const [cityFoodEn, setCityFoodEn] = useState('');
   const [cityEvents, setCityEvents] = useState<CityEvent[]>([]);
   const [cityPreviewSpots, setCityPreviewSpots] = useState<CityPreviewSpot[]>([]);
   const [cityStatus, setCityStatus] = useState<'active' | 'paused'>('active');
@@ -476,6 +508,80 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     return map;
   }, [users]);
 
+  const customPlaceById = useMemo(() => {
+    const map = new Map<string, CustomPlaceRecord>();
+    for (const cp of customPlaces) {
+      map.set(cp.id, cp);
+    }
+    return map;
+  }, [customPlaces]);
+
+  const builtInPlaceIds = useMemo(() => new Set(places.map((p) => p.id)), []);
+
+  const mergedAdminPlaces = useMemo(() => {
+    const mergedBuiltIns: Array<{
+      place: Place;
+      customRecord?: CustomPlaceRecord;
+      isBuiltIn: boolean;
+    }> = places.map((base) => {
+      const override = customPlaceById.get(base.id);
+      return {
+        place: override ? customPlaceToPlace(override, base.hotspots) : base,
+        customRecord: override,
+        isBuiltIn: true,
+      };
+    });
+    const extraCustom = customPlaces
+      .filter((cp) => !builtInPlaceIds.has(cp.id))
+      .map((cp) => ({
+        place: customPlaceToPlace(cp),
+        customRecord: cp,
+        isBuiltIn: false,
+      }));
+    return [...extraCustom, ...mergedBuiltIns];
+  }, [builtInPlaceIds, customPlaceById, customPlaces]);
+
+  const filteredAdminPlaces = useMemo(() => {
+    if (placeCityFilter === 'all') return mergedAdminPlaces;
+    return mergedAdminPlaces.filter(
+      (entry) => (entry.place.cityId || DEFAULT_CITY_ID) === placeCityFilter
+    );
+  }, [mergedAdminPlaces, placeCityFilter]);
+
+  const mergedAdminCities = useMemo(() => {
+    const cloudBySlug = new Map<string, CustomCityRecord>();
+    for (const c of customCities) {
+      cloudBySlug.set(c.slug || c.id, c);
+    }
+    const builtInSlugs = new Set(PERU_CITIES.map((c) => c.id));
+    const list: Array<{
+      slug: string;
+      config: CityGuideConfig;
+      cloudRecord?: CustomCityRecord;
+      isBuiltIn: boolean;
+    }> = PERU_CITIES.map((base) => {
+      const override = cloudBySlug.get(base.id);
+      return {
+        slug: base.id,
+        config: base,
+        cloudRecord: override,
+        isBuiltIn: true,
+      };
+    });
+    for (const custom of customCities) {
+      const slug = custom.slug || custom.id;
+      if (!builtInSlugs.has(slug)) {
+        list.push({
+          slug,
+          config: allCities.find((c) => c.id === slug) ?? mapCustomCityRecordToConfig(custom),
+          cloudRecord: custom,
+          isBuiltIn: false,
+        });
+      }
+    }
+    return list;
+  }, [allCities, customCities]);
+
   const stats = useMemo(() => {
     const uniqueVisitors = new Set(visits.map((v) => v.visitorId)).size;
     const mobileCount = visits.filter((v) => v.deviceType === 'mobile').length;
@@ -501,7 +607,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
     const topPlaces = Array.from(placeCounts.entries())
       .map(([placeId, count]) => {
-        const matched = places.find((p) => p.id === placeId);
+        const matched = mergedAdminPlaces.find((entry) => entry.place.id === placeId)?.place;
         return {
           placeId,
           name: matched ? getPlaceText(matched, lang).name : placeId,
@@ -520,7 +626,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       maxPlaceCount,
       businessEngagement,
     };
-  }, [visits, lang]);
+  }, [visits, lang, mergedAdminPlaces]);
 
   const pendingCommunity = useMemo(
     () => communityPhotos.filter((p) => p.status === 'pending'),
@@ -734,6 +840,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setBizStatus('active');
     setBizMonths(1);
     setBizImageDataUrl('');
+    setBizExtraPhotos([]);
+    setStagedBizPhotos([]);
+    setLoadingBizPhotos(false);
+    setUploadingBizExtraPhotos(false);
     setBizFormError(null);
   };
 
@@ -755,8 +865,21 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setBizStatus(biz.status);
     setBizMonths(1);
     setBizImageDataUrl(biz.imageDataUrl);
+    setBizExtraPhotos([]);
+    setStagedBizPhotos([]);
+    setLoadingBizPhotos(true);
     setBizFormError(null);
     setShowBizForm(true);
+    void fetchBusinessPhotos(biz.id)
+      .then((photos) => {
+        setBizExtraPhotos(photos);
+      })
+      .catch(() => {
+        // ignore subcollection fetch errors in form
+      })
+      .finally(() => {
+        setLoadingBizPhotos(false);
+      });
   };
 
   const handleBizFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -774,6 +897,62 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       setBizFormError(null);
     } catch {
       setBizFormError(t.communityErrorPhoto);
+    }
+  };
+
+  const handleBizExtraFilesPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    setUploadingBizExtraPhotos(true);
+    setBizFormError(null);
+    try {
+      let currentCount = editingBizId ? bizExtraPhotos.length : stagedBizPhotos.length;
+      for (const file of files) {
+        const uploaded = await uploadHighResPhotoWithFallback(
+          file,
+          'businesses',
+          `${editingBizId || bizName || 'biz'}-angle-${currentCount + 1}`
+        );
+        const cleanStem = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const label = cleanStem.slice(0, 60) || `Vista 360° #${currentCount + 1}`;
+        if (editingBizId) {
+          const newPhotoId = await addBusinessPhoto(editingBizId, {
+            imageDataUrl: uploaded.imageUrl,
+            label,
+            is360: uploaded.is360,
+            sortOrder: currentCount,
+          });
+          setBizExtraPhotos((prev) => [
+            ...prev,
+            {
+              id: newPhotoId,
+              businessId: editingBizId,
+              imageDataUrl: uploaded.imageUrl,
+              label,
+              is360: uploaded.is360,
+              sortOrder: currentCount,
+              createdAtMs: Date.now(),
+            },
+          ]);
+        } else {
+          setStagedBizPhotos((prev) => [
+            ...prev,
+            {
+              tempId: `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              imageDataUrl: uploaded.imageUrl,
+              label,
+              is360: uploaded.is360,
+            },
+          ]);
+        }
+        currentCount += 1;
+      }
+    } catch {
+      setBizFormError('No se pudo subir una o más fotos adicionales del negocio.');
+    } finally {
+      setUploadingBizExtraPhotos(false);
     }
   };
 
@@ -832,6 +1011,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           membershipExpiresAtMs: Math.round(expiresAt),
           updatedAt: serverTimestamp(),
         });
+        for (let i = 0; i < bizExtraPhotos.length; i += 1) {
+          const p = bizExtraPhotos[i];
+          await updateBusinessPhoto(editingBizId, p.id, {
+            label: p.label,
+            is360: p.is360,
+            sortOrder: i,
+          });
+        }
       } else {
         const newId = `biz_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const expiresAt = Math.round(Date.now() + Math.max(1, bizMonths) * THIRTY_DAYS_MS);
@@ -855,6 +1042,15 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+        for (let i = 0; i < stagedBizPhotos.length; i += 1) {
+          const item = stagedBizPhotos[i];
+          await addBusinessPhoto(newId, {
+            imageDataUrl: item.imageDataUrl,
+            label: item.label,
+            is360: item.is360,
+            sortOrder: i,
+          });
+        }
       }
       resetBizForm();
       await loadAnalytics();
@@ -907,6 +1103,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
   const handleDeleteBusiness = async (id: string) => {
     try {
+      const subPhotos = await fetchBusinessPhotos(id).catch(() => []);
+      if (subPhotos.length > 0) {
+        await Promise.all(subPhotos.map((p) => deleteBusinessPhoto(id, p.id)));
+      }
       await deleteDoc(doc(db, 'businesses', id));
       setBusinesses((prev) => prev.filter((b) => b.id !== id));
     } catch (error) {
@@ -1170,8 +1370,16 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     };
 
     try {
-      if (editingPlaceId) {
+      const existsInCloud = editingPlaceId
+        ? customPlaces.some((p) => p.id === editingPlaceId)
+        : false;
+      if (editingPlaceId && existsInCloud) {
         await updateDoc(doc(db, 'custom_places', editingPlaceId), payload);
+      } else if (editingPlaceId) {
+        await setDoc(doc(db, 'custom_places', editingPlaceId), {
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
       } else {
         const newId = `place_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         await setDoc(doc(db, 'custom_places', newId), {
@@ -1222,21 +1430,30 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setEditingCitySlug(null);
     setCitySlug('');
     setCityName('');
+    setCityShortName('');
     setCityDepartment('');
     setCityLat('-12.0464');
     setCityLng('-77.0428');
     setCityRadiusKm('15');
     setCityZoom('13');
     setCityHeroImage('');
+    setCityHeroCredit('');
     setCityTaglineEs('');
     setCityTaglineEn('');
     setCityHeroSubtitleEs('');
+    setCityHeroSubtitleEn('');
     setCityDistanceEs('');
+    setCityDistanceEn('');
     setCityIntroEs('');
+    setCityIntroEn('');
     setCityTransitEs('');
+    setCityTransitEn('');
     setCityFestivitiesEs('');
+    setCityFestivitiesEn('');
     setCityClimateEs('');
+    setCityClimateEn('');
     setCityFoodEs('');
+    setCityFoodEn('');
     setCityEvents([]);
     setCityPreviewSpots([]);
     setCityStatus('active');
@@ -1247,21 +1464,30 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setEditingCitySlug(city.slug);
     setCitySlug(city.slug);
     setCityName(city.name);
+    setCityShortName(city.shortName || city.name);
     setCityDepartment(city.department);
     setCityLat(String(city.center.latitude));
     setCityLng(String(city.center.longitude));
     setCityRadiusKm(String(city.radiusKm));
     setCityZoom(String(city.defaultZoom));
     setCityHeroImage(city.heroImage);
+    setCityHeroCredit(city.heroCredit || '');
     setCityTaglineEs(city.taglineEs);
     setCityTaglineEn(city.taglineEn);
     setCityHeroSubtitleEs(city.heroSubtitleEs);
+    setCityHeroSubtitleEn(city.heroSubtitleEn);
     setCityDistanceEs(city.statDistanceEs || '');
+    setCityDistanceEn(city.statDistanceEn || '');
     setCityIntroEs(city.introEs);
+    setCityIntroEn(city.introEn);
     setCityTransitEs(city.transitEs);
+    setCityTransitEn(city.transitEn);
     setCityFestivitiesEs(city.festivitiesEs);
+    setCityFestivitiesEn(city.festivitiesEn);
     setCityClimateEs(city.climateEs);
+    setCityClimateEn(city.climateEn);
     setCityFoodEs(city.foodEs);
+    setCityFoodEn(city.foodEn);
     setCityEvents(city.events || []);
     setCityPreviewSpots(city.previewSpots || []);
     setCityStatus(city.status);
@@ -1305,7 +1531,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       return;
     }
     if (cityTaglineEs.trim().length < 3 || cityIntroEs.trim().length < 10) {
-      setCityFormError('Completa el lema corto y una descripción introductoria.');
+      setCityFormError('Completa el lema corto y una descripción introductoria (mín. 10 caracteres).');
       return;
     }
 
@@ -1318,13 +1544,30 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       .replace(/^-+|-+$/g, '')
       .slice(0, 40);
 
+    const transitEsFinal =
+      cityTransitEs.trim().length >= 5
+        ? cityTransitEs.trim()
+        : `Acceso por vía terrestre o aérea hacia ${nameTrim}, ${deptTrim}.`;
+    const festivitiesEsFinal =
+      cityFestivitiesEs.trim().length >= 5
+        ? cityFestivitiesEs.trim()
+        : `Celebraciones patronales, ferias artesanales y cultura viva de ${nameTrim}.`;
+    const climateEsFinal =
+      cityClimateEs.trim().length >= 5
+        ? cityClimateEs.trim()
+        : 'Verifica el clima estacional y lleva protección solar e hidratación.';
+    const foodEsFinal =
+      cityFoodEs.trim().length >= 5
+        ? cityFoodEs.trim()
+        : `Platos típicos y especialidades tradicionales de ${nameTrim}.`;
+
     setSavingCity(true);
     setCityFormError(null);
     try {
       const payload = {
         slug: derivedSlug,
         name: nameTrim,
-        shortName: nameTrim,
+        shortName: (cityShortName.trim() || nameTrim).slice(0, 50),
         department: deptTrim,
         country: 'Perú',
         regionLabel: `${deptTrim} · Perú`,
@@ -1333,27 +1576,41 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         radiusKm: Number(cityRadiusKm) || 15,
         defaultZoom: Number(cityZoom) || 13,
         heroImage: cityHeroImage.trim(),
+        heroCredit: cityHeroCredit.trim() || undefined,
         taglineEs: cityTaglineEs.trim(),
         taglineEn: cityTaglineEn.trim() || cityTaglineEs.trim(),
         heroSubtitleEs: cityHeroSubtitleEs.trim() || cityTaglineEs.trim(),
-        heroSubtitleEn: cityTaglineEn.trim() || cityHeroSubtitleEs.trim() || cityTaglineEs.trim(),
+        heroSubtitleEn:
+          cityHeroSubtitleEn.trim() ||
+          cityTaglineEn.trim() ||
+          cityHeroSubtitleEs.trim() ||
+          cityTaglineEs.trim(),
         introEs: cityIntroEs.trim(),
-        introEn: cityIntroEs.trim(),
+        introEn:
+          cityIntroEn.trim().length >= 10 ? cityIntroEn.trim() : cityIntroEs.trim(),
         statDistanceEs: cityDistanceEs.trim() || `${deptTrim}, Perú`,
-        statDistanceEn: cityDistanceEs.trim() || `${deptTrim}, Peru`,
-        transitEs: cityTransitEs.trim() || `Acceso por vía terrestre o aérea hacia ${nameTrim}, ${deptTrim}.`,
-        transitEn: cityTransitEs.trim() || `Accessible by road or regional transit to ${nameTrim}, ${deptTrim}.`,
-        festivitiesEs: cityFestivitiesEs.trim() || `Celebraciones patronales, ferias artesanales y cultura viva de ${nameTrim}.`,
-        festivitiesEn: cityFestivitiesEs.trim() || `Patron festivities, craft fairs, and living heritage of ${nameTrim}.`,
-        climateEs: cityClimateEs.trim() || 'Verifica el clima estacional y lleva protección solar e hidratación.',
-        climateEn: cityClimateEs.trim() || 'Check seasonal weather and bring sun protection and water.',
-        foodEs: cityFoodEs.trim() || `Platos típicos y especialidades tradicionales de ${nameTrim}.`,
-        foodEn: cityFoodEs.trim() || `Regional specialties and local cuisine of ${nameTrim}.`,
+        statDistanceEn: cityDistanceEn.trim() || cityDistanceEs.trim() || `${deptTrim}, Peru`,
+        transitEs: transitEsFinal,
+        transitEn:
+          cityTransitEn.trim().length >= 5 ? cityTransitEn.trim() : transitEsFinal,
+        festivitiesEs: festivitiesEsFinal,
+        festivitiesEn:
+          cityFestivitiesEn.trim().length >= 5
+            ? cityFestivitiesEn.trim()
+            : festivitiesEsFinal,
+        climateEs: climateEsFinal,
+        climateEn:
+          cityClimateEn.trim().length >= 5 ? cityClimateEn.trim() : climateEsFinal,
+        foodEs: foodEsFinal,
+        foodEn: cityFoodEn.trim().length >= 5 ? cityFoodEn.trim() : foodEsFinal,
         events: cityEvents,
         previewSpots: cityPreviewSpots,
         status: cityStatus,
       };
-      if (editingCitySlug) {
+      const existsInCloud = editingCitySlug
+        ? customCities.some((c) => c.slug === editingCitySlug || c.id === editingCitySlug)
+        : false;
+      if (editingCitySlug && existsInCloud) {
         await updateCustomCity(editingCitySlug, payload);
       } else {
         await createCustomCity(payload);
@@ -1430,7 +1687,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           >
             <Compass size={12} />
             <span>
-              {t.analyticsTabPlaces} ({customPlaces.length})
+              {t.analyticsTabPlaces} ({mergedAdminPlaces.length})
             </span>
           </button>
           <button
@@ -1444,7 +1701,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           >
             <Globe2 size={12} />
             <span>
-              {lang === 'en' ? 'Cities' : 'Ciudades'} ({customCities.length})
+              {lang === 'en' ? 'Cities' : 'Ciudades'} ({mergedAdminCities.length})
             </span>
           </button>
           <button
@@ -1631,7 +1888,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                   <div className="divide-y divide-[#ECE8F0] dark:divide-[#2A2830]">
                     {visits.slice(0, 25).map((v) => {
                       const matchedPlace = v.placeId
-                        ? places.find((p) => p.id === v.placeId)
+                        ? mergedAdminPlaces.find((entry) => entry.place.id === v.placeId)?.place
                         : undefined;
                       const placeLabel = matchedPlace
                         ? getPlaceText(matchedPlace, lang).name
@@ -2195,6 +2452,95 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     />
                   </div>
 
+                  {/* Optional English fields & stats */}
+                  <details className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-3 dark:border-[#34313A] dark:bg-[#28262C]">
+                    <summary className="cursor-pointer text-xs font-bold text-[#4A4752] dark:text-[#C6C2CE]">
+                      Subtítulo, traducciones al inglés y crédito de portada (opcional)
+                    </summary>
+                    <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        maxLength={50}
+                        value={cityShortName}
+                        onChange={(e) => setCityShortName(e.target.value)}
+                        placeholder="Nombre corto (ej. Motupe)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1.5 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={cityHeroCredit}
+                        onChange={(e) => setCityHeroCredit(e.target.value)}
+                        placeholder="Crédito foto portada (opcional)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1.5 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                      <input
+                        type="text"
+                        maxLength={220}
+                        value={cityHeroSubtitleEs}
+                        onChange={(e) => setCityHeroSubtitleEs(e.target.value)}
+                        placeholder="Subtítulo portada (ES)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1.5 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                      <input
+                        type="text"
+                        maxLength={220}
+                        value={cityHeroSubtitleEn}
+                        onChange={(e) => setCityHeroSubtitleEn(e.target.value)}
+                        placeholder="Hero subtitle (EN)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1.5 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={cityDistanceEn}
+                        onChange={(e) => setCityDistanceEn(e.target.value)}
+                        placeholder="Distance / Altitude (EN)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1.5 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] sm:col-span-2"
+                      />
+                      <textarea
+                        rows={2}
+                        maxLength={800}
+                        value={cityIntroEn}
+                        onChange={(e) => setCityIntroEn(e.target.value)}
+                        placeholder="Introductory description (EN)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white p-2 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] sm:col-span-2"
+                      />
+                      <textarea
+                        rows={2}
+                        maxLength={800}
+                        value={cityTransitEn}
+                        onChange={(e) => setCityTransitEn(e.target.value)}
+                        placeholder="Getting there & transit (EN)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white p-2 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                      <textarea
+                        rows={2}
+                        maxLength={800}
+                        value={cityFestivitiesEn}
+                        onChange={(e) => setCityFestivitiesEn(e.target.value)}
+                        placeholder="Festivities (EN)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white p-2 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                      <textarea
+                        rows={2}
+                        maxLength={600}
+                        value={cityClimateEn}
+                        onChange={(e) => setCityClimateEn(e.target.value)}
+                        placeholder="Climate & tips (EN)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white p-2 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                      <textarea
+                        rows={2}
+                        maxLength={600}
+                        value={cityFoodEn}
+                        onChange={(e) => setCityFoodEn(e.target.value)}
+                        placeholder="Local cuisine (EN)"
+                        className="rounded-lg border border-[#E2DFE7] bg-white p-2 text-xs dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                    </div>
+                  </details>
+
                   {/* Structured Festivities Builder */}
                   <div className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-3 dark:border-[#34313A] dark:bg-[#28262C]">
                     <div className="mb-2 flex items-center justify-between">
@@ -2284,6 +2630,122 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                           >
                             <Trash2 size={13} />
                           </button>
+                          <input
+                            type="text"
+                            maxLength={320}
+                            value={ev.detail.es}
+                            onChange={(e) => {
+                              const next = [...cityEvents];
+                              next[idx] = { ...ev, detail: { es: e.target.value, en: e.target.value } };
+                              setCityEvents(next);
+                            }}
+                            placeholder="Detalle breve de la festividad (opcional)"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-12"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Preview Spots Builder */}
+                  <div className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-3 dark:border-[#34313A] dark:bg-[#28262C]">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                        <Compass size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                        <span>Puntos de referencia del destino ({cityPreviewSpots.length}/12)</span>
+                      </span>
+                      {cityPreviewSpots.length < 12 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCityPreviewSpots((prev) => [
+                              ...prev,
+                              {
+                                id: `spot-${Date.now()}`,
+                                name: { es: '', en: '' },
+                                category: { es: 'Atractivo', en: 'Landmark' },
+                                summary: { es: '', en: '' },
+                                latitude: Number(cityLat) || -6.1546,
+                                longitude: Number(cityLng) || -79.7169,
+                              },
+                            ])
+                          }
+                          className="rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-[#161517] dark:bg-[#1F1E22] dark:text-[#f3cf1f] cursor-pointer"
+                        >
+                          + Agregar punto
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {cityPreviewSpots.map((sp, idx) => (
+                        <div key={sp.id} className="grid grid-cols-1 gap-1.5 rounded-lg bg-white p-2 dark:bg-[#1F1E22] sm:grid-cols-12">
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={sp.name.es}
+                            onChange={(e) => {
+                              const next = [...cityPreviewSpots];
+                              next[idx] = { ...sp, name: { es: e.target.value, en: e.target.value } };
+                              setCityPreviewSpots(next);
+                            }}
+                            placeholder="Nombre del punto"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-5"
+                          />
+                          <input
+                            type="text"
+                            maxLength={80}
+                            value={sp.category.es}
+                            onChange={(e) => {
+                              const next = [...cityPreviewSpots];
+                              next[idx] = { ...sp, category: { es: e.target.value, en: e.target.value } };
+                              setCityPreviewSpots(next);
+                            }}
+                            placeholder="Categoría"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-3"
+                          />
+                          <input
+                            type="number"
+                            step="any"
+                            value={sp.latitude}
+                            onChange={(e) => {
+                              const next = [...cityPreviewSpots];
+                              next[idx] = { ...sp, latitude: Number(e.target.value) || 0 };
+                              setCityPreviewSpots(next);
+                            }}
+                            placeholder="Lat"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-2"
+                          />
+                          <input
+                            type="number"
+                            step="any"
+                            value={sp.longitude}
+                            onChange={(e) => {
+                              const next = [...cityPreviewSpots];
+                              next[idx] = { ...sp, longitude: Number(e.target.value) || 0 };
+                              setCityPreviewSpots(next);
+                            }}
+                            placeholder="Lng"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setCityPreviewSpots((prev) => prev.filter((_, i) => i !== idx))}
+                            className="flex items-center justify-center text-red-500 sm:col-span-1 cursor-pointer"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                          <input
+                            type="text"
+                            maxLength={320}
+                            value={sp.summary.es}
+                            onChange={(e) => {
+                              const next = [...cityPreviewSpots];
+                              next[idx] = { ...sp, summary: { es: e.target.value, en: e.target.value } };
+                              setCityPreviewSpots(next);
+                            }}
+                            placeholder="Resumen breve"
+                            className="rounded border border-[#E2DFE7] px-2 py-1 text-xs dark:border-[#34313A] dark:bg-[#28262C] sm:col-span-12"
+                          />
                         </div>
                       ))}
                     </div>
@@ -2317,59 +2779,103 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
 
               <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
                 <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[#6F6A7A] dark:text-[#948F9E]">
-                  Ciudades personalizadas en la nube ({customCities.length})
+                  Todas las ciudades ({mergedAdminCities.length}) · Edita Motupe y cualquier destino
                 </h4>
-                {customCities.length === 0 ? (
-                  <p className="text-xs text-[#6F6A7A] dark:text-[#948F9E]">
-                    Aún no agregaste ciudades adicionales. Las {PERU_CITIES.length} ciudades base siguen activas.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-[#ECE8F0] dark:divide-[#2A2830]">
-                    {customCities.map((c) => (
-                      <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div className="divide-y divide-[#ECE8F0] dark:divide-[#2A2830]">
+                  {mergedAdminCities.map(({ slug, config, cloudRecord, isBuiltIn }) => {
+                    const effectiveHero = cloudRecord?.heroImage || config.heroImage;
+                    const effectiveName = cloudRecord?.name || config.name;
+                    const effectiveDept = cloudRecord?.department || config.department;
+                    const effectiveStatus = cloudRecord?.status || 'active';
+                    return (
+                      <div key={slug} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <img
-                            src={c.heroImage}
-                            alt={c.name}
+                            src={effectiveHero}
+                            alt={effectiveName}
                             className="h-10 w-14 shrink-0 rounded-lg object-cover"
                           />
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
-                              {c.name} · <span className="font-normal text-[#6F6A7A] dark:text-[#948F9E]">{c.department}</span>
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                                {effectiveName} ·{' '}
+                                <span className="font-normal text-[#6F6A7A] dark:text-[#948F9E]">
+                                  {effectiveDept}
+                                </span>
+                              </p>
+                              <span
+                                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                                  cloudRecord
+                                    ? 'bg-[#FFF7DF] text-[#785C00] dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f]'
+                                    : 'bg-[#EFECE6] text-[#4A4752] dark:bg-[#28262C] dark:text-[#C6C2CE]'
+                                }`}
+                              >
+                                {isBuiltIn
+                                  ? cloudRecord
+                                    ? 'Editada en la nube'
+                                    : 'Ciudad base'
+                                  : effectiveStatus === 'active'
+                                    ? 'Personalizada · Activa'
+                                    : 'Personalizada · Pausada'}
+                              </span>
+                            </div>
                             <p className="truncate text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
-                              /{c.slug} · {c.status === 'active' ? 'Activa' : 'Pausada'}
+                              /{slug} · {cloudRecord?.taglineEs || config.tagline.es}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => startEditCityRecord(c)}
-                            className="rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[11px] font-bold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                            onClick={() =>
+                              startEditCityRecord(
+                                cloudRecord ?? cityConfigToCustomCityRecord(config)
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[11px] font-bold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
                           >
-                            Editar
+                            <Pencil size={11} />
+                            <span>Editar</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => void setCustomCityStatus(c.id, c.status === 'active' ? 'paused' : 'active')}
-                            className="rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[11px] font-bold text-[#4A4752] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] cursor-pointer"
-                          >
-                            {c.status === 'active' ? 'Pausar' : 'Activar'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void deleteCustomCity(c.id)}
-                            aria-label="Eliminar ciudad"
-                            className="rounded-full p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          {isBuiltIn && cloudRecord && (
+                            <button
+                              type="button"
+                              onClick={() => void deleteCustomCity(cloudRecord.id)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[11px] font-bold text-[#4A4752] hover:border-red-400 hover:text-red-600 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:border-red-500/60 dark:hover:text-red-300 cursor-pointer"
+                            >
+                              <RotateCcw size={11} />
+                              <span>Restaurar original</span>
+                            </button>
+                          )}
+                          {!isBuiltIn && cloudRecord && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void setCustomCityStatus(
+                                    cloudRecord.id,
+                                    cloudRecord.status === 'active' ? 'paused' : 'active'
+                                  )
+                                }
+                                className="rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[11px] font-bold text-[#4A4752] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] cursor-pointer"
+                              >
+                                {cloudRecord.status === 'active' ? 'Pausar' : 'Activar'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void deleteCustomCity(cloudRecord.id)}
+                                aria-label="Eliminar ciudad"
+                                className="rounded-full p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
@@ -2422,6 +2928,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                 type="file"
                 accept="image/*"
                 onChange={(e) => void handleBizFilePicked(e)}
+                className="hidden"
+              />
+              <input
+                ref={bizExtraFileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => void handleBizExtraFilesPicked(e)}
                 className="hidden"
               />
 
@@ -2613,6 +3127,225 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                         alt="Preview"
                         className="h-10 w-16 rounded-md border border-[#E2DFE7] object-cover dark:border-[#34313A]"
                       />
+                    )}
+                  </div>
+
+                  {/* Multi-angle 360° gallery manager for this business */}
+                  <div className="space-y-2.5 rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] p-3 dark:border-[#34313A] dark:bg-[#28262C]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-extrabold text-[#161517] dark:text-[#F7F6F2]">
+                          Galería 360° adicional (múltiples ángulos)
+                        </p>
+                        <p className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
+                          Sube varios ángulos en 360° o fotos del local; el turista podrá explorarlos todos dentro del cuadro del negocio.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={uploadingBizExtraPhotos}
+                        onClick={() => bizExtraFileRef.current?.click()}
+                        className="flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E5BD0F] bg-white px-3.5 text-xs font-bold text-[#161517] hover:border-[#FF5412] disabled:opacity-60 dark:border-[#f3cf1f]/50 dark:bg-[#1F1E22] dark:text-[#F7F6F2] cursor-pointer"
+                      >
+                        {uploadingBizExtraPhotos ? (
+                          <Loader2 size={13} className="animate-spin text-[#FF5412] dark:text-[#f3cf1f]" />
+                        ) : (
+                          <ImagePlus size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                        )}
+                        <span>{uploadingBizExtraPhotos ? 'Subiendo fotos...' : '+ Subir más ángulos 360°'}</span>
+                      </button>
+                    </div>
+
+                    {loadingBizPhotos ? (
+                      <div className="flex items-center gap-2 py-2 text-xs text-[#6F6A7A] dark:text-[#948F9E]">
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>Cargando galería 360°...</span>
+                      </div>
+                    ) : editingBizId ? (
+                      bizExtraPhotos.length === 0 ? (
+                        <p className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
+                          Aún no hay ángulos adicionales. Usa el botón de arriba para agregar más vistas 360°.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {bizExtraPhotos.map((photo, idx) => (
+                            <div
+                              key={photo.id}
+                              className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E2DFE7] bg-white p-2 dark:border-[#34313A] dark:bg-[#1F1E22]"
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewItem({
+                                    title: photo.label || bizName || 'Vista 360°',
+                                    subtitle: bizAddress || undefined,
+                                    description: bizDescription || '',
+                                    imageUrl: photo.imageDataUrl,
+                                    is360: photo.is360,
+                                  })
+                                }
+                                className="relative h-12 w-18 shrink-0 overflow-hidden rounded-md bg-black cursor-pointer"
+                              >
+                                <img
+                                  src={photo.imageDataUrl}
+                                  alt={photo.label}
+                                  className="h-full w-full object-cover"
+                                />
+                                <span className="absolute right-1 bottom-1 rounded bg-black/75 px-1 text-[9px] font-bold text-[#f3cf1f]">
+                                  {photo.is360 ? '360°' : 'Foto'}
+                                </span>
+                              </button>
+
+                              <input
+                                type="text"
+                                maxLength={80}
+                                value={photo.label}
+                                onChange={(e) => {
+                                  const nextLabel = e.target.value;
+                                  setBizExtraPhotos((prev) =>
+                                    prev.map((item) =>
+                                      item.id === photo.id ? { ...item, label: nextLabel } : item
+                                    )
+                                  );
+                                }}
+                                onBlur={() => {
+                                  if (!editingBizId) return;
+                                  void updateBusinessPhoto(editingBizId, photo.id, {
+                                    label: photo.label,
+                                  });
+                                }}
+                                placeholder={`Nombre ángulo #${idx + 1} (ej. Terraza 360°)`}
+                                className="min-w-[140px] flex-1 rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                              />
+
+                              <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                                <input
+                                  type="checkbox"
+                                  checked={photo.is360}
+                                  onChange={(e) => {
+                                    const next360 = e.target.checked;
+                                    setBizExtraPhotos((prev) =>
+                                      prev.map((item) =>
+                                        item.id === photo.id ? { ...item, is360: next360 } : item
+                                      )
+                                    );
+                                    if (editingBizId) {
+                                      void updateBusinessPhoto(editingBizId, photo.id, {
+                                        is360: next360,
+                                      });
+                                    }
+                                  }}
+                                  className="h-3.5 w-3.5 accent-[#FF5412] dark:accent-[#f3cf1f]"
+                                />
+                                <span>360°</span>
+                              </label>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBizImageDataUrl(photo.imageDataUrl);
+                                  setBizIs360(photo.is360);
+                                }}
+                                className="rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[10px] font-bold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                              >
+                                Hacer portada
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!editingBizId) return;
+                                  void deleteBusinessPhoto(editingBizId, photo.id).then(() => {
+                                    setBizExtraPhotos((prev) =>
+                                      prev.filter((item) => item.id !== photo.id)
+                                    );
+                                  });
+                                }}
+                                aria-label="Eliminar foto del negocio"
+                                className="rounded-full p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    ) : stagedBizPhotos.length === 0 ? (
+                      <p className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
+                        Puedes precargar ángulos adicionales ahora; se guardarán junto con el negocio.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {stagedBizPhotos.map((photo, idx) => (
+                          <div
+                            key={photo.tempId}
+                            className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E2DFE7] bg-white p-2 dark:border-[#34313A] dark:bg-[#1F1E22]"
+                          >
+                            <img
+                              src={photo.imageDataUrl}
+                              alt={photo.label}
+                              className="h-12 w-18 shrink-0 rounded-md object-cover"
+                            />
+                            <input
+                              type="text"
+                              maxLength={80}
+                              value={photo.label}
+                              onChange={(e) => {
+                                const nextLabel = e.target.value;
+                                setStagedBizPhotos((prev) =>
+                                  prev.map((item) =>
+                                    item.tempId === photo.tempId
+                                      ? { ...item, label: nextLabel }
+                                      : item
+                                  )
+                                );
+                              }}
+                              placeholder={`Nombre ángulo #${idx + 1}`}
+                              className="min-w-[140px] flex-1 rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                            />
+                            <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                              <input
+                                type="checkbox"
+                                checked={photo.is360}
+                                onChange={(e) => {
+                                  const next360 = e.target.checked;
+                                  setStagedBizPhotos((prev) =>
+                                    prev.map((item) =>
+                                      item.tempId === photo.tempId
+                                        ? { ...item, is360: next360 }
+                                        : item
+                                    )
+                                  );
+                                }}
+                                className="h-3.5 w-3.5 accent-[#FF5412] dark:accent-[#f3cf1f]"
+                              />
+                              <span>360°</span>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBizImageDataUrl(photo.imageDataUrl);
+                                setBizIs360(photo.is360);
+                              }}
+                              className="rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-2.5 py-1 text-[10px] font-bold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                            >
+                              Hacer portada
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setStagedBizPhotos((prev) =>
+                                  prev.filter((item) => item.tempId !== photo.tempId)
+                                )
+                              }
+                              aria-label="Eliminar foto precargada"
+                              className="rounded-full p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
 
@@ -2953,6 +3686,30 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       className="w-full rounded-lg border border-[#E2DFE7] bg-white p-2.5 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                     />
 
+                    <details className="rounded-lg border border-[#E2DFE7] bg-white p-2.5 dark:border-[#34313A] dark:bg-[#1F1E22]">
+                      <summary className="cursor-pointer text-[11px] font-bold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Traducciones al inglés (opcional)
+                      </summary>
+                      <div className="mt-2 space-y-2">
+                        <input
+                          type="text"
+                          maxLength={250}
+                          value={placeDescEn}
+                          onChange={(e) => setPlaceDescEn(e.target.value)}
+                          placeholder="Short description in English (optional)"
+                          className="w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-2.5 py-1.5 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                        />
+                        <textarea
+                          maxLength={1500}
+                          rows={2}
+                          value={placeDescLongEn}
+                          onChange={(e) => setPlaceDescLongEn(e.target.value)}
+                          placeholder="Detailed history in English (optional)"
+                          className="w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] p-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                        />
+                      </div>
+                    </details>
+
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <input
                         type="text"
@@ -3222,112 +3979,157 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
               )}
 
               <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
-                {customPlaces.length === 0 ? (
-                  <p className="text-xs text-[#6F6A7A] dark:text-[#948F9E]">{t.adminNoCustomPlaces}</p>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wide text-[#6F6A7A] dark:text-[#948F9E]">
+                    Todos los lugares 360° ({filteredAdminPlaces.length})
+                  </h4>
+                  <select
+                    aria-label="Filtrar lugares por ciudad"
+                    value={placeCityFilter}
+                    onChange={(e) => setPlaceCityFilter(e.target.value)}
+                    className="rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-2.5 py-1.5 text-xs font-semibold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                  >
+                    <option value="all">Todas las ciudades ({mergedAdminPlaces.length})</option>
+                    {allCities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {filteredAdminPlaces.length === 0 ? (
+                  <p className="text-xs text-[#6F6A7A] dark:text-[#948F9E]">
+                    No hay lugares registrados en esta ciudad todavía.
+                  </p>
                 ) : (
                   <div className="divide-y divide-[#ECE8F0] dark:divide-[#2A2830]">
-                    {customPlaces.map((item) => (
-                      <div key={item.id} className="py-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <img
-                              src={item.thumbnailDataUrl}
-                              alt={item.name}
-                              className="h-12 w-16 shrink-0 rounded-lg object-cover"
-                            />
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <p className="truncate text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
-                                  {item.name}
+                    {filteredAdminPlaces.map(({ place, customRecord, isBuiltIn }) => {
+                      const rec = customRecord ?? placeToCustomPlaceRecord(place);
+                      const statusLabel = isBuiltIn
+                        ? customRecord
+                          ? 'Editado en la nube'
+                          : 'Base Motupe'
+                        : rec.status === 'active'
+                          ? 'Personalizado · Publicado'
+                          : `Personalizado · ${t.adminPausedLabel}`;
+                      return (
+                        <div key={place.id} className="py-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <img
+                                src={rec.thumbnailDataUrl}
+                                alt={rec.name}
+                                className="h-12 w-16 shrink-0 rounded-lg object-cover"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="truncate text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                                    {rec.name}
+                                  </p>
+                                  <span className="rounded-md bg-[#FFF7DF] px-1.5 py-0.5 text-[10px] font-bold text-[#785C00] dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f]">
+                                    {getCityById(rec.cityId).shortName}
+                                  </span>
+                                  <span
+                                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                                      customRecord && isBuiltIn
+                                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                        : 'bg-[#EFECE6] text-[#4A4752] dark:bg-[#28262C] dark:text-[#C6C2CE]'
+                                    }`}
+                                  >
+                                    {statusLabel}
+                                  </span>
+                                </div>
+                                <p className="truncate text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
+                                  {rec.category} · {rec.distance}
+                                  {rec.author &&
+                                    rec.author !== 'Junior Mattos' &&
+                                    rec.author !== 'Perú en 360°' && (
+                                      <span className="ml-1 text-[#D63C00] dark:text-[#FF5412]">
+                                        · Crédito: {rec.author}
+                                      </span>
+                                    )}
                                 </p>
-                                <span className="rounded-md bg-[#FFF7DF] px-1.5 py-0.5 text-[10px] font-bold text-[#785C00] dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f]">
-                                  {getCityById(item.cityId).shortName}
-                                </span>
                               </div>
-                              <p className="truncate text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">
-                                {item.category} ·{' '}
-                                <span
-                                  className={
-                                    item.status === 'active'
-                                      ? 'font-bold text-emerald-700 dark:text-emerald-400'
-                                      : 'font-bold text-[#9E7B00] dark:text-[#f3cf1f]'
-                                  }
-                                >
-                                  {item.status === 'active' ? 'Publicado' : t.adminPausedLabel}
-                                </span>
-                                {item.author &&
-                                  item.author !== 'Junior Mattos' &&
-                                  item.author !== 'Perú en 360°' && (
-                                    <span className="ml-1 text-[#D63C00] dark:text-[#FF5412]">
-                                      · Crédito: {item.author}
-                                    </span>
-                                  )}
-                              </p>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewItem({
-                                title: item.name,
-                                subtitle: item.distance,
-                                description: item.descriptionLong,
-                                imageUrl: item.panoramaDataUrl,
-                                authorName:
-                                  item.author &&
-                                  item.author !== 'Junior Mattos' &&
-                                  item.author !== 'Perú en 360°'
-                                    ? item.author
-                                    : undefined,
-                                is360: true,
-                                latitude: item.latitude,
-                                longitude: item.longitude,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-full bg-[#f3cf1f] px-3 py-1 text-[11px] font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
-                          >
-                            <Eye size={11} />
-                            <span>Ver 360°</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => startEditCustomPlace(item)}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 py-1 text-[11px] font-bold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
-                          >
-                            <Pencil size={11} />
-                            <span>Editar</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleToggleCustomPlaceStatus(item)}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 py-1 text-[11px] font-bold text-[#4A4752] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
-                          >
-                            {item.status === 'active' ? (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewItem({
+                                  title: rec.name,
+                                  subtitle: rec.distance,
+                                  description: rec.descriptionLong,
+                                  imageUrl: rec.panoramaDataUrl,
+                                  authorName:
+                                    rec.author &&
+                                    rec.author !== 'Junior Mattos' &&
+                                    rec.author !== 'Perú en 360°'
+                                      ? rec.author
+                                      : undefined,
+                                  is360: true,
+                                  latitude: rec.latitude,
+                                  longitude: rec.longitude,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-full bg-[#f3cf1f] px-3 py-1 text-[11px] font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
+                            >
+                              <Eye size={11} />
+                              <span>Ver 360°</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEditCustomPlace(rec)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 py-1 text-[11px] font-bold text-[#161517] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
+                            >
+                              <Pencil size={11} />
+                              <span>Editar info / foto 360°</span>
+                            </button>
+                            {isBuiltIn && customRecord && (
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteCustomPlace(customRecord.id)}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 py-1 text-[11px] font-bold text-[#4A4752] hover:border-red-400 hover:text-red-600 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:border-red-500/60 dark:hover:text-red-300 cursor-pointer"
+                              >
+                                <RotateCcw size={11} />
+                                <span>Restaurar original</span>
+                              </button>
+                            )}
+                            {!isBuiltIn && customRecord && (
                               <>
-                                <Pause size={11} />
-                                <span>{t.adminPlacePause}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Play size={11} />
-                                <span>{t.adminPlacePublish}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleToggleCustomPlaceStatus(customRecord)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 py-1 text-[11px] font-bold text-[#4A4752] hover:border-[#FF5412] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
+                                >
+                                  {customRecord.status === 'active' ? (
+                                    <>
+                                      <Pause size={11} />
+                                      <span>{t.adminPlacePause}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Play size={11} />
+                                      <span>{t.adminPlacePublish}</span>
+                                    </>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteCustomPlace(customRecord.id)}
+                                  aria-label={t.deleteComment}
+                                  className="rounded-full p-1.5 text-[#6F6A7A] hover:bg-red-50 hover:text-red-600 dark:text-[#948F9E] dark:hover:bg-red-950/60 dark:hover:text-red-300 cursor-pointer"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
                               </>
                             )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteCustomPlace(item.id)}
-                            aria-label={t.deleteComment}
-                            className="rounded-full p-1.5 text-[#6F6A7A] hover:bg-red-50 hover:text-red-600 dark:text-[#948F9E] dark:hover:bg-red-950/60 dark:hover:text-red-300 cursor-pointer"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -3345,7 +4147,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                 <div className="divide-y divide-[#ECE8F0] dark:divide-[#2A2830]">
                   {users.map((u) => {
                     const lastPlace = u.lastPlaceId
-                      ? places.find((p) => p.id === u.lastPlaceId)
+                      ? mergedAdminPlaces.find((entry) => entry.place.id === u.lastPlaceId)?.place
                       : undefined;
                     return (
                       <div key={u.uid} className="flex items-center gap-3 py-3">

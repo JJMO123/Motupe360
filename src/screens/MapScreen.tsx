@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
+import { BusinessDetailModal } from '../components/BusinessDetailModal';
 import { ResilientImage } from '../components/ResilientImage';
 import { useAuth } from '../context/AuthContext';
 import { CityPreviewSpot, getCityById, useAllCities } from '../data/cities';
@@ -122,7 +122,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [selectedBusiness, setSelectedBusiness] = useState<BusinessRecord | null>(null);
   const [selectedPreviewSpot, setSelectedPreviewSpot] = useState<CityPreviewSpot | null>(null);
-  const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
+  const [detailBusiness, setDetailBusiness] = useState<BusinessRecord | null>(null);
   const [userLocation, setUserLocation] = useState<GeoCoords | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -140,14 +140,23 @@ export const MapScreen: React.FC<MapScreenProps> = ({
     setCityScope(activeCityId);
   }, [activeCityId]);
 
+  useEffect(() => {
+    if (cityScope !== 'motupe') {
+      setSelectedBusiness(null);
+      if (selectedCategory === 'businesses') {
+        setSelectedCategory('all');
+      }
+    }
+  }, [cityScope, selectedCategory]);
+
   const cityPlaces = useMemo(() => {
     if (cityScope === 'all') return allPlaces;
     return allPlaces.filter((p) => (p.cityId || 'motupe') === cityScope);
   }, [allPlaces, cityScope]);
 
   const cityBusinesses = useMemo(() => {
-    if (cityScope === 'all') return businesses;
-    return businesses.filter((b) => (b.cityId || 'motupe') === cityScope);
+    if (cityScope !== 'motupe') return [];
+    return businesses.filter((b) => (b.cityId || 'motupe') === 'motupe');
   }, [businesses, cityScope]);
 
   useEffect(() => {
@@ -232,7 +241,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({
     { key: 'culture', label: t.catHistory },
     { key: 'nature', label: t.catNature },
     { key: 'religious', label: t.catReligious },
-    { key: 'businesses', label: t.mapFilterBusinesses },
+    ...(cityScope === 'motupe' ? [{ key: 'businesses' as const, label: t.mapFilterBusinesses }] : []),
   ];
 
   const visiblePlaces = useMemo(() => {
@@ -754,25 +763,12 @@ export const MapScreen: React.FC<MapScreenProps> = ({
                     lang,
                     user,
                   });
-                  setViewerItem({
-                    title: selectedBusiness.name,
-                    subtitle: selectedBusiness.address,
-                    description: selectedBusiness.description,
-                    imageUrl: selectedBusiness.imageDataUrl,
-                    is360: selectedBusiness.is360 !== false,
-                    whatsapp: selectedBusiness.whatsapp,
-                    address: selectedBusiness.address,
-                    schedule: selectedBusiness.schedule,
-                    latitude: selectedBusiness.latitude,
-                    longitude: selectedBusiness.longitude,
-                  });
+                  setDetailBusiness(selectedBusiness);
                 }}
                 className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-xs font-bold text-white shadow-[0_6px_18px_rgba(244,43,110,0.3)] transition-all hover:brightness-110 cursor-pointer"
               >
                 <View size={15} />
-                <span>
-                  {selectedBusiness.is360 !== false ? t.view360 : t.businessesViewPhoto}
-                </span>
+                <span>{t.businessViewDetailsLabel}</span>
               </button>
 
               {selectedBusiness.whatsapp && (
@@ -849,10 +845,11 @@ export const MapScreen: React.FC<MapScreenProps> = ({
         )}
       </div>
 
-      <PanoramaModal
-        item={viewerItem}
-        onClose={() => setViewerItem(null)}
+      <BusinessDetailModal
+        business={detailBusiness}
+        onClose={() => setDetailBusiness(null)}
         lang={lang}
+        userLocation={userLocation}
       />
     </div>
   );

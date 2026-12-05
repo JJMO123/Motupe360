@@ -10,6 +10,7 @@ type BottomTabBarProps = {
   onSelectTab: (tab: TabKey) => void;
   lang: Language;
   cityLabel?: string;
+  activeCityId?: string;
 };
 
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({
@@ -17,6 +18,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   onSelectTab,
   lang,
   cityLabel,
+  activeCityId = 'motupe',
 }) => {
   const t = uiText[lang];
 
@@ -28,7 +30,9 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
     },
     { key: 'map', label: t.tabMap, icon: <MapIcon size={20} strokeWidth={2} /> },
     { key: 'explore', label: t.tabExplore, icon: <Compass size={20} strokeWidth={2} /> },
-    { key: 'businesses', label: t.tabBusinesses, icon: <Store size={20} strokeWidth={2} /> },
+    ...(activeCityId === 'motupe'
+      ? [{ key: 'businesses' as const, label: t.tabBusinesses, icon: <Store size={20} strokeWidth={2} /> }]
+      : []),
     { key: 'community', label: t.tabCommunity, icon: <Camera size={20} strokeWidth={2} /> },
   ];
 

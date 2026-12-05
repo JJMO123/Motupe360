@@ -280,6 +280,16 @@ export type BusinessRecord = {
 
 export type CachedBusinessListing = BusinessRecord;
 
+export type BusinessPhotoRecord = {
+  id: string;
+  businessId: string;
+  imageDataUrl: string;
+  label: string;
+  is360: boolean;
+  sortOrder: number;
+  createdAtMs: number;
+};
+
 export type CommunityCategory = 'nature' | 'culture' | 'religious' | 'viewpoint';
 
 export type CommunityPhotoRecord = {

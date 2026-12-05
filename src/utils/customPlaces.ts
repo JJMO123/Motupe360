@@ -1,8 +1,8 @@
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useMemo, useState } from 'react';
-import { Place, PlaceCategory, places } from '../data/places';
+import { getCoordinates, Place, PlaceCategory, places } from '../data/places';
 import { db } from '../firebase';
-import type { CustomPlaceRecord, GeoCoords } from '../types/app';
+import type { CustomPlaceRecord, GeoCoords, PlaceHotspot } from '../types/app';
 import {
   loadCustomPlacesCache,
   saveCustomPlacesCache,
@@ -53,7 +53,10 @@ export function mapCustomPlaceDoc(docSnap: {
   };
 }
 
-export function customPlaceToPlace(rec: CustomPlaceRecord): Place {
+export function customPlaceToPlace(
+  rec: CustomPlaceRecord,
+  baseHotspots?: PlaceHotspot[]
+): Place {
   const lat = rec.latitude.toFixed(6);
   const lng = rec.longitude.toFixed(6);
   const link =
@@ -86,7 +89,39 @@ export function customPlaceToPlace(rec: CustomPlaceRecord): Place {
       access: { es: rec.access || 'Acceso libre', en: rec.access || 'Open access' },
       distance: { es: rec.distance || 'Motupe, Lambayeque', en: rec.distance || 'Motupe, Lambayeque' },
     },
-    hotspots: [],
+    hotspots: baseHotspots ?? [],
+  };
+}
+
+export function placeToCustomPlaceRecord(place: Place): CustomPlaceRecord {
+  const coords = getCoordinates(place.link) ?? {
+    latitude: -6.153,
+    longitude: -79.714,
+  };
+  return {
+    id: place.id,
+    cityId: place.cityId || 'motupe',
+    name: place.name,
+    nameEn: place.nameEn || place.name,
+    category: place.category,
+    description: place.description,
+    descriptionEn: place.descriptionEn || place.description,
+    descriptionLong: place.description_long || place.description,
+    descriptionLongEn: place.description_longEn || place.description_long || place.description,
+    bestTime: place.practicalInfo.bestTime.es || 'Todo el día',
+    duration: place.practicalInfo.duration.es || '25–40 min',
+    access: place.practicalInfo.access.es || 'Acceso libre',
+    distance: place.practicalInfo.distance.es || 'Motupe, Lambayeque',
+    latitude: coords.latitude,
+    longitude: coords.longitude,
+    panoramaDataUrl: place.originalPanoramaImage || place.panoramaImage,
+    thumbnailDataUrl: place.thumbnail,
+    sourceType: place.sourceType || 'local',
+    googleMapsEmbedUrl: place.googleMapsEmbedUrl,
+    author: place.author || 'Perú en 360°',
+    authorUrl: place.authorUrl,
+    status: 'active',
+    createdAtMs: 0,
   };
 }
 
@@ -139,10 +174,18 @@ export function useAllPlaces(): {
     };
   }, []);
 
-  const allPlaces = useMemo(
-    () => [...places, ...customPlaces.map(customPlaceToPlace)],
-    [customPlaces]
-  );
+  const allPlaces = useMemo(() => {
+    const overrideMap = new Map(customPlaces.map((cp) => [cp.id, cp]));
+    const builtInIds = new Set(places.map((p) => p.id));
+    const mergedBuiltIns = places.map((base) => {
+      const override = overrideMap.get(base.id);
+      return override ? customPlaceToPlace(override, base.hotspots) : base;
+    });
+    const extraCustom = customPlaces
+      .filter((cp) => !builtInIds.has(cp.id))
+      .map((cp) => customPlaceToPlace(cp));
+    return [...mergedBuiltIns, ...extraCustom];
+  }, [customPlaces]);
 
   return { allPlaces, customPlaces, loadingCustom };
 }
