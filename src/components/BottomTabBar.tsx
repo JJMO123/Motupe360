@@ -1,14 +1,9 @@
 import { Building2, Camera, Compass, Map as MapIcon, Store } from 'lucide-react';
 import React from 'react';
 import { Language, uiText } from '../i18n/translations';
+import type { TabKey } from '../types/app';
 
-export type TabKey =
-  | 'explore'
-  | 'map'
-  | 'community'
-  | 'businesses'
-  | 'about'
-  | 'gallery';
+export type { TabKey };
 
 type BottomTabBarProps = {
   activeTab: TabKey;

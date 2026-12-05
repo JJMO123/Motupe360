@@ -1,9 +1,11 @@
 import { Bookmark, CheckCircle2, Cloud, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { ResilientImage } from '../components/ResilientImage';
 import { VisitorPassport } from '../components/VisitorPassport';
 import { useAuth } from '../context/AuthContext';
 import { getPlaceText } from '../data/places';
-import { Language, uiText } from '../i18n/translations';
+import { uiText } from '../i18n/translations';
+import type { Language } from '../types/app';
 import { pushUserProgressToCloud } from '../utils/cloudSync';
 import { useAllPlaces } from '../utils/customPlaces';
 import {
@@ -143,11 +145,17 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                     }}
                     className="flex items-center rounded-2xl border border-[#E2DFE7] bg-white p-3 shadow-[0_6px_20px_rgba(22,21,23,0.06)] transition-all hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
                   >
-                    <img
-                      src={item.thumbnail}
-                      alt={displayName}
-                      className="h-14 w-14 shrink-0 rounded-xl bg-[#EFECE6] object-cover dark:bg-[#28262C]"
-                    />
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#EFECE6] dark:bg-[#28262C]">
+                      <ResilientImage
+                        src={item.thumbnail}
+                        alt={displayName}
+                        className="h-full w-full object-cover"
+                        retryLabel={t.retryLabel}
+                        errorLabel={t.imageLoadError}
+                        compact
+                        insideInteractive
+                      />
+                    </div>
                     <div className="ml-3.5 min-w-0 flex-1">
                       <h3 className="font-display truncate text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
                         {displayName}
@@ -204,11 +212,17 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                       }}
                       className="flex items-center rounded-2xl border border-[#E2DFE7] bg-white p-3 shadow-[0_6px_20px_rgba(22,21,23,0.06)] transition-all hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
                     >
-                      <img
-                        src={place.thumbnail}
-                        alt={displayName}
-                        className="h-14 w-14 shrink-0 rounded-xl bg-[#EFECE6] object-cover dark:bg-[#28262C]"
-                      />
+                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#EFECE6] dark:bg-[#28262C]">
+                        <ResilientImage
+                          src={place.thumbnail}
+                          alt={displayName}
+                          className="h-full w-full object-cover"
+                          retryLabel={t.retryLabel}
+                          errorLabel={t.imageLoadError}
+                          compact
+                          insideInteractive
+                        />
+                      </div>
                       <div className="ml-3.5 min-w-0 flex-1">
                         <h3 className="font-display truncate text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
                           {displayName}

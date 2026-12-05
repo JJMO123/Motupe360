@@ -1,45 +1,20 @@
-import type { Language } from '../i18n/translations';
+import type {
+  Coordinates,
+  Language,
+  Place,
+  PlaceCategory,
+  PlaceHotspot,
+  PracticalInfo,
+  SuggestedRoute,
+} from '../types/app';
 
-export type PlaceCategory = 'culture' | 'nature' | 'religious';
-
-export type PlaceHotspot = {
-  id: string;
-  pitch: number;
-  yaw: number;
-  title: string;
-  titleEn: string;
-  detail: string;
-  detailEn: string;
-};
-
-export type PracticalInfo = {
-  bestTime: { es: string; en: string };
-  duration: { es: string; en: string };
-  access: { es: string; en: string };
-  distance: { es: string; en: string };
-};
-
-export type Place = {
-  id: string;
-  cityId?: string;
-  name: string;
-  nameEn: string;
-  category: PlaceCategory;
-  description: string;
-  descriptionEn: string;
-  description_long: string;
-  description_longEn: string;
-  thumbnail: string;
-  link: string;
-  panoramaImage: string;
-  originalPanoramaImage: string;
-  previewImage: string;
-  sourceType?: 'local' | 'google_maps';
-  googleMapsEmbedUrl?: string;
-  author?: string;
-  authorUrl?: string;
-  practicalInfo: PracticalInfo;
-  hotspots: PlaceHotspot[];
+export type {
+  Coordinates,
+  Place,
+  PlaceCategory,
+  PlaceHotspot,
+  PracticalInfo,
+  SuggestedRoute,
 };
 
 export function extractGoogleMapsEmbedSrc(raw?: string): string | null {
@@ -61,18 +36,6 @@ export function extractGoogleMapsEmbedSrc(raw?: string): string | null {
   }
   return null;
 }
-
-export type SuggestedRoute = {
-  id: string;
-  title: { es: string; en: string };
-  duration: { es: string; en: string };
-  placeIds: string[];
-};
-
-export type Coordinates = {
-  latitude: number;
-  longitude: number;
-};
 
 export const getCoordinates = (iframe: string | undefined): Coordinates | null => {
   if (!iframe) return null;

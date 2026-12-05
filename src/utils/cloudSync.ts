@@ -11,17 +11,14 @@ import {
 } from 'firebase/firestore';
 import { places } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import type { PlaceEngagementSummary } from '../types/app';
 import {
   getSavedPlaces,
   getVisitedPlaceIds,
   replaceSavedAndVisitedFromCloud,
 } from './storage';
 
-export type PlaceEngagementSummary = {
-  commentCount: number;
-  averageRating: number;
-  ratingCount: number;
-};
+export type { PlaceEngagementSummary };
 
 let cachedSummaries: Record<string, PlaceEngagementSummary> | null = null;
 let cachedAtMs = 0;

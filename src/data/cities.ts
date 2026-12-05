@@ -11,73 +11,35 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { Language } from '../i18n/translations';
+import type {
+  CityEvent,
+  CityGuideConfig,
+  CityList,
+  CityPreviewSpot,
+  CustomCityInput,
+  CustomCityRecord,
+  Language,
+  PeruLandmarkPreset,
+} from '../types/app';
 import {
   loadCustomCitiesCache,
   saveCustomCitiesCache,
 } from '../utils/offlineCache';
 
-export type CityEvent = {
-  id: string;
-  month: number; // 1-12
-  day: number;
-  dateLabel: { es: string; en: string };
-  title: { es: string; en: string };
-  detail: { es: string; en: string };
-};
-
-export type CityPreviewSpot = {
-  id: string;
-  name: { es: string; en: string };
-  category: { es: string; en: string };
-  summary: { es: string; en: string };
-  latitude: number;
-  longitude: number;
-};
-
-export type CityGuideConfig = {
-  id: string;
-  name: string;
-  shortName: string;
-  department: string;
-  country: string;
-  regionLabel: string;
-  center: { latitude: number; longitude: number };
-  radiusKm: number;
-  defaultZoom: number;
-  heroImage: string;
-  heroCredit?: string;
-  tagline: { es: string; en: string };
-  heroSubtitle: { es: string; en: string };
-  intro: { es: string; en: string };
-  statPlacesFallback: { es: string; en: string };
-  statRoutes: { es: string; en: string };
-  statDistance: { es: string; en: string };
-  transitTitle: { es: string; en: string };
-  transitText: { es: string; en: string };
-  festivitiesTitle: { es: string; en: string };
-  festivitiesText: { es: string; en: string };
-  climateTitle: { es: string; en: string };
-  climateText: { es: string; en: string };
-  foodTitle: { es: string; en: string };
-  foodText: { es: string; en: string };
-  events: CityEvent[];
-  previewSpots: CityPreviewSpot[];
-};
-
-export type PeruLandmarkPreset = {
-  id: string;
-  name: string;
-  subtitle: string;
-  cityId: string;
-  latitude: number;
-  longitude: number;
+export type {
+  CityEvent,
+  CityGuideConfig,
+  CityList,
+  CityPreviewSpot,
+  CustomCityInput,
+  CustomCityRecord,
+  PeruLandmarkPreset,
 };
 
 export const DEFAULT_CITY_ID = 'motupe';
 export const ACTIVE_CITY_STORAGE_KEY = 'peru360_active_city';
 
-export const PERU_CITIES: CityGuideConfig[] = [
+export const PERU_CITIES: CityList = [
   {
     id: 'motupe',
     name: 'Motupe',
@@ -771,42 +733,197 @@ export const PERU_CITIES: CityGuideConfig[] = [
       },
     ],
   },
+  {
+    id: 'arequipa',
+    name: 'Arequipa',
+    shortName: 'Arequipa',
+    department: 'Arequipa',
+    country: 'Perú',
+    regionLabel: 'Arequipa · Perú',
+    center: { latitude: -16.3988, longitude: -71.5369 },
+    radiusKm: 18,
+    defaultZoom: 13,
+    heroImage: '/assets/cities/cusco.jpg',
+    tagline: {
+      es: 'La Ciudad Blanca y Volcán Misti',
+      en: 'The White City & Misti Volcano',
+    },
+    heroSubtitle: {
+      es: 'Arquitectura en sillar volcánico, monasterios históricos y miradores andinos',
+      en: 'Volcanic sillar architecture, historic monasteries, and Andean viewpoints',
+    },
+    intro: {
+      es: 'Construida con sillar blanco volcánico al pie del volcán Misti, Arequipa destaca por su centro histórico Patrimonio Mundial, el Monasterio de Santa Catalina, miradores como Yanahuara y su reconocida cocina tradicional.',
+      en: 'Built with white volcanic sillar stone beneath Mount Misti, Arequipa is celebrated for its UNESCO Historic Center, Santa Catalina Monastery, scenic Yanahuara viewpoints, and iconic picantería cuisine.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Ruta Sillar', en: 'Sillar Route' },
+    statDistance: { es: '2,335 m s. n. m.', en: '2,335 m elev.' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'Cuenta con aeropuerto nacional e interconexión terrestre desde Lima y Cusco. El centro monumental, Santa Catalina y el barrio de Yanahuara se recorren a pie o en taxi corto.',
+      en: 'Served by domestic flights and highways from Lima and Cusco. The historic center, Santa Catalina, and Yanahuara are easily explored on foot or by short taxi ride.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'Cada 15 de agosto celebra el aniversario de Arequipa con el Corso de la Amistad, danzas típicas y serenatas. También destacan la Fiesta de la Virgen de Chapi en mayo y Semana Santa.',
+      en: 'August 15 marks Arequipa’s Anniversary with the Corso de la Amistad parade, traditional dances, and civic festivities, alongside May’s Virgin of Chapi pilgrimage.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Cielo despejado y sol intenso casi todo el año (10 °C – 22 °C). Lleva bloqueador solar, lentes oscuros durante el día y abrigo ligero para las noches andinas.',
+      en: 'Crisp sunny skies almost year-round (10 °C – 22 °C). Pack sunscreen and sunglasses for daytime plus a warm jacket for cool evenings.',
+    },
+    foodTitle: { es: 'Gastronomía arequipeña', en: 'Arequipa Cuisine' },
+    foodText: {
+      es: 'Saborea el rocoto relleno, chupe de camarones, adobo dominical, solterito de queso y queso helado artesanal en sus picanterías tradicionales.',
+      en: 'Enjoy stuffed rocoto pepper, shrimp chupe chowder, Sunday pork adobo, and artisanal queso helado ice cream at traditional picanterías.',
+    },
+    events: [
+      {
+        id: 'aqp-aniv',
+        month: 8,
+        day: 15,
+        dateLabel: { es: '15 de agosto', en: 'August 15' },
+        title: { es: 'Aniversario de Arequipa y Corso', en: 'Arequipa Anniversary & Corso' },
+        detail: {
+          es: 'Pasacalles folclóricos, festivales gastronómicos y música tradicional en la Ciudad Blanca.',
+          en: 'Traditional folk parades, food festivals, and live music across the White City.',
+        },
+      },
+      {
+        id: 'aqp-chapi',
+        month: 5,
+        day: 1,
+        dateLabel: { es: '1 de mayo', en: 'May 1' },
+        title: { es: 'Festividad de la Virgen de Chapi', en: 'Virgin of Chapi Feast' },
+        detail: {
+          es: 'Peregrinación y celebraciones religiosas tradicionales en Arequipa.',
+          en: 'Historic pilgrimage and religious celebrations in the Arequipa region.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'aqp-plaza',
+        name: { es: 'Plaza de Armas y Catedral de Arequipa', en: 'Arequipa Main Square & Cathedral' },
+        category: { es: 'Patrimonio Mundial', en: 'World Heritage' },
+        summary: {
+          es: 'Portales de sillar blanco con la imponente vista del volcán Misti al fondo.',
+          en: 'White sillar arcades framed by the towering Misti Volcano.',
+        },
+        latitude: -16.3988,
+        longitude: -71.5369,
+      },
+      {
+        id: 'aqp-yanahuara',
+        name: { es: 'Mirador de Yanahuara', en: 'Yanahuara Scenic Overlook' },
+        category: { es: 'Miradores', en: 'Viewpoint' },
+        summary: {
+          es: 'Arcos históricos de sillar con vista panorámica hacia los volcanes Misti, Chachani y Pichu Pichu.',
+          en: 'Historic stone arches overlooking Misti, Chachani, and Pichu Pichu volcanoes.',
+        },
+        latitude: -16.3877,
+        longitude: -71.5418,
+      },
+    ],
+  },
+  {
+    id: 'lima',
+    name: 'Lima',
+    shortName: 'Lima',
+    department: 'Lima',
+    country: 'Perú',
+    regionLabel: 'Lima · Perú',
+    center: { latitude: -12.0464, longitude: -77.0428 },
+    radiusKm: 22,
+    defaultZoom: 12,
+    heroImage: '/assets/cities/trujillo.jpg',
+    tagline: {
+      es: 'Centro Histórico, Costa Verde y Barranco',
+      en: 'Historic Center, Pacific Cliffs & Barranco',
+    },
+    heroSubtitle: {
+      es: 'Balcones virreinales, malecones frente al Pacífico y capital gastronómica',
+      en: 'Colonial balconies, Pacific oceanfront boardwalks, and culinary capital',
+    },
+    intro: {
+      es: 'La capital del Perú reúne balcones coloniales en su Plaza Mayor, huacas milenarias en medio de la ciudad, los acantilados y miradores de Miraflores y la bohemia artística de Barranco.',
+      en: 'Peru’s capital blends colonial balconies around Plaza Mayor, ancient adobe pyramids in the city, Miraflores oceanfront cliff parks, and bohemian Barranco.',
+    },
+    statPlacesFallback: { es: 'Próximamente 360°', en: '360° Coming Soon' },
+    statRoutes: { es: 'Costa & Centro', en: 'Coast & Historic Core' },
+    statDistance: { es: 'Capital del Perú', en: 'Capital of Peru' },
+    transitTitle: { es: 'Cómo llegar y moverse', en: 'Getting there & around' },
+    transitText: {
+      es: 'Principal puerta de entrada internacional al Perú. Puedes conectar el Centro Histórico, Miraflores y Barranco mediante el Metropolitano, corredores viales o taxis autorizados.',
+      en: 'Peru’s main international gateway. Connect the Historic Center, Miraflores, and Barranco via Metropolitano rapid bus corridors or authorized taxis.',
+    },
+    festivitiesTitle: { es: 'Festividades y tradición', en: 'Festivities & Tradition' },
+    festivitiesText: {
+      es: 'Octubre viste a la ciudad de morado por el Señor de los Milagros, además de las celebraciones de Fiestas Patrias en julio, ferias gastronómicas y el Día de la Canción Criolla.',
+      en: 'October brings the Lord of Miracles processions, alongside July Independence celebrations, culinary fairs, and Creole Music Day.',
+    },
+    climateTitle: { es: 'Clima y qué llevar', en: 'Climate & What to Bring' },
+    climateText: {
+      es: 'Verano soleado (22 °C – 29 °C) de diciembre a abril e invierno húmedo y templado frente al mar (14 °C – 19 °C) con neblina costera.',
+      en: 'Sunny summers (22 °C – 29 °C) from December to April and mild misty coastal winters (14 °C – 19 °C).',
+    },
+    foodTitle: { es: 'Capital gastronómica', en: 'Culinary Capital' },
+    foodText: {
+      es: 'Disfruta de ceviche clásico limeño, lomo saltado, causa rellena, anticuchos, suspiro a la limeña y turrón de Doña Pepa.',
+      en: 'Savor classic ceviche, lomo saltado, causa limeña, anticuchos skewers, and traditional Lima desserts.',
+    },
+    events: [
+      {
+        id: 'lima-milagros',
+        month: 10,
+        day: 18,
+        dateLabel: { es: 'Octubre · Mes Morado', en: 'October · Purple Month' },
+        title: { es: 'Procesión del Señor de los Milagros', en: 'Lord of Miracles Procession' },
+        detail: {
+          es: 'Tradición religiosa emblemática en el Centro Histórico de Lima con turrones y ferias.',
+          en: 'Iconic historic procession through Downtown Lima accompanied by traditional sweets.',
+        },
+      },
+      {
+        id: 'lima-aniv',
+        month: 1,
+        day: 18,
+        dateLabel: { es: '18 de enero', en: 'January 18' },
+        title: { es: 'Aniversario de Fundación de Lima', en: 'Lima Founding Anniversary' },
+        detail: {
+          es: 'Pasacalles, conciertos criollos y actividades culturales en la Plaza Mayor.',
+          en: 'Parades, live criollo music, and cultural events at Plaza Mayor.',
+        },
+      },
+    ],
+    previewSpots: [
+      {
+        id: 'lima-plaza-mayor',
+        name: { es: 'Plaza Mayor y Catedral de Lima', en: 'Lima Plaza Mayor & Cathedral' },
+        category: { es: 'Historia y Cultura', en: 'History & Culture' },
+        summary: {
+          es: 'Núcleo fundacional con balcones coloniales, Palacio de Gobierno y pileta histórica.',
+          en: 'Founding historic square featuring colonial balconies and the Cathedral.',
+        },
+        latitude: -12.0464,
+        longitude: -77.0305,
+      },
+      {
+        id: 'lima-miraflores-parque-amor',
+        name: { es: 'Malecón de Miraflores y Parque del Amor', en: 'Miraflores Boardwalk & Love Park' },
+        category: { es: 'Miradores al Pacífico', en: 'Oceanfront Overlook' },
+        summary: {
+          es: 'Acantilados frente al océano Pacífico ideales para caminatas al atardecer y parapente.',
+          en: 'Pacific cliffside boardwalk famous for sunset views and paragliding.',
+        },
+        latitude: -12.1268,
+        longitude: -77.0365,
+      },
+    ],
+  },
 ];
-
-export type CustomCityRecord = {
-  id: string;
-  slug: string;
-  name: string;
-  shortName: string;
-  department: string;
-  country: string;
-  regionLabel: string;
-  center: { latitude: number; longitude: number };
-  radiusKm: number;
-  defaultZoom: number;
-  heroImage: string;
-  heroCredit?: string;
-  taglineEs: string;
-  taglineEn: string;
-  heroSubtitleEs: string;
-  heroSubtitleEn: string;
-  introEs: string;
-  introEn: string;
-  statDistanceEs?: string;
-  statDistanceEn?: string;
-  transitEs: string;
-  transitEn: string;
-  festivitiesEs: string;
-  festivitiesEn: string;
-  climateEs: string;
-  climateEn: string;
-  foodEs: string;
-  foodEn: string;
-  events: CityEvent[];
-  previewSpots: CityPreviewSpot[];
-  status: 'active' | 'paused';
-  createdAtMs?: number;
-};
 
 export function mapCustomCityRecordToConfig(record: CustomCityRecord): CityGuideConfig {
   const distEs = record.statDistanceEs?.trim() || `${record.department}, Perú`;
@@ -1142,40 +1259,6 @@ export function subscribeAllCustomCitiesAdmin(
     }
   );
 }
-
-export type CustomCityInput = {
-  slug: string;
-  name: string;
-  shortName: string;
-  department: string;
-  country: string;
-  regionLabel: string;
-  latitude: number;
-  longitude: number;
-  radiusKm: number;
-  defaultZoom: number;
-  heroImage: string;
-  heroCredit?: string;
-  taglineEs: string;
-  taglineEn: string;
-  heroSubtitleEs: string;
-  heroSubtitleEn: string;
-  introEs: string;
-  introEn: string;
-  statDistanceEs?: string;
-  statDistanceEn?: string;
-  transitEs: string;
-  transitEn: string;
-  festivitiesEs: string;
-  festivitiesEn: string;
-  climateEs: string;
-  climateEn: string;
-  foodEs: string;
-  foodEn: string;
-  events: CityEvent[];
-  previewSpots: CityPreviewSpot[];
-  status: 'active' | 'paused';
-};
 
 function buildCustomCityFirestorePayload(input: CustomCityInput) {
   const cleanSlug = input.slug

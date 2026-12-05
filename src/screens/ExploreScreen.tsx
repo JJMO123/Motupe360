@@ -1,18 +1,26 @@
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import {
   CheckCircle2,
   Clock,
   Compass,
   LocateFixed,
   MapPin,
+  MessageCircle,
   MessageSquare,
   Navigation,
+  RefreshCw,
   Route,
   Search,
   Star,
+  Store,
+  WifiOff,
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
+import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
+import { ResilientImage } from '../components/ResilientImage';
 import { VisitorPassport } from '../components/VisitorPassport';
+import { useAuth } from '../context/AuthContext';
 import { getCityById, useAllCities } from '../data/cities';
 import {
   getCoordinates,
@@ -21,14 +29,14 @@ import {
   PlaceCategory,
   suggestedRoutes,
 } from '../data/places';
-import { Language, uiText } from '../i18n/translations';
-import { fetchPlaceEngagementSummaries, PlaceEngagementSummary } from '../utils/cloudSync';
-import {
-  formatDistanceCompact,
-  GeoCoords,
-  haversineKm,
-  useAllPlaces,
-} from '../utils/customPlaces';
+import { db } from '../firebase';
+import { uiText } from '../i18n/translations';
+import type { BusinessCategory, BusinessRecord, GeoCoords, Language, PlaceEngagementSummary } from '../types/app';
+import { trackVisit } from '../utils/analytics';
+import { getPlanTierRank, mapBusinessDoc, parseBusinessPlanTier } from '../utils/businesses';
+import { fetchPlaceEngagementSummaries } from '../utils/cloudSync';
+import { formatDistanceCompact, haversineKm, useAllPlaces } from '../utils/customPlaces';
+import { loadBusinessesCache, saveBusinessesCache } from '../utils/offlineCache';
 import { getVisitedPlaceIds, STORAGE_UPDATED_EVENT } from '../utils/storage';
 
 type ExploreScreenProps = {
@@ -39,7 +47,19 @@ type ExploreScreenProps = {
   onDetectedLocation?: (coords: GeoCoords) => void;
 };
 
-type CategoryFilter = 'all' | PlaceCategory;
+type CategoryFilter = 'all' | 'viewpoints' | PlaceCategory | 'businesses';
+
+const VIEWPOINT_KEYWORDS =
+  /(mirador|viewpoint|overlook|cerro|chalp[oó]n|chulp[oó]n|la vieja|rajado|purgatorio|yanahuara|malec[oó]n)/i;
+
+function isViewpointPlace(place: Place): boolean {
+  return (
+    VIEWPOINT_KEYWORDS.test(place.name) ||
+    VIEWPOINT_KEYWORDS.test(place.nameEn) ||
+    VIEWPOINT_KEYWORDS.test(place.description) ||
+    VIEWPOINT_KEYWORDS.test(place.id)
+  );
+}
 
 export const ExploreScreen: React.FC<ExploreScreenProps> = ({
   onSelectPlace,
@@ -48,27 +68,36 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
   onSelectCity,
   onDetectedLocation,
 }) => {
+  const { user } = useAuth();
   const { allPlaces } = useAllPlaces();
+  const allCities = useAllCities();
+  const [cityScope, setCityScope] = useState<string>(activeCityId);
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [visitedIds, setVisitedIds] = useState<string[]>(() => getVisitedPlaceIds());
   const [summaries, setSummaries] = useState<Record<string, PlaceEngagementSummary>>({});
+  const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
+  const [loadingBusinesses, setLoadingBusinesses] = useState(true);
+  const [bizLoadError, setBizLoadError] = useState(false);
+  const [bizRetryTick, setBizRetryTick] = useState(0);
+  const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
   const [userLocation, setUserLocation] = useState<GeoCoords | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [showPassportModal, setShowPassportModal] = useState(false);
   const t = uiText[lang];
-  const allCities = useAllCities();
-  const activeCity = useMemo(
-    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
-    [allCities, activeCityId]
+
+  const scopedCity = useMemo(
+    () =>
+      allCities.find((c) => c.id === (cityScope === 'all' ? activeCityId : cityScope)) ??
+      getCityById(cityScope === 'all' ? activeCityId : cityScope),
+    [allCities, cityScope, activeCityId]
   );
 
   useEffect(() => {
+    setCityScope(activeCityId);
     setSelectedRouteId(null);
-    setSelectedCategory('all');
-    setSearchQuery('');
   }, [activeCityId]);
 
   useEffect(() => {
@@ -81,39 +110,127 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
 
   useEffect(() => {
     let active = true;
-    void fetchPlaceEngagementSummaries().then((data) => {
-      if (active) setSummaries(data);
-    });
+    void fetchPlaceEngagementSummaries()
+      .then((data) => {
+        if (active) setSummaries(data);
+      })
+      .catch(() => {
+        // Keep silent if offline
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [bizRetryTick]);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingBusinesses(true);
+    setBizLoadError(false);
+
+    void loadBusinessesCache().then((cached) => {
+      if (active && cached.length > 0) {
+        const now = Date.now();
+        const valid = cached
+          .filter((item) => item.membershipExpiresAtMs > now)
+          .map((item) => ({
+            ...item,
+            planTier: parseBusinessPlanTier(item.planTier),
+            is360: typeof item.is360 === 'boolean' ? item.is360 : item.planTier !== 'standard',
+          }));
+        setBusinesses((prev) => (prev.length > 0 ? prev : valid));
+        setLoadingBusinesses(false);
+      }
+    });
+
+    const q = query(collection(db, 'businesses'), where('status', '==', 'active'));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const now = Date.now();
+        const items = snap.docs
+          .map((d) => mapBusinessDoc({ id: d.id, data: () => d.data() }))
+          .filter((item) => item.membershipExpiresAtMs > now)
+          .sort((a, b) => {
+            const rankDiff = getPlanTierRank(a.planTier) - getPlanTierRank(b.planTier);
+            if (rankDiff !== 0) return rankDiff;
+            return a.name.localeCompare(b.name);
+          });
+        setBusinesses(items);
+        setLoadingBusinesses(false);
+        setBizLoadError(false);
+        void saveBusinessesCache(items);
+      },
+      () => {
+        setLoadingBusinesses(false);
+        setBizLoadError(true);
+      }
+    );
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [bizRetryTick]);
 
   const categories: { key: CategoryFilter; label: string }[] = [
     { key: 'all', label: t.allCategories },
-    { key: 'culture', label: t.catCulture },
+    { key: 'viewpoints', label: t.catViewpoints },
+    { key: 'culture', label: t.catHistory },
     { key: 'nature', label: t.catNature },
     { key: 'religious', label: t.catReligious },
+    { key: 'businesses', label: t.catBusinesses },
   ];
 
   const categoryLabelMap: Record<PlaceCategory, string> = {
-    culture: t.catCulture,
+    culture: t.catHistory,
     nature: t.catNature,
     religious: t.catReligious,
   };
 
-  const cityPlaces = useMemo(
-    () => allPlaces.filter((p) => (p.cityId || 'motupe') === activeCityId),
-    [allPlaces, activeCityId]
+  const bizCategoryLabels = useMemo<Record<BusinessCategory, string>>(
+    () => ({
+      restaurant: t.businessesCatRestaurant,
+      lodging: t.businessesCatLodging,
+      crafts: t.businessesCatCrafts,
+      tours: t.businessesCatTours,
+      services: t.businessesCatServices,
+    }),
+    [t]
   );
+
+  const cityNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of allCities) {
+      map.set(c.id, c.shortName);
+    }
+    return map;
+  }, [allCities]);
+
+  const scopedPlaces = useMemo(() => {
+    if (cityScope === 'all') return allPlaces;
+    return allPlaces.filter((p) => (p.cityId || 'motupe') === cityScope);
+  }, [allPlaces, cityScope]);
+
+  const scopedBusinesses = useMemo(() => {
+    if (cityScope === 'all') return businesses;
+    return businesses.filter((b) => (b.cityId || 'motupe') === cityScope);
+  }, [businesses, cityScope]);
 
   const activeRoute = useMemo(
     () =>
-      activeCityId === 'motupe'
+      cityScope === 'motupe'
         ? suggestedRoutes.find((r) => r.id === selectedRouteId) ?? null
         : null,
-    [activeCityId, selectedRouteId]
+    [cityScope, selectedRouteId]
   );
+
+  const handleSelectCityChip = (nextScope: string) => {
+    setCityScope(nextScope);
+    setSelectedRouteId(null);
+    if (nextScope !== 'all') {
+      onSelectCity(nextScope);
+    }
+  };
 
   const handleToggleNearMe = () => {
     if (userLocation) {
@@ -146,12 +263,13 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
   };
 
   const filteredPlaces = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    if (selectedCategory === 'businesses') return [];
+    const queryStr = searchQuery.trim().toLowerCase();
 
-    let baseList = cityPlaces;
+    let baseList = scopedPlaces;
     if (activeRoute) {
       baseList = activeRoute.placeIds
-        .map((id) => cityPlaces.find((p) => p.id === id))
+        .map((id) => scopedPlaces.find((p) => p.id === id))
         .filter((p): p is Place => Boolean(p));
     }
 
@@ -159,13 +277,17 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
       const matchesCategory =
         activeRoute !== null ||
         selectedCategory === 'all' ||
-        place.category === selectedCategory;
+        (selectedCategory === 'viewpoints'
+          ? isViewpointPlace(place)
+          : place.category === selectedCategory);
       if (!matchesCategory) return false;
-      if (!query) return true;
+      if (!queryStr) return true;
       const localized = getPlaceText(place, lang);
+      const cityLabel = (cityNameById.get(place.cityId || 'motupe') || '').toLowerCase();
       return (
-        localized.name.toLowerCase().includes(query) ||
-        localized.description.toLowerCase().includes(query)
+        localized.name.toLowerCase().includes(queryStr) ||
+        localized.description.toLowerCase().includes(queryStr) ||
+        cityLabel.includes(queryStr)
       );
     });
 
@@ -180,7 +302,60 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
     }
 
     return filtered;
-  }, [cityPlaces, selectedCategory, activeRoute, searchQuery, lang, userLocation]);
+  }, [scopedPlaces, selectedCategory, activeRoute, searchQuery, lang, userLocation, cityNameById]);
+
+  const filteredBusinesses = useMemo(() => {
+    if (selectedCategory !== 'businesses') return [];
+    const queryStr = searchQuery.trim().toLowerCase();
+
+    const filtered = scopedBusinesses.filter((biz) => {
+      if (!queryStr) return true;
+      const cityLabel = (cityNameById.get(biz.cityId || 'motupe') || '').toLowerCase();
+      return (
+        biz.name.toLowerCase().includes(queryStr) ||
+        biz.description.toLowerCase().includes(queryStr) ||
+        biz.address.toLowerCase().includes(queryStr) ||
+        bizCategoryLabels[biz.category].toLowerCase().includes(queryStr) ||
+        cityLabel.includes(queryStr)
+      );
+    });
+
+    if (userLocation) {
+      return [...filtered].sort((a, b) => {
+        const da = haversineKm(userLocation, { latitude: a.latitude, longitude: a.longitude });
+        const db = haversineKm(userLocation, { latitude: b.latitude, longitude: b.longitude });
+        return da - db;
+      });
+    }
+    return filtered;
+  }, [scopedBusinesses, selectedCategory, searchQuery, userLocation, cityNameById, bizCategoryLabels]);
+
+  const handleOpenBusinessViewer = (biz: BusinessRecord) => {
+    void trackVisit({
+      screen: 'businesses',
+      placeId: `biz_view_${biz.id}`,
+      lang,
+      user,
+    });
+    setViewerItem({
+      title: biz.name,
+      subtitle: bizCategoryLabels[biz.category],
+      description: biz.description,
+      imageUrl: biz.imageDataUrl,
+      is360: biz.is360 !== false,
+      whatsapp: biz.whatsapp,
+      address: biz.address,
+      schedule: biz.schedule,
+      latitude: biz.latitude,
+      longitude: biz.longitude,
+    });
+  };
+
+  const resetAllFilters = () => {
+    setSelectedCategory('all');
+    setSelectedRouteId(null);
+    setSearchQuery('');
+  };
 
   return (
     <div className="min-h-screen bg-[#F7F6F2] px-4 pt-5 pb-24 text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] sm:px-6">
@@ -207,9 +382,11 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
-                lang === 'en'
-                  ? `Search 360° places in ${activeCity.shortName}...`
-                  : `Buscar en ${activeCity.shortName}...`
+                cityScope === 'all'
+                  ? t.exploreSearchAllPlaceholder
+                  : lang === 'en'
+                    ? `Search 360° places in ${scopedCity.shortName}...`
+                    : `Buscar lugares o miradores en ${scopedCity.shortName}...`
               }
               className="w-full rounded-2xl border border-[#E2DFE7] bg-white py-3.5 pr-10 pl-11 text-sm text-[#161517] shadow-[0_6px_20px_rgba(22,21,23,0.06)] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:shadow-[0_10px_28px_rgba(0,0,0,0.32)] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
             />
@@ -226,8 +403,45 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
           </div>
         </div>
 
+        {/* Fast City / Region Filter Strip */}
+        <div className="no-scrollbar mb-3 flex items-center gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => handleSelectCityChip('all')}
+            className={`min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              cityScope === 'all'
+                ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white shadow-[0_6px_16px_rgba(244,43,110,0.25)]'
+                : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/50 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
+            }`}
+          >
+            {t.cityFilterAll}
+          </button>
+
+          {allCities.map((city) => {
+            const active = cityScope === city.id;
+            return (
+              <button
+                key={city.id}
+                type="button"
+                onClick={() => handleSelectCityChip(city.id)}
+                className={`flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white shadow-[0_6px_16px_rgba(244,43,110,0.25)]'
+                    : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/50 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
+                }`}
+              >
+                <MapPin
+                  size={12}
+                  className={active ? 'text-white' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
+                />
+                <span>{city.shortName}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Suggested 1-Day Routes (Motupe circuit) */}
-        {activeCityId === 'motupe' && cityPlaces.length > 0 && (
+        {cityScope === 'motupe' && scopedPlaces.length > 0 && selectedCategory !== 'businesses' && (
           <div className="mb-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#161517] dark:text-[#F7F6F2] uppercase">
@@ -279,7 +493,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
         )}
 
         {/* Category Filter + Near Me GPS Strip */}
-        {!activeRoute && cityPlaces.length > 0 && (
+        {!activeRoute && (
           <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1">
             <button
               type="button"
@@ -343,37 +557,184 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
           </div>
         )}
 
-        {userLocation && !activeRoute && cityPlaces.length > 0 && (
+        {userLocation && !activeRoute && (scopedPlaces.length > 0 || filteredBusinesses.length > 0) && (
           <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#161517] dark:text-[#F7F6F2]">
             <MapPin size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
             <span>{t.nearMeSortedHint}</span>
           </p>
         )}
 
-        {/* Place Cards Grid or Expansion City Preview Spots */}
-        {cityPlaces.length === 0 ? (
+        {/* Businesses Category Inline View */}
+        {selectedCategory === 'businesses' ? (
+          loadingBusinesses && businesses.length === 0 ? (
+            <div className="rounded-2xl border border-[#E2DFE7] bg-white p-10 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE]">
+              {t.loading360}
+            </div>
+          ) : bizLoadError && businesses.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DFE7] bg-white p-8 text-center shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22]">
+              <WifiOff size={32} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+              <div>
+                <p className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
+                  {t.dataLoadError}
+                </p>
+                <p className="mt-1 text-xs text-[#4A4752] dark:text-[#C6C2CE]">
+                  {t.offlineRetryHint}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBizRetryTick((n) => n + 1)}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white transition-all hover:brightness-110 cursor-pointer"
+              >
+                <RefreshCw size={14} />
+                <span>{t.retryLabel}</span>
+              </button>
+            </div>
+          ) : filteredBusinesses.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DFE7] bg-white p-10 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE]">
+              <Store size={28} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+              <p>{t.businessesEmpty}</p>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="rounded-xl bg-[#f3cf1f] px-4 py-2 text-xs font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
+              >
+                {t.resetFiltersBtn}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredBusinesses.map((biz) => {
+                const cleanWa = biz.whatsapp.replace(/[^0-9]/g, '');
+                const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.latitude},${biz.longitude}`;
+                const has360 = biz.is360 !== false;
+                const cityLabel = cityNameById.get(biz.cityId || 'motupe') || 'Motupe';
+                const distanceKm = userLocation
+                  ? haversineKm(userLocation, {
+                      latitude: biz.latitude,
+                      longitude: biz.longitude,
+                    })
+                  : null;
+
+                return (
+                  <article
+                    key={biz.id}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2DFE7] bg-white shadow-[0_6px_20px_rgba(22,21,23,0.06)] transition-all hover:border-[#FF5412]/60 dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)] dark:hover:border-[#f3cf1f]/60"
+                  >
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenBusinessViewer(biz)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleOpenBusinessViewer(biz);
+                        }
+                      }}
+                      className="relative h-48 w-full overflow-hidden bg-[#161517] cursor-pointer"
+                    >
+                      <ResilientImage
+                        src={biz.imageDataUrl}
+                        alt={biz.name}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        retryLabel={t.retryLabel}
+                        errorLabel={t.imageLoadError}
+                        insideInteractive
+                      />
+                      {has360 && (
+                        <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                          360°
+                        </span>
+                      )}
+                      {cityScope === 'all' && (
+                        <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full border border-white/15 bg-[#161517]/80 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                          {cityLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold tracking-wide text-[#D92D4C] dark:text-[#f3cf1f]">
+                            {bizCategoryLabels[biz.category]}
+                          </span>
+                          {distanceKm !== null && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold tabular-nums text-[#161517] dark:text-[#F7F6F2]">
+                              <MapPin size={11} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                              {formatDistanceCompact(distanceKm, lang)}
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="font-display mt-1 text-lg font-bold leading-snug text-[#161517] dark:text-[#F7F6F2]">
+                          {biz.name}
+                        </h2>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
+                          {biz.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 flex gap-2 border-t border-[#ECE8F0] pt-3 dark:border-[#2A2830]">
+                        {cleanWa && (
+                          <a
+                            href={`https://wa.me/${cleanWa}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => {
+                              void trackVisit({
+                                screen: 'businesses',
+                                placeId: `biz_wa_${biz.id}`,
+                                lang,
+                                user,
+                              });
+                            }}
+                            className="flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-2.5 text-xs font-bold text-white hover:brightness-110"
+                          >
+                            <MessageCircle size={13} />
+                            <span>WhatsApp</span>
+                          </a>
+                        )}
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-2.5 text-xs font-bold text-[#161517] hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2]"
+                        >
+                          <Navigation size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                          <span>GPS</span>
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )
+        ) : cityScope !== 'all' && scopedPlaces.length === 0 ? (
           <div className="space-y-4">
             <div className="overflow-hidden rounded-2xl border border-[#E2DFE7] bg-white shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
               <div className="relative h-44 w-full sm:h-52">
-                <img
-                  src={activeCity.heroImage}
-                  alt={`${activeCity.name}, ${activeCity.department}`}
+                <ResilientImage
+                  src={scopedCity.heroImage}
+                  alt={`${scopedCity.name}, ${scopedCity.department}`}
                   className="h-full w-full object-cover"
+                  retryLabel={t.retryLabel}
+                  errorLabel={t.imageLoadError}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#161517]/90 via-[#161517]/30 to-transparent" />
-                <div className="absolute right-4 bottom-3 left-4 flex items-end justify-between gap-2 text-white">
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#161517]/90 via-[#161517]/30 to-transparent" />
+                <div className="pointer-events-none absolute right-4 bottom-3 left-4 flex items-end justify-between gap-2 text-white">
                   <div>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f3cf1f]/40 bg-[#161517]/80 px-2.5 py-0.5 text-[11px] font-bold text-[#f3cf1f] backdrop-blur-md">
                       <Compass size={12} />
-                      {activeCity.name} · {activeCity.department}
+                      {scopedCity.name} · {scopedCity.department}
                     </span>
                     <p className="font-display mt-1 text-base font-bold sm:text-lg">
-                      {activeCity.tagline[lang]}
+                      {scopedCity.tagline[lang]}
                     </p>
                   </div>
-                  {activeCity.heroCredit && (
+                  {scopedCity.heroCredit && (
                     <span className="rounded-md bg-[#161517]/70 px-2 py-0.5 text-[10px] font-medium text-white/85 backdrop-blur-xs">
-                      {activeCity.heroCredit}
+                      {scopedCity.heroCredit}
                     </span>
                   )}
                 </div>
@@ -390,7 +751,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => onSelectCity('motupe')}
+                  onClick={() => handleSelectCityChip('motupe')}
                   className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white shadow-[0_6px_18px_rgba(244,43,110,0.3)] transition-all hover:brightness-110 cursor-pointer"
                 >
                   <Compass size={14} />
@@ -399,9 +760,9 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
               </div>
             </div>
 
-            {activeCity.previewSpots.length > 0 && (
+            {scopedCity.previewSpots.length > 0 && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {activeCity.previewSpots
+                {scopedCity.previewSpots
                   .filter((spot) => {
                     const q = searchQuery.trim().toLowerCase();
                     if (!q) return true;
@@ -447,8 +808,17 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
             )}
           </div>
         ) : filteredPlaces.length === 0 ? (
-          <div className="rounded-2xl border border-[#E2DFE7] bg-white p-10 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
-            {t.noSearchResults}
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DFE7] bg-white p-10 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
+            <p>{t.noSearchResults}</p>
+            {(selectedCategory !== 'all' || searchQuery) && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="rounded-xl bg-[#f3cf1f] px-4 py-2 text-xs font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
+              >
+                {t.resetFiltersBtn}
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -465,37 +835,51 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
                 item.author !== 'Perú en 360°'
                   ? item.author
                   : null;
+              const itemCityLabel = cityNameById.get(item.cityId || 'motupe') || 'Motupe';
 
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectPlace(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectPlace(item);
+                    }
+                  }}
                   className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#E2DFE7] bg-white text-left shadow-[0_6px_20px_rgba(22,21,23,0.06)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#FF5412]/60 hover:shadow-[0_12px_28px_rgba(22,21,23,0.12)] active:scale-[0.99] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)] dark:hover:border-[#f3cf1f]/70 dark:hover:shadow-[0_14px_34px_rgba(0,0,0,0.48)] cursor-pointer"
                 >
-                  {activeRoute && (
-                    <span className="absolute top-3 left-3 z-10 rounded-lg border border-white/15 bg-[#161517]/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                  {activeRoute ? (
+                    <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-lg border border-white/15 bg-[#161517]/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                       {t.routeStep} {idx + 1}
                     </span>
-                  )}
+                  ) : cityScope === 'all' ? (
+                    <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full border border-white/15 bg-[#161517]/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                      {itemCityLabel}
+                    </span>
+                  ) : null}
 
                   {isVisited ? (
-                    <span className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full border border-white/15 bg-[#161517]/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                    <span className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full border border-white/15 bg-[#161517]/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                       <CheckCircle2 size={12} className="text-[#f3cf1f]" />
                       {t.visitedBadge}
                     </span>
                   ) : (
-                    <span className="absolute top-3 right-3 z-10 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                    <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
                       360°
                     </span>
                   )}
 
                   <div className="relative h-52 w-full overflow-hidden bg-[#161517]">
-                    <img
+                    <ResilientImage
                       src={item.thumbnail}
                       alt={localized.name}
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                      loading="lazy"
+                      retryLabel={t.retryLabel}
+                      errorLabel={t.imageLoadError}
+                      insideInteractive
                     />
                     <div
                       aria-hidden="true"
@@ -507,7 +891,9 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold tracking-wide text-[#D92D4C] dark:text-[#f3cf1f]">
-                          {categoryLabelMap[item.category]}
+                          {isViewpointPlace(item) && selectedCategory === 'viewpoints'
+                            ? t.catViewpoints
+                            : categoryLabelMap[item.category]}
                         </span>
                         {isVisited && (
                           <span className="rounded-full border border-[#F42B6E]/35 bg-[#FFF0F5] px-2 py-0.5 text-[10px] font-bold text-[#D92D4C] dark:border-[#FF5412]/40 dark:bg-[#FF5412]/15 dark:text-[#FF7A4D]">
@@ -559,12 +945,18 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
                       </div>
                     )}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
         )}
       </div>
+
+      <PanoramaModal
+        item={viewerItem}
+        onClose={() => setViewerItem(null)}
+        lang={lang}
+      />
 
       {/* Full Visitor Passport Modal */}
       {showPassportModal && (

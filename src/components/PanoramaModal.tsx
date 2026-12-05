@@ -1,24 +1,11 @@
-import { MapPin, MessageCircle, Navigation, X } from 'lucide-react';
+import { Maximize2, Minimize2, MapPin, MessageCircle, Navigation, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Language, uiText } from '../i18n/translations';
+import type { PanoramaModalItem } from '../types/app';
 import { PanoramaViewer } from './PanoramaViewer';
+import { ResilientImage } from './ResilientImage';
 
-export type PanoramaModalItem = {
-  title: string;
-  subtitle?: string;
-  description: string;
-  imageUrl: string;
-  previewUrl?: string;
-  thumbnailUrl?: string;
-  is360?: boolean;
-  authorName?: string;
-  authorPhoto?: string;
-  whatsapp?: string;
-  address?: string;
-  schedule?: string;
-  latitude?: number;
-  longitude?: number;
-};
+export type { PanoramaModalItem };
 
 type PanoramaModalProps = {
   item: PanoramaModalItem | null;
@@ -79,9 +66,13 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
           }
         >
           {item.is360 === false ? (
-            <img
+            <ResilientImage
               src={item.imageUrl}
               alt={item.title}
+              loading="eager"
+              retryLabel={t.retryLabel}
+              errorLabel={t.imageLoadError}
+              wrapperClassName="relative h-full w-full bg-[#161517]"
               className="h-full w-full bg-[#161517] object-contain"
             />
           ) : (
@@ -91,12 +82,13 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
               thumbnailUrl={item.thumbnailUrl}
               alt={item.title}
               isFullscreen={isFullscreen}
+              onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
               lang={lang}
             />
           )}
 
           <div className="pointer-events-none absolute top-[max(0.875rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2">
-            <div className="pointer-events-auto max-w-[70%] rounded-2xl border border-[#34313A] bg-[#161517]/75 px-3.5 py-2 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+            <div className="pointer-events-auto max-w-[72%] rounded-2xl border border-[#34313A] bg-[#161517]/75 px-3.5 py-2 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
               <div className="font-display truncate text-xs font-bold sm:text-sm">
                 {item.title}
               </div>
@@ -106,13 +98,16 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
             </div>
 
             <div className="pointer-events-auto flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsFullscreen((prev) => !prev)}
-                className="min-h-[40px] rounded-full border border-[#34313A] bg-[#161517]/75 px-3 text-xs font-bold text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] cursor-pointer"
-              >
-                {isFullscreen ? t.exitFullscreen : t.fullscreenLabel}
-              </button>
+              {item.is360 === false && (
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen((prev) => !prev)}
+                  aria-label={isFullscreen ? t.exitFullscreen : t.fullscreenLabel}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/75 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] cursor-pointer"
+                >
+                  {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -120,7 +115,7 @@ export const PanoramaModal: React.FC<PanoramaModalProps> = ({
                   onClose();
                 }}
                 aria-label={t.closeLabel}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/75 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/75 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#28262C] cursor-pointer"
               >
                 <X size={20} />
               </button>

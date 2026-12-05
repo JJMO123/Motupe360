@@ -44,6 +44,7 @@ import { WelcomeScreen } from './screens/WelcomeScreen';
 import { trackVisit, VisitScreen } from './utils/analytics';
 import { GeoCoords, haversineKm } from './utils/customPlaces';
 import { usePWAUpdate } from './utils/pwaUpdates';
+import type { ThemeMode } from './types/app';
 
 type AppRoute =
   | { screen: 'welcome' }
@@ -932,6 +933,7 @@ function AppContent({
               onSelectPlace={(place) => navigateToPlace(place.id, 'map')}
               lang={lang}
               activeCityId={activeCityId}
+              onSelectCity={handleSelectCity}
               onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
             />
           )}
@@ -939,6 +941,7 @@ function AppContent({
             <CommunityScreen
               lang={lang}
               activeCityId={activeCityId}
+              onSelectCity={handleSelectCity}
               highlightedPhotoId={route.sharedPhotoId}
             />
           )}
@@ -946,6 +949,7 @@ function AppContent({
             <BusinessesScreen
               lang={lang}
               activeCityId={activeCityId}
+              onSelectCity={handleSelectCity}
               highlightedBizId={route.highlightedBizId}
             />
           )}
@@ -1014,7 +1018,6 @@ function AppContent({
 
 const LARGE_TEXT_STORAGE_KEY = 'motupe360_large_text';
 const THEME_STORAGE_KEY = 'peruen360_theme';
-type ThemeMode = 'auto' | 'light' | 'dark';
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => getInitialLanguage());

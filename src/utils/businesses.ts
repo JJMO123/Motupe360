@@ -1,31 +1,10 @@
-export type BusinessCategory =
-  | 'restaurant'
-  | 'lodging'
-  | 'crafts'
-  | 'tours'
-  | 'services';
+import type {
+  BusinessCategory,
+  BusinessPlanTier,
+  BusinessRecord,
+} from '../types/app';
 
-export type BusinessPlanTier = 'standard' | 'featured' | 'tourist';
-
-export type BusinessRecord = {
-  id: string;
-  cityId?: string;
-  name: string;
-  category: BusinessCategory;
-  description: string;
-  address: string;
-  whatsapp: string;
-  schedule: string;
-  latitude: number;
-  longitude: number;
-  imageDataUrl: string;
-  planTier: BusinessPlanTier;
-  is360?: boolean;
-  promoText?: string;
-  passportBenefit?: string;
-  status: 'active' | 'paused';
-  membershipExpiresAtMs: number;
-};
+export type { BusinessCategory, BusinessPlanTier, BusinessRecord };
 
 export function parseBusinessPlanTier(raw: unknown): BusinessPlanTier {
   if (raw === 'tourist') return 'tourist';

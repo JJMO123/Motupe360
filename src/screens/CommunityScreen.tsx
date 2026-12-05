@@ -24,9 +24,12 @@ import {
   MapPin,
   MessageCircle,
   Pencil,
+  RefreshCw,
+  Search,
   Send,
   Share2,
   Trash2,
+  WifiOff,
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -37,6 +40,7 @@ import {
 } from '../components/LocationPickerMap';
 import { PanoramicCameraModal } from '../components/PanoramicCameraModal';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
+import { ResilientImage } from '../components/ResilientImage';
 import { useAuth } from '../context/AuthContext';
 import {
   CityGuideConfig,
@@ -48,7 +52,12 @@ import {
 import { getCoordinates } from '../data/places';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
-import { Language, uiText } from '../i18n/translations';
+import { uiText } from '../i18n/translations';
+import type {
+  CommunityCategory,
+  CommunityPhotoRecord,
+  Language,
+} from '../types/app';
 import { haversineKm, useAllPlaces } from '../utils/customPlaces';
 import { ProcessedPanorama } from '../utils/imageStitcher';
 import { uploadHighResPhotoWithFallback } from '../utils/mediaStorage';
@@ -62,26 +71,7 @@ import {
   saveCommunityPhotosCache,
 } from '../utils/offlineCache';
 
-export type CommunityCategory = 'nature' | 'culture' | 'religious' | 'viewpoint';
-
-export type CommunityPhotoRecord = {
-  id: string;
-  cityId?: string;
-  title: string;
-  description: string;
-  locationName: string;
-  latitude?: number;
-  longitude?: number;
-  category: CommunityCategory;
-  imageDataUrl: string;
-  is360: boolean;
-  authorUid: string;
-  authorName: string;
-  authorPhoto: string;
-  status: 'pending' | 'approved' | 'rejected';
-  rejectionReason: string;
-  createdAtMs: number;
-};
+export type { CommunityCategory, CommunityPhotoRecord };
 
 type CommunityLikeRecord = {
   id: string;
@@ -104,6 +94,7 @@ type CommunityScreenProps = {
   lang: Language;
   highlightedPhotoId?: string;
   activeCityId?: string;
+  onSelectCity?: (cityId: string) => void;
 };
 
 type LocationSuggestion = {
@@ -209,6 +200,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   lang,
   highlightedPhotoId,
   activeCityId = DEFAULT_CITY_ID,
+  onSelectCity,
 }) => {
   const { user, isAdmin, authReady, isSigningIn, authError, signInWithGoogle } = useAuth();
   const isOnline = useOnlineStatus();
@@ -226,8 +218,11 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     []
   );
   const [loadingFeed, setLoadingFeed] = useState(true);
+  const [feedError, setFeedError] = useState(false);
+  const [feedRetryTick, setFeedRetryTick] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState<'all' | CommunityCategory>('all');
-  const [cityFilter, setCityFilter] = useState<'all' | 'active'>('all');
+  const [cityFilter, setCityFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(COMMUNITY_PAGE_SIZE);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
@@ -237,7 +232,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
 
   useEffect(() => {
     setVisibleCount(COMMUNITY_PAGE_SIZE);
-  }, [categoryFilter, cityFilter, activeCityId]);
+  }, [categoryFilter, cityFilter, searchQuery, activeCityId]);
 
   // Social state: likes & comments keyed by photoId
   const [likesByPhoto, setLikesByPhoto] = useState<Record<string, CommunityLikeRecord[]>>({});
@@ -281,6 +276,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   useEffect(() => {
     let active = true;
     setLoadingFeed(true);
+    setFeedError(false);
 
     void loadCommunityPhotosCache().then((cached) => {
       if (active && cached.length > 0) {
@@ -301,20 +297,19 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
           .sort((a, b) => b.createdAtMs - a.createdAtMs);
         setApprovedPhotos(items);
         setLoadingFeed(false);
+        setFeedError(false);
         void saveCommunityPhotosCache(items);
       },
-      (error) => {
+      () => {
         setLoadingFeed(false);
-        if (navigator.onLine) {
-          handleFirestoreError(error, OperationType.LIST, 'community_photos?status=approved');
-        }
+        setFeedError(true);
       }
     );
     return () => {
       active = false;
       unsub();
     };
-  }, []);
+  }, [feedRetryTick]);
 
   // Subscribe to likes and comments for visible approved photos in Firestore `in` batches of 30
   const photoIdsKey = useMemo(
@@ -687,17 +682,26 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   }, [showLocationDropdown]);
 
   const filteredPhotos = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return approvedPhotos.filter((item) => {
       if (categoryFilter !== 'all' && item.category !== categoryFilter) {
         return false;
       }
-      if (cityFilter === 'active') {
+      if (cityFilter !== 'all') {
         const itemCity = item.cityId || DEFAULT_CITY_ID;
-        if (itemCity !== activeCityId) return false;
+        if (itemCity !== cityFilter) return false;
+      }
+      if (q) {
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.locationName.toLowerCase().includes(q) ||
+          item.authorName.toLowerCase().includes(q)
+        );
       }
       return true;
     });
-  }, [approvedPhotos, categoryFilter, cityFilter, activeCityId]);
+  }, [approvedPhotos, categoryFilter, cityFilter, searchQuery]);
 
   const visiblePhotos = useMemo(
     () => filteredPhotos.slice(0, visibleCount),
@@ -1696,11 +1700,16 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] p-3 dark:border-[#f3cf1f]/40 dark:bg-[#1F1E22]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <img
-                      src={item.imageDataUrl}
-                      alt={item.title}
-                      className="h-14 w-20 shrink-0 rounded-lg object-cover"
-                    />
+                    <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-[#EFECE6] dark:bg-[#28262C]">
+                      <ResilientImage
+                        src={item.imageDataUrl}
+                        alt={item.title}
+                        className="h-full w-full object-cover"
+                        retryLabel={t.retryLabel}
+                        errorLabel={t.imageLoadError}
+                        compact
+                      />
+                    </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
                         {item.title}
@@ -1728,11 +1737,16 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#E2DFE7] bg-white p-3 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <img
-                      src={item.imageDataUrl}
-                      alt={item.title}
-                      className="h-14 w-20 shrink-0 rounded-lg object-cover"
-                    />
+                    <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-[#EFECE6] dark:bg-[#28262C]">
+                      <ResilientImage
+                        src={item.imageDataUrl}
+                        alt={item.title}
+                        className="h-full w-full object-cover"
+                        retryLabel={t.retryLabel}
+                        errorLabel={t.imageLoadError}
+                        compact
+                      />
+                    </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
                         {item.title}
@@ -1778,8 +1792,32 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
           </section>
         )}
 
-        {/* Unified Peru vs Active City + Category Filter Strip */}
+        {/* Search + Peru / Cities + Category Filter Strip */}
         <div className="mb-5 flex flex-col gap-2.5">
+          <div className="relative">
+            <Search
+              size={17}
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#6F6A7A] dark:text-[#948F9E]"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t.communitySearchPlaceholder}
+              className="w-full rounded-2xl border border-[#E2DFE7] bg-white py-3 pr-10 pl-10 text-sm text-[#161517] shadow-[0_6px_20px_rgba(22,21,23,0.06)] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:shadow-[0_8px_24px_rgba(0,0,0,0.32)] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6F6A7A] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C] cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
           <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             <button
               type="button"
@@ -1792,22 +1830,34 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
             >
               {t.communityFilterAllPeru}
             </button>
-            <button
-              type="button"
-              onClick={() => setCityFilter('active')}
-              className={`flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                cityFilter === 'active'
-                  ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
-                  : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/60 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
-              }`}
-            >
-              <MapPin
-                size={13}
-                className={cityFilter === 'active' ? 'text-white' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
-              />
-              <span>{activeCity.shortName}</span>
-            </button>
-            <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-[#E2DFE7] dark:bg-[#34313A]" />
+
+            {allCities.map((city) => {
+              const active = cityFilter === city.id;
+              return (
+                <button
+                  key={city.id}
+                  type="button"
+                  onClick={() => {
+                    setCityFilter(city.id);
+                    onSelectCity?.(city.id);
+                  }}
+                  className={`flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                      : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/60 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
+                  }`}
+                >
+                  <MapPin
+                    size={12}
+                    className={active ? 'text-white' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
+                  />
+                  <span>{city.shortName}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             {(
               ['all', 'viewpoint', 'nature', 'culture', 'religious'] as const
             ).map((cat) => (
@@ -1832,9 +1882,42 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
           <div className="rounded-2xl border border-[#E2DFE7] bg-white p-10 text-center text-sm text-[#6F6A7A] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#948F9E] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
             {t.loading360}
           </div>
+        ) : feedError && approvedPhotos.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DFE7] bg-white p-8 text-center shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+            <WifiOff size={32} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+            <div>
+              <p className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
+                {t.dataLoadError}
+              </p>
+              <p className="mt-1 text-xs text-[#4A4752] dark:text-[#C6C2CE]">
+                {t.offlineRetryHint}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedRetryTick((n) => n + 1)}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white transition-all hover:brightness-110 cursor-pointer"
+            >
+              <RefreshCw size={14} />
+              <span>{t.retryLabel}</span>
+            </button>
+          </div>
         ) : filteredPhotos.length === 0 ? (
-          <div className="rounded-2xl border border-[#E2DFE7] bg-white p-10 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
-            {t.communityEmpty}
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DFE7] bg-white p-10 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+            <p>{t.communityEmpty}</p>
+            {(cityFilter !== 'all' || categoryFilter !== 'all' || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCityFilter('all');
+                  setCategoryFilter('all');
+                  setSearchQuery('');
+                }}
+                className="rounded-xl bg-[#f3cf1f] px-4 py-2 text-xs font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
+              >
+                {t.resetFiltersBtn}
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -1959,8 +2042,9 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                   </div>
 
                   {/* Photo Frame */}
-                  <button
-                    type="button"
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() =>
                       setViewerItem({
                         title: item.title,
@@ -1972,16 +2056,32 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         is360: item.is360,
                       })
                     }
-                    className="group relative block w-full overflow-hidden bg-[#161517] text-left cursor-pointer"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setViewerItem({
+                          title: item.title,
+                          subtitle: `${item.locationName} · ${categoryLabels[item.category]}`,
+                          description: item.description,
+                          imageUrl: item.imageDataUrl,
+                          authorName: item.authorName,
+                          authorPhoto: item.authorPhoto,
+                          is360: item.is360,
+                        });
+                      }
+                    }}
+                    className="group relative block h-64 w-full overflow-hidden bg-[#161517] text-left cursor-pointer"
                   >
-                    <img
+                    <ResilientImage
                       src={item.imageDataUrl}
                       alt={item.title}
-                      loading="lazy"
-                      className="h-64 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      retryLabel={t.retryLabel}
+                      errorLabel={t.imageLoadError}
+                      insideInteractive
                     />
                     {item.is360 && (
-                      <span className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-[#f3cf1f]/40 bg-[#161517]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#f3cf1f] backdrop-blur-sm">
+                      <span className="pointer-events-none absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full border border-[#f3cf1f]/40 bg-[#161517]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#f3cf1f] backdrop-blur-sm">
                         <Compass size={11} />
                         360°
                       </span>
@@ -1996,7 +2096,7 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
                         {item.is360 ? t.communityOpen360Real : t.communityOpen360}
                       </span>
                     </div>
-                  </button>
+                  </div>
 
                   {/* Social Action Strip: Like, Comment, Share */}
                   <div className="flex items-center justify-between gap-1 border-b border-[#ECE8F0] px-3 py-1.5 dark:border-[#2A2830]">

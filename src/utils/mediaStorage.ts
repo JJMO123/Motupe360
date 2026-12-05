@@ -1,6 +1,11 @@
 import { getApp } from 'firebase/app';
 import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { auth } from '../firebase';
+import type {
+  MediaImageUploadResult,
+  MediaUploadTarget,
+  PanoramaUploadResult,
+} from '../types/app';
 import {
   compressImageFileToDataUrl,
   compressPanoramaAndThumbnail,
@@ -8,7 +13,7 @@ import {
   renderHighResPanoramaAndThumbBlobs,
 } from './imageStitcher';
 
-export type MediaUploadTarget = 'community' | 'businesses' | 'cities';
+export type { MediaImageUploadResult, MediaUploadTarget, PanoramaUploadResult };
 
 const STORAGE_UPLOAD_TIMEOUT_MS = 12000;
 
@@ -67,13 +72,7 @@ export async function uploadHighResPhotoWithFallback(
   folder: MediaUploadTarget,
   idHint: string,
   is360 = false
-): Promise<{
-  imageUrl: string;
-  width: number;
-  height: number;
-  is360: boolean;
-  storedInCloud: boolean;
-}> {
+): Promise<MediaImageUploadResult> {
   const maxWidth = is360 ? 4096 : 2560;
   try {
     const { blob, width, height, aspectRatio } = await renderHighResImageBlob(
@@ -114,16 +113,7 @@ export async function uploadHighResPhotoWithFallback(
 export async function uploadPanorama4KWithFallback(
   file: File | Blob,
   placeHint: string
-): Promise<{
-  panoramaUrl: string;
-  thumbnailUrl: string;
-  previewDataUrl: string;
-  width: number;
-  height: number;
-  aspectRatio: number;
-  isFull360: boolean;
-  storedInCloud: boolean;
-}> {
+): Promise<PanoramaUploadResult> {
   // Always prepare a compact preview dataUrl for instant Gemini AI visual hints & offline fallback
   const compact = await compressPanoramaAndThumbnail(file);
 

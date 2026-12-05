@@ -7,6 +7,8 @@
     "dev": "tsx server.ts",
     "start": "node server.ts",
     "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "verify": "tsc -b --noEmit && eslint . && npm run build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "lint": "eslint ."
   },

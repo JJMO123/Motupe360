@@ -19,62 +19,88 @@ import {
   MapPin,
   MessageCircle,
   Navigation,
+  RefreshCw,
+  Search,
   Send,
   Sparkles,
   Store,
   Tag,
+  WifiOff,
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
+import { ResilientImage } from '../components/ResilientImage';
 import { useAuth } from '../context/AuthContext';
+import { getCityById, useAllCities } from '../data/cities';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
-import { Language, uiText } from '../i18n/translations';
-import { trackVisit } from '../utils/analytics';
-import {
+import { uiText } from '../i18n/translations';
+import type {
   BusinessCategory,
   BusinessPlanTier,
   BusinessRecord,
+  Language,
+} from '../types/app';
+import { trackVisit } from '../utils/analytics';
+import {
   getPlanTierRank,
   mapBusinessDoc,
   parseBusinessPlanTier,
 } from '../utils/businesses';
 import { loadBusinessesCache, saveBusinessesCache } from '../utils/offlineCache';
-import { getCityById, useAllCities } from '../data/cities';
 
 type BusinessesScreenProps = {
   lang: Language;
   activeCityId: string;
+  onSelectCity?: (cityId: string) => void;
   highlightedBizId?: string;
 };
 
 export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
   lang,
   activeCityId,
+  onSelectCity,
   highlightedBizId,
 }) => {
   const { user } = useAuth();
   const t = uiText[lang];
   const allCities = useAllCities();
-  const activeCity = useMemo(
-    () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
-    [allCities, activeCityId]
-  );
+  const [cityFilter, setCityFilter] = useState<string>(activeCityId);
+  const [searchQuery, setSearchQuery] = useState('');
   const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState<'all' | BusinessCategory>('all');
   const [viewerItem, setViewerItem] = useState<PanoramaModalItem | null>(null);
   const [activeHighlightId, setActiveHighlightId] = useState<string | null>(
     highlightedBizId || null
   );
 
+  const activeCity = useMemo(
+    () =>
+      allCities.find((c) => c.id === (cityFilter === 'all' ? activeCityId : cityFilter)) ??
+      getCityById(cityFilter === 'all' ? activeCityId : cityFilter),
+    [allCities, cityFilter, activeCityId]
+  );
+
+  const cityNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of allCities) {
+      map.set(c.id, c.shortName);
+    }
+    return map;
+  }, [allCities]);
+
   useEffect(() => {
+    setCityFilter(activeCityId);
     setCategoryFilter('all');
   }, [activeCityId]);
 
   useEffect(() => {
     if (!highlightedBizId) return;
     setCategoryFilter('all');
+    setCityFilter('all');
     setActiveHighlightId(highlightedBizId);
     const timer = window.setTimeout(() => {
       const target = document.querySelector<HTMLElement>(
@@ -108,6 +134,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError(false);
 
     void loadBusinessesCache().then((cached) => {
       if (active && cached.length > 0) {
@@ -139,20 +166,19 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
           });
         setBusinesses(items);
         setLoading(false);
+        setLoadError(false);
         void saveBusinessesCache(items);
       },
-      (error) => {
+      () => {
         setLoading(false);
-        if (navigator.onLine) {
-          handleFirestoreError(error, OperationType.LIST, 'businesses?status=active');
-        }
+        setLoadError(true);
       }
     );
     return () => {
       active = false;
       unsub();
     };
-  }, []);
+  }, [retryTick]);
 
   const categoryLabels: Record<BusinessCategory, string> = useMemo(
     () => ({
@@ -168,15 +194,36 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
   const cityBusinesses = useMemo(
     () =>
       businesses.filter(
-        (b) => (b.cityId || 'motupe') === activeCityId || (highlightedBizId && b.id === highlightedBizId)
+        (b) =>
+          cityFilter === 'all' ||
+          (b.cityId || 'motupe') === cityFilter ||
+          (highlightedBizId && b.id === highlightedBizId)
       ),
-    [businesses, activeCityId, highlightedBizId]
+    [businesses, cityFilter, highlightedBizId]
   );
 
   const filteredBusinesses = useMemo(() => {
-    if (categoryFilter === 'all') return cityBusinesses;
-    return cityBusinesses.filter((b) => b.category === categoryFilter);
-  }, [cityBusinesses, categoryFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return cityBusinesses.filter((b) => {
+      if (categoryFilter !== 'all' && b.category !== categoryFilter) return false;
+      if (!q) return true;
+      const cityLabel = (cityNameById.get(b.cityId || 'motupe') || '').toLowerCase();
+      return (
+        b.name.toLowerCase().includes(q) ||
+        b.description.toLowerCase().includes(q) ||
+        b.address.toLowerCase().includes(q) ||
+        categoryLabels[b.category].toLowerCase().includes(q) ||
+        cityLabel.includes(q)
+      );
+    });
+  }, [cityBusinesses, categoryFilter, searchQuery, cityNameById, categoryLabels]);
+
+  const handleSelectCityChip = (nextScope: string) => {
+    setCityFilter(nextScope);
+    if (nextScope !== 'all') {
+      onSelectCity?.(nextScope);
+    }
+  };
 
   const membershipPlans = useMemo(
     () => [
@@ -362,9 +409,9 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
   return (
     <div className="min-h-[100dvh] bg-[#F7F6F2] px-4 pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <header className="mb-5">
+        <header className="mb-4">
           <p className="text-xs font-bold tracking-[0.14em] text-[#D92D4C] uppercase dark:text-[#f3cf1f]">
-            Perú en 360° · {activeCity.name}
+            Perú en 360° · {cityFilter === 'all' ? t.cityFilterAll : activeCity.name}
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#161517] dark:text-[#F7F6F2] sm:text-3xl">
             {t.businessesTitle}
@@ -374,8 +421,71 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
           </p>
         </header>
 
-        {/* Category Filter Strip: shown once there is at least 1 active business */}
-        {!loading && cityBusinesses.length > 0 && (
+        {/* Search + City Filter Strip */}
+        <div className="mb-4 space-y-2.5">
+          <div className="relative">
+            <Search
+              size={17}
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#6F6A7A] dark:text-[#948F9E]"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t.businessesSearchPlaceholder}
+              className="w-full rounded-2xl border border-[#E2DFE7] bg-white py-3 pr-10 pl-10 text-sm text-[#161517] shadow-[0_6px_20px_rgba(22,21,23,0.06)] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2] dark:shadow-[0_8px_24px_rgba(0,0,0,0.32)] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[#6F6A7A] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C] cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => handleSelectCityChip('all')}
+              className={`min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                cityFilter === 'all'
+                  ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                  : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/50 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
+              }`}
+            >
+              {t.cityFilterAll}
+            </button>
+
+            {allCities.map((city) => {
+              const active = cityFilter === city.id;
+              return (
+                <button
+                  key={city.id}
+                  type="button"
+                  onClick={() => handleSelectCityChip(city.id)}
+                  className={`flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                      : 'border border-[#E2DFE7] bg-white text-[#4A4752] hover:border-[#FF5412]/50 hover:text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:hover:border-[#f3cf1f]/60 dark:hover:text-[#F7F6F2]'
+                  }`}
+                >
+                  <MapPin
+                    size={12}
+                    className={active ? 'text-white' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
+                  />
+                  <span>{city.shortName}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Category Filter Strip */}
+        {!loading && businesses.length > 0 && (
           <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
             {(
               ['all', 'restaurant', 'lodging', 'crafts', 'tours', 'services'] as const
@@ -396,10 +506,30 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
           </div>
         )}
 
-        {/* Listings or Interactive Visual Preview when directory has no businesses yet */}
+        {/* Listings, Offline Retry Banner, or Interactive Visual Preview */}
         {loading ? (
           <div className="mb-8 rounded-2xl border border-[#E2DFE7] bg-white p-8 text-center text-sm text-[#4A4752] shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#C6C2CE] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
             {t.loading360}
+          </div>
+        ) : loadError && businesses.length === 0 ? (
+          <div className="mb-8 flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DFE7] bg-white p-8 text-center shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+            <WifiOff size={32} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+            <div>
+              <p className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
+                {t.dataLoadError}
+              </p>
+              <p className="mt-1 text-xs text-[#4A4752] dark:text-[#C6C2CE]">
+                {t.offlineRetryHint}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRetryTick((n) => n + 1)}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white transition-all hover:brightness-110 cursor-pointer"
+            >
+              <RefreshCw size={14} />
+              <span>{t.retryLabel}</span>
+            </button>
           </div>
         ) : cityBusinesses.length === 0 ? (
           <section className="mb-7 overflow-hidden rounded-2xl border border-[#F42B6E]/40 bg-white shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:bg-[#1F1E22] dark:shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
@@ -416,15 +546,25 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12">
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={handleOpenDemoViewer}
-                className="group relative block w-full overflow-hidden bg-[#161517] text-left md:col-span-5 cursor-pointer"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleOpenDemoViewer();
+                  }
+                }}
+                className="group relative block h-52 w-full overflow-hidden bg-[#161517] text-left md:col-span-5 md:h-full md:min-h-[250px] cursor-pointer"
               >
-                <img
+                <ResilientImage
                   src="/assets/thumbnails/plaza_frontis_iglesia.png"
                   alt={t.businessesDemoName}
-                  className="h-52 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] md:h-full md:min-h-[250px]"
+                  className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                  retryLabel={t.retryLabel}
+                  errorLabel={t.imageLoadError}
+                  insideInteractive
                 />
                 <span className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-[#f3cf1f]/40 bg-[#161517]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#f3cf1f] backdrop-blur-sm">
                   <Compass size={11} />
@@ -436,7 +576,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
                     {t.businessesDemoPreviewBtn}
                   </span>
                 </div>
-              </button>
+              </div>
 
               <div className="flex flex-col justify-between p-4 sm:p-5 md:col-span-7">
                 <div>
@@ -502,7 +642,10 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => setCategoryFilter('all')}
+              onClick={() => {
+                setCategoryFilter('all');
+                setSearchQuery('');
+              }}
               className="shrink-0 rounded-xl bg-[#f3cf1f] px-4 py-2 text-xs font-bold text-[#161517] hover:bg-[#DFBC12] cursor-pointer"
             >
               {t.businessesFilterEmptyReset}
@@ -515,6 +658,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
               const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.latitude},${biz.longitude}`;
               const has360 = biz.is360 !== false;
               const isHighlighted = activeHighlightId === biz.id;
+              const cityLabel = cityNameById.get(biz.cityId || 'motupe') || 'Motupe';
 
               return (
                 <article
@@ -528,19 +672,33 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
                         : 'border-[#E2DFE7] dark:border-[#34313A]'
                   }`}
                 >
-                  <button
-                    type="button"
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => handleOpenBusinessViewer(biz)}
-                    className="group relative block w-full overflow-hidden bg-[#161517] text-left cursor-pointer"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenBusinessViewer(biz);
+                      }
+                    }}
+                    className="group relative block h-56 w-full overflow-hidden bg-[#161517] text-left cursor-pointer"
                   >
-                    <img
+                    <ResilientImage
                       src={biz.imageDataUrl}
                       alt={biz.name}
-                      loading="lazy"
-                      className="h-56 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      retryLabel={t.retryLabel}
+                      errorLabel={t.imageLoadError}
+                      insideInteractive
                     />
+                    {cityFilter === 'all' && (
+                      <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full border border-white/15 bg-[#161517]/80 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                        {cityLabel}
+                      </span>
+                    )}
                     {has360 && (
-                      <span className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-[#f3cf1f]/40 bg-[#161517]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#f3cf1f] backdrop-blur-sm">
+                      <span className="pointer-events-none absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full border border-[#f3cf1f]/40 bg-[#161517]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#f3cf1f] backdrop-blur-sm">
                         <Compass size={11} />
                         360°
                       </span>
@@ -566,7 +724,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
                         </span>
                       ) : null}
                     </div>
-                  </button>
+                  </div>
 
                   <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                     <div>

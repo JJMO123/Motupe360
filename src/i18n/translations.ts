@@ -1,4 +1,6 @@
-export type Language = 'es' | 'en';
+import type { Language } from '../types/app';
+
+export type { Language };
 
 const LANG_STORAGE_KEY = 'motupe360_lang';
 
@@ -571,6 +573,21 @@ export const uiText = {
     iosStep3Home: 'Elige "Agregar a inicio" y pulsa "Agregar".',
     iosUpdatesNote:
       'Cuando haya una nueva versión, te avisaremos en la Isla Dinámica flotante dentro de la app instalada.',
+    resetViewLabel: 'Restablecer vista',
+    gyroActiveBadge: 'Giroscopio activo',
+    retryLabel: 'Reintentar',
+    imageLoadError: 'No se pudo cargar la imagen',
+    panoramaLoadError: 'No se pudo cargar la vista 360°',
+    offlineRetryHint: 'Sin conexión o respuesta lenta. Verifica tu red e intenta de nuevo.',
+    dataLoadError: 'No se pudieron cargar los datos en este momento.',
+    cityFilterAll: 'Todo el Perú',
+    catViewpoints: 'Miradores',
+    catHistory: 'Historia',
+    catBusinesses: 'Negocios',
+    exploreSearchAllPlaceholder: 'Buscar lugares 360°, miradores o negocios...',
+    businessesSearchPlaceholder: 'Buscar por nombre, rubro o dirección...',
+    communitySearchPlaceholder: 'Buscar fotos, lugares o viajeros...',
+    resetFiltersBtn: 'Ver todo',
   },
   en: {
     welcomeTitle: 'Explore Peru in 360°!',
@@ -1110,5 +1127,20 @@ export const uiText = {
     iosStep3Home: 'Select "Add to Home Screen" and tap "Add".',
     iosUpdatesNote:
       'Whenever a new update arrives, a floating Dynamic Island alert will notify you inside the installed app.',
+    resetViewLabel: 'Reset view',
+    gyroActiveBadge: 'Gyroscope on',
+    retryLabel: 'Retry',
+    imageLoadError: 'Could not load image',
+    panoramaLoadError: 'Could not load 360° view',
+    offlineRetryHint: 'Offline or slow network response. Check your connection and try again.',
+    dataLoadError: 'Could not load data right now.',
+    cityFilterAll: 'All Peru',
+    catViewpoints: 'Viewpoints',
+    catHistory: 'History',
+    catBusinesses: 'Businesses',
+    exploreSearchAllPlaceholder: 'Search 360° places, viewpoints, or businesses...',
+    businessesSearchPlaceholder: 'Search by name, category, or address...',
+    communitySearchPlaceholder: 'Search photos, places, or travelers...',
+    resetFiltersBtn: 'Show all',
   },
 } as const;

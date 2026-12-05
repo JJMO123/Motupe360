@@ -568,6 +568,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             thumbnailUrl={place.thumbnail}
             alt={localized.name}
             isFullscreen={isFullscreen}
+            onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
             hotspots={place.hotspots}
             lang={lang}
             externalAutoRotate={isTourActive}
@@ -586,7 +587,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                 onBack();
               }}
               aria-label={t.back}
-              className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[#34313A] bg-[#161517]/80 px-3.5 text-xs font-bold text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#34313A] bg-[#161517]/80 px-3.5 text-xs font-bold text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
             >
               <ArrowLeft size={15} />
               <span>{t.back}</span>
@@ -637,7 +638,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             <button
               type="button"
               onClick={handleToggleTour}
-              className={`flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-all cursor-pointer ${
+              className={`flex h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-all cursor-pointer ${
                 isTourActive
                   ? 'border-[#F42B6E]/60 bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
                   : 'border-[#34313A] bg-[#161517]/80 text-[#F7F6F2] hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22]'
@@ -652,7 +653,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             <button
               type="button"
               onClick={() => onChangeLang(lang === 'es' ? 'en' : 'es')}
-              className="flex h-10 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 px-3 text-xs font-bold text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
+              className="flex h-11 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 px-3 text-xs font-bold text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
             >
               {lang.toUpperCase()}
             </button>
@@ -661,7 +662,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
               type="button"
               onClick={() => setShowInfoMenu((prev) => !prev)}
               aria-label="Más opciones"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-[#F7F6F2] backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
             >
               <MoreVertical size={18} />
             </button>
@@ -749,10 +750,14 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
           </div>
         )}
 
-        {/* Fullscreen Glassmorphic Bottom Title Panel vs Normal Fullscreen Toggle */}
+        {/* Fullscreen Glassmorphic Bottom Title Panel vs Google Embed Fullscreen Toggle */}
         {isFullscreen ? (
           <div className="pointer-events-none absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-3">
-            <div className="pointer-events-auto min-w-0 flex-1 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-4 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+            <div
+              className={`pointer-events-auto min-w-0 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-4 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md ${
+                googleMapsEmbedSrc ? 'flex-1' : 'max-w-[calc(100%-13rem)]'
+              }`}
+            >
               <h2 className="font-display truncate text-base font-bold text-white sm:text-lg">
                 {localized.name}
               </h2>
@@ -760,24 +765,28 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
                 {placeCity.name}, {placeCity.department}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsFullscreen(false)}
-              aria-label="Salir de pantalla completa"
-              className="pointer-events-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-white backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
-            >
-              <Minimize2 size={22} />
-            </button>
+            {googleMapsEmbedSrc && (
+              <button
+                type="button"
+                onClick={() => setIsFullscreen(false)}
+                aria-label={t.exitFullscreen}
+                className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-white backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
+              >
+                <Minimize2 size={20} />
+              </button>
+            )}
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setIsFullscreen(true)}
-            aria-label="Pantalla completa"
-            className="absolute bottom-4 right-4 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-white backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
-          >
-            <Maximize2 size={22} />
-          </button>
+          googleMapsEmbedSrc && (
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(true)}
+              aria-label={t.fullscreenLabel}
+              className="absolute bottom-4 right-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[#34313A] bg-[#161517]/80 text-white backdrop-blur-md transition-colors hover:border-[#f3cf1f]/60 hover:bg-[#1F1E22] cursor-pointer"
+            >
+              <Maximize2 size={20} />
+            </button>
+          )
         )}
       </div>
 

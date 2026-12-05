@@ -1,4 +1,17 @@
 import { places } from '../data/places';
+import type {
+  CachedBusinessListing,
+  CachedCommunityPhoto,
+  CachedCustomPlace,
+  QueuedCommunitySubmission,
+} from '../types/app';
+
+export type {
+  CachedBusinessListing,
+  CachedCommunityPhoto,
+  CachedCustomPlace,
+  QueuedCommunitySubmission,
+};
 
 const IDB_NAME = 'motupe360_offline_db';
 const IDB_VERSION = 2;
@@ -12,87 +25,6 @@ const KEY_CUSTOM_PLACES_CACHE = 'active_custom_places_v1';
 const KEY_CUSTOM_CITIES_CACHE = 'active_custom_cities_v1';
 const KEY_OFFLINE_PACK_READY = 'motupe360_offline_pack_ready_v1';
 const OFFLINE_CACHE_NAME = 'motupe360-panoramas-cache';
-
-export type CachedCommunityPhoto = {
-  id: string;
-  cityId?: string;
-  title: string;
-  description: string;
-  locationName: string;
-  latitude?: number;
-  longitude?: number;
-  category: 'nature' | 'culture' | 'religious' | 'viewpoint';
-  imageDataUrl: string;
-  is360: boolean;
-  authorUid: string;
-  authorName: string;
-  authorPhoto: string;
-  status: 'pending' | 'approved' | 'rejected';
-  rejectionReason: string;
-  createdAtMs: number;
-};
-
-export type CachedBusinessListing = {
-  id: string;
-  cityId?: string;
-  name: string;
-  category: 'restaurant' | 'lodging' | 'crafts' | 'tours' | 'services';
-  description: string;
-  address: string;
-  whatsapp: string;
-  schedule: string;
-  latitude: number;
-  longitude: number;
-  imageDataUrl: string;
-  planTier: 'standard' | 'featured' | 'tourist';
-  is360?: boolean;
-  promoText?: string;
-  passportBenefit?: string;
-  status: 'active' | 'paused';
-  membershipExpiresAtMs: number;
-};
-
-export type CachedCustomPlace = {
-  id: string;
-  cityId?: string;
-  name: string;
-  nameEn: string;
-  category: 'culture' | 'nature' | 'religious';
-  description: string;
-  descriptionEn: string;
-  descriptionLong: string;
-  descriptionLongEn: string;
-  bestTime: string;
-  duration: string;
-  access: string;
-  distance: string;
-  latitude: number;
-  longitude: number;
-  panoramaDataUrl: string;
-  thumbnailDataUrl: string;
-  sourceType?: 'local' | 'google_maps';
-  googleMapsEmbedUrl?: string;
-  author: string;
-  authorUrl?: string;
-  status: 'active' | 'paused';
-};
-
-export type QueuedCommunitySubmission = {
-  id: string;
-  cityId?: string;
-  title: string;
-  description: string;
-  locationName: string;
-  latitude?: number;
-  longitude?: number;
-  category: 'nature' | 'culture' | 'religious' | 'viewpoint';
-  imageDataUrl: string;
-  is360: boolean;
-  authorUid: string;
-  authorName: string;
-  authorPhoto: string;
-  createdAtMs: number;
-};
 
 function openOfflineDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);

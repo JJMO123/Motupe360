@@ -2,15 +2,13 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useMemo, useState } from 'react';
 import { Place, PlaceCategory, places } from '../data/places';
 import { db } from '../firebase';
+import type { CustomPlaceRecord, GeoCoords } from '../types/app';
 import {
-  CachedCustomPlace,
   loadCustomPlacesCache,
   saveCustomPlacesCache,
 } from './offlineCache';
 
-export type CustomPlaceRecord = CachedCustomPlace & {
-  createdAtMs: number;
-};
+export type { CustomPlaceRecord, GeoCoords };
 
 export function mapCustomPlaceDoc(docSnap: {
   id: string;
@@ -148,11 +146,6 @@ export function useAllPlaces(): {
 
   return { allPlaces, customPlaces, loadingCustom };
 }
-
-export type GeoCoords = {
-  latitude: number;
-  longitude: number;
-};
 
 export function haversineKm(a: GeoCoords, b: GeoCoords): number {
   const R = 6371;
