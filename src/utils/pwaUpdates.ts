@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.2.1';
 
 export type UpdateCheckStatus = 'idle' | 'up-to-date' | 'offline' | 'updating';
 

@@ -78,18 +78,27 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: [
-          '**/*.{js,css,html,ico,png,svg,woff,woff2}',
-          'assets/images-preview/*.jpg',
-          'assets/images-opt/*.jpg',
+          'index.html',
+          'assets/*.{js,css}',
+          'pwa-*.png',
+          'apple-touch-icon.png',
+          'assets/favicon.png',
+          'assets/logo_junior_mattos.png',
           'assets/aistudio/1796369095407_0b722a82.jpg',
-          'assets/aistudio/gemini_generated_video_8ded94e3_a06bf6d5.mp4',
           'vendor/*.{js,css}',
         ],
-        globIgnores: ['assets/images/**'],
+        globIgnores: [
+          'assets/images/**',
+          'assets/images-opt/**',
+          'assets/images-preview/**',
+          'assets/thumbnails/**',
+          'assets/cities/**',
+        ],
+        dontCacheBustURLsMatching: /^\/assets\/index-.*\.(js|css)$/,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/share\//, /^\/version\.json$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/share\//, /^\/version\.json$/, /^\/assets\//],
         runtimeCaching: [
           {
             urlPattern: /\/version\.json(?:\?.*)?$/i,

@@ -8,6 +8,7 @@
 }
 
 :root {
+  --app-css-loaded: 1;
   --bg-canvas: #F7F6F2;
   --bg-surface: #FFFFFF;
   --bg-subtle: #EFECE6;

@@ -60,6 +60,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <img
               src={LOGO_IMAGE_SRC}
               alt="Perú en 360°"
+              width={36}
+              height={36}
               className="h-full w-full object-contain"
             />
           </div>
@@ -207,6 +209,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   <img
                     src={LOGO_IMAGE_SRC}
                     alt="Perú en 360°"
+                    width={176}
+                    height={176}
                     className="h-44 w-44 object-contain"
                   />
                 </div>
@@ -218,6 +222,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <img
                 src="/assets/logo_junior_mattos.png"
                 alt="Junior Mattos"
+                width={40}
+                height={40}
                 className="h-10 w-10 shrink-0 rounded-full border border-[#E2DFE7] object-cover dark:border-[#34313A]"
               />
               <div className="min-w-0 text-left">
