@@ -870,7 +870,26 @@ service cloud.firestore {
         && (
           url.matches('^https://[^\\s]+$')
           || (url.size() >= 9 && url[0:8] == '/assets/')
+          || url.matches('^firestore-audio://[a-zA-Z0-9_\\-]+$')
         );
+    }
+
+    function isValidMusicTrackChunk(data) {
+      return data.keys().hasAll(['trackId', 'index', 'mimeType', 'data', 'createdAt'])
+        && data.keys().hasOnly(['trackId', 'index', 'mimeType', 'data', 'createdAt'])
+        && data.trackId is string
+        && isValidId(data.trackId)
+        && data.index is int
+        && data.index >= 0
+        && data.index <= 40
+        && data.mimeType is string
+        && data.mimeType.size() >= 6
+        && data.mimeType.size() <= 60
+        && data.mimeType.matches('^audio/[a-zA-Z0-9.+_-]+$')
+        && data.data is string
+        && data.data.size() >= 1
+        && data.data.size() <= 480000
+        && data.createdAt is timestamp;
     }
 
     function isValidMusicTrack(data) {
@@ -1378,6 +1397,35 @@ service cloud.firestore {
           'updatedAt'
         ]);
       allow delete: if isValidId(trackId) && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(trackId)
+          && isValidId(chunkId)
+          && (
+            isAdmin()
+            || (
+              exists(/databases/$(database)/documents/music_tracks/$(trackId))
+              && get(/databases/$(database)/documents/music_tracks/$(trackId)).data.status == 'active'
+            )
+          );
+        allow list: if isValidId(trackId)
+          && (
+            isAdmin()
+            || (
+              exists(/databases/$(database)/documents/music_tracks/$(trackId))
+              && get(/databases/$(database)/documents/music_tracks/$(trackId)).data.status == 'active'
+            )
+          );
+        allow create: if isValidId(trackId)
+          && isValidId(chunkId)
+          && isAdmin()
+          && exists(/databases/$(database)/documents/music_tracks/$(trackId))
+          && isValidMusicTrackChunk(incoming())
+          && incoming().trackId == trackId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(trackId) && isValidId(chunkId) && isAdmin();
+      }
     }
   }
 }

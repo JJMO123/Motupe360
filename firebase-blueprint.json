@@ -1096,6 +1096,7 @@
         },
         "audioUrl": {
           "type": "string",
+          "description": "Direct HTTPS audio URL, /assets/... path, or firestore-audio://{trackId} reference.",
           "minLength": 8,
           "maxLength": 1000
         },
@@ -1137,6 +1138,38 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "MusicTrackChunk": {
+      "title": "MusicTrackChunk",
+      "description": "Base64-encoded binary slice of an AI music track stored under /music_tracks/{trackId}/chunks/{chunkId} when Firebase Storage is unavailable.",
+      "type": "object",
+      "properties": {
+        "trackId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 60,
+          "pattern": "^audio/[a-zA-Z0-9.+_-]+$"
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 480000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["trackId", "index", "mimeType", "data", "createdAt"]
     }
   },
   "firestore": {
@@ -1207,6 +1240,10 @@
     "/music_tracks/{trackId}": {
       "schema": { "$ref": "#/entities/MusicTrack" },
       "description": "Admin-managed AI-generated songs (about Motupe and Peru) played continuously across the app."
+    },
+    "/music_tracks/{trackId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MusicTrackChunk" },
+      "description": "Bounded audio binary chunks for AI music tracks stored directly in Firestore."
     }
   }
 }

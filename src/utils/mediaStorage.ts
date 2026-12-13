@@ -169,8 +169,46 @@ export type AudioUploadResult = {
   durationSec: number;
 };
 
+export type AudioUploadFallbackResult =
+  | {
+      mode: 'storage';
+      audioUrl: string;
+      durationSec: number;
+    }
+  | {
+      mode: 'firestore_fallback';
+      file: File;
+      previewUrl: string;
+      durationSec: number;
+    };
+
 const MAX_AUDIO_SIZE_BYTES = 20 * 1024 * 1024;
+export const MAX_FIRESTORE_AUDIO_BYTES = 10 * 1024 * 1024;
 const ALLOWED_AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|aac|webm)$/i;
+const STORAGE_AUDIO_STALL_MS = 6000;
+
+export function resolveAudioMimeType(file: File): string {
+  const rawType = (file.type || '').split(';')[0].trim().toLowerCase();
+  if (/^audio\/[a-z0-9.+_-]+$/.test(rawType) && rawType.length >= 6 && rawType.length <= 60) {
+    return rawType;
+  }
+  const extMatch = file.name.match(ALLOWED_AUDIO_EXT_RE);
+  const ext = extMatch ? extMatch[1].toLowerCase() : 'mp3';
+  switch (ext) {
+    case 'm4a':
+      return 'audio/mp4';
+    case 'wav':
+      return 'audio/wav';
+    case 'ogg':
+      return 'audio/ogg';
+    case 'aac':
+      return 'audio/aac';
+    case 'webm':
+      return 'audio/webm';
+    default:
+      return 'audio/mpeg';
+  }
+}
 
 export async function extractAudioFileDurationSec(source: File | Blob | string): Promise<number> {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return 0;
@@ -198,11 +236,84 @@ export async function extractAudioFileDurationSec(source: File | Blob | string):
   });
 }
 
-export async function uploadAudioFileToStorage(
+async function tryUploadAudioToFirebaseStorage(
   file: File,
   idHint: string,
   onProgress?: (pct: number) => void
-): Promise<AudioUploadResult> {
+): Promise<string | null> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return null;
+  }
+  if (!auth.currentUser) {
+    return null;
+  }
+
+  try {
+    const { uploadBytesResumable } = await import('firebase/storage');
+    const storage = getStorage(getApp());
+    const uidPart = sanitizePathSegment(auth.currentUser.uid);
+    const extMatch = file.name.match(ALLOWED_AUDIO_EXT_RE);
+    const ext = extMatch ? extMatch[1].toLowerCase() : 'mp3';
+    const safeBase = sanitizePathSegment(idHint || file.name.replace(/\.[^.]+$/, ''));
+    const storagePath = `music_tracks/${uidPart}/${Date.now()}_${safeBase}.${ext}`;
+    const storageRef = ref(storage, storagePath);
+
+    return await new Promise<string | null>((resolve) => {
+      const task = uploadBytesResumable(storageRef, file, {
+        contentType: resolveAudioMimeType(file),
+        cacheControl: 'public, max-age=31536000, immutable',
+      });
+
+      let settled = false;
+      const done = (val: string | null) => {
+        if (settled) return;
+        settled = true;
+        window.clearInterval(stallTimer);
+        resolve(val);
+      };
+
+      let lastBytes = 0;
+      const stallTimer = window.setInterval(() => {
+        if (task.snapshot.bytesTransferred === lastBytes && task.snapshot.bytesTransferred === 0) {
+          task.cancel();
+          done(null);
+        }
+        lastBytes = task.snapshot.bytesTransferred;
+      }, STORAGE_AUDIO_STALL_MS);
+
+      task.on(
+        'state_changed',
+        (snap) => {
+          if (snap.totalBytes > 0) {
+            onProgress?.(Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100)));
+          }
+        },
+        (err) => {
+          console.warn('Firebase Storage audio upload unavailable, falling back:', err?.code || err);
+          done(null);
+        },
+        async () => {
+          try {
+            const url = await getDownloadURL(task.snapshot.ref);
+            onProgress?.(100);
+            done(typeof url === 'string' && url.startsWith('https://') ? url : null);
+          } catch {
+            done(null);
+          }
+        }
+      );
+    });
+  } catch (err) {
+    console.warn('Firebase Storage initialization/upload failed for audio:', err);
+    return null;
+  }
+}
+
+export async function uploadAudioFileWithFallback(
+  file: File,
+  idHint: string,
+  onProgress?: (pct: number) => void
+): Promise<AudioUploadFallbackResult> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('Sin conexión a internet. Conéctate para subir la canción.');
   }
@@ -215,68 +326,43 @@ export async function uploadAudioFileToStorage(
     throw new Error('Selecciona un archivo de audio válido (.mp3, .m4a, .wav, .ogg o .aac).');
   }
   if (file.size > MAX_AUDIO_SIZE_BYTES) {
-    throw new Error('El archivo de audio supera el límite de 20 MB.');
+    throw new Error('El archivo de audio supera el límite máximo de 20 MB.');
   }
 
   const durationSec = await extractAudioFileDurationSec(file);
-  const { uploadBytesResumable } = await import('firebase/storage');
-  const storage = getStorage(getApp());
-  const uidPart = sanitizePathSegment(auth.currentUser.uid);
-  const extMatch = file.name.match(ALLOWED_AUDIO_EXT_RE);
-  const ext = extMatch ? extMatch[1].toLowerCase() : 'mp3';
-  const safeBase = sanitizePathSegment(idHint || file.name.replace(/\.[^.]+$/, ''));
-  const storagePath = `music_tracks/${uidPart}/${Date.now()}_${safeBase}.${ext}`;
-  const storageRef = ref(storage, storagePath);
+  const cloudUrl = await tryUploadAudioToFirebaseStorage(file, idHint, onProgress);
 
-  const audioUrl = await new Promise<string>((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, {
-      contentType: file.type || 'audio/mpeg',
-      cacheControl: 'public, max-age=31536000, immutable',
-    });
+  if (cloudUrl) {
+    return {
+      mode: 'storage',
+      audioUrl: cloudUrl,
+      durationSec,
+    };
+  }
 
-    let lastBytes = 0;
-    const stallTimer = window.setInterval(() => {
-      if (task.snapshot.bytesTransferred === lastBytes && task.snapshot.bytesTransferred === 0) {
-        window.clearInterval(stallTimer);
-        task.cancel();
-        reject(
-          new Error(
-            'Firebase Storage no respondió a tiempo. Verifica las reglas de Storage o pega el enlace HTTPS directo de la canción.'
-          )
-        );
-      }
-      lastBytes = task.snapshot.bytesTransferred;
-    }, 15000);
+  if (file.size <= MAX_FIRESTORE_AUDIO_BYTES) {
+    return {
+      mode: 'firestore_fallback',
+      file,
+      previewUrl: URL.createObjectURL(file),
+      durationSec,
+    };
+  }
 
-    task.on(
-      'state_changed',
-      (snap) => {
-        if (snap.totalBytes > 0) {
-          onProgress?.(Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100)));
-        }
-      },
-      (err) => {
-        window.clearInterval(stallTimer);
-        reject(
-          new Error(
-            err?.message?.includes('unauthorized') || err?.code === 'storage/unauthorized'
-              ? 'No tienes permisos en Firebase Storage para subir audio. Puedes pegar una URL HTTPS directa de la canción.'
-              : 'No se pudo subir el audio a Firebase Storage. También puedes pegar una URL HTTPS directa.'
-          )
-        );
-      },
-      async () => {
-        window.clearInterval(stallTimer);
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          onProgress?.(100);
-          resolve(url);
-        } catch {
-          reject(new Error('No se pudo obtener el enlace público del audio subido.'));
-        }
-      }
-    );
-  });
+  const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+  throw new Error(
+    `El archivo pesa ${sizeMb} MB. Firebase Storage no está disponible y el guardado directo en la base de datos admite hasta 10 MB; conviértelo a MP3 (< 10 MB) o pega una URL HTTPS directa.`
+  );
+}
 
-  return { audioUrl, durationSec };
+export async function uploadAudioFileToStorage(
+  file: File,
+  idHint: string,
+  onProgress?: (pct: number) => void
+): Promise<AudioUploadResult> {
+  const result = await uploadAudioFileWithFallback(file, idHint, onProgress);
+  if (result.mode === 'storage') {
+    return { audioUrl: result.audioUrl, durationSec: result.durationSec };
+  }
+  throw new Error('No se pudo subir el audio a Firebase Storage. También puedes pegar una URL HTTPS directa.');
 }

@@ -7,7 +7,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { MusicTrackRecord, subscribeActiveMusicTracks } from '../utils/musicTracks';
+import {
+  isFirestoreAudioUrl,
+  MusicTrackRecord,
+  resolveMusicTrackPlayableUrl,
+  subscribeActiveMusicTracks,
+} from '../utils/musicTracks';
 
 export type MusicLoopMode = 'all' | 'one';
 
@@ -54,6 +59,8 @@ export const MusicProvider: React.FC<{
   const [speechDucked, setSpeechDucked] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+  const loadedTrackKeyRef = useRef<string | null>(null);
   const wantPlayRef = useRef(false);
   const loopModeRef = useRef<MusicLoopMode>(loopMode);
   loopModeRef.current = loopMode;
@@ -300,6 +307,11 @@ export const MusicProvider: React.FC<{
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('error', onError);
       audio.removeEventListener('ended', onEnded);
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+      loadedTrackKeyRef.current = null;
       audioRef.current = null;
     };
   }, []);
@@ -307,25 +319,72 @@ export const MusicProvider: React.FC<{
   // Load new track URL whenever currentTrack changes
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !currentTrack?.audioUrl) return;
-    if (audio.src === currentTrack.audioUrl) return;
+    if (!audio || !currentTrack?.audioUrl) {
+      loadedTrackKeyRef.current = null;
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+      return;
+    }
 
+    const trackKey = `${currentTrack.id}::${currentTrack.audioUrl}`;
+    if (loadedTrackKeyRef.current === trackKey) return;
+    loadedTrackKeyRef.current = trackKey;
+
+    let cancelled = false;
     setAudioError(null);
     setCurrentTime(0);
     setDuration(currentTrack.durationSec || 0);
-    audio.crossOrigin = null;
-    audio.src = currentTrack.audioUrl;
-    audio.load();
 
-    if (wantPlayRef.current) {
-      setIsLoadingAudio(true);
-      void audio.play().catch(() => {
-        wantPlayRef.current = false;
-        setIsLoadingAudio(false);
-        setIsPlaying(false);
-      });
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
     }
-  }, [currentTrack]);
+
+    void (async () => {
+      try {
+        if (isFirestoreAudioUrl(currentTrack.audioUrl)) {
+          setIsLoadingAudio(true);
+        }
+        const resolved = await resolveMusicTrackPlayableUrl(currentTrack.audioUrl);
+        if (cancelled) {
+          if (resolved.isObjectUrl) {
+            URL.revokeObjectURL(resolved.src);
+          }
+          return;
+        }
+        if (resolved.isObjectUrl) {
+          objectUrlRef.current = resolved.src;
+        }
+        audio.crossOrigin = null;
+        audio.src = resolved.src;
+        audio.load();
+
+        if (wantPlayRef.current) {
+          setIsLoadingAudio(true);
+          await audio.play().catch(() => {
+            wantPlayRef.current = false;
+            setIsLoadingAudio(false);
+            setIsPlaying(false);
+          });
+        } else {
+          setIsLoadingAudio(false);
+        }
+      } catch {
+        if (!cancelled) {
+          wantPlayRef.current = false;
+          setIsLoadingAudio(false);
+          setIsPlaying(false);
+          setAudioError('error');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTrack?.id, currentTrack?.audioUrl, currentTrack?.durationSec]);
 
   // Smooth volume ducking during spoken 360° audioguide narration
   useEffect(() => {

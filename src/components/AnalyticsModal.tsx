@@ -106,20 +106,22 @@ import {
 } from '../utils/androidApk';
 import {
   extractAudioFileDurationSec,
-  uploadAudioFileToStorage,
+  uploadAudioFileWithFallback,
   uploadHighResPhotoWithFallback,
   uploadPanorama4KWithFallback,
 } from '../utils/mediaStorage';
 import {
-  createMusicTrack,
+  createMusicTrackWithAudio,
   deleteMusicTrack,
   fetchAllMusicTracksAdmin,
   formatDurationLabel,
+  isFirestoreAudioUrl,
   isValidMusicAudioUrl,
   MusicTrackRecord,
   normalizeAudioUrl,
+  resolveMusicTrackPlayableUrl,
   setMusicTrackStatus,
-  updateMusicTrack,
+  updateMusicTrackWithAudio,
 } from '../utils/musicTracks';
 import { PanoramaModal, PanoramaModalItem } from './PanoramaModal';
 import { QRCodeModal } from './QRCodeModal';
@@ -385,6 +387,10 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [musicUploadPct, setMusicUploadPct] = useState<number | null>(null);
   const [uploadingMusicCover, setUploadingMusicCover] = useState(false);
   const [musicFormError, setMusicFormError] = useState<string | null>(null);
+  const [musicFallbackNotice, setMusicFallbackNotice] = useState<string | null>(null);
+  const [pendingMusicFile, setPendingMusicFile] = useState<File | null>(null);
+  const [pendingMusicPreviewUrl, setPendingMusicPreviewUrl] = useState<string | null>(null);
+  const [resolvedMusicPreviewUrl, setResolvedMusicPreviewUrl] = useState<string | null>(null);
   const [savingMusic, setSavingMusic] = useState(false);
   const musicAudioFileRef = useRef<HTMLInputElement | null>(null);
   const musicCoverFileRef = useRef<HTMLInputElement | null>(null);
@@ -1755,7 +1761,21 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     }
   };
 
+  const clearPendingMusicAudio = () => {
+    setPendingMusicFile(null);
+    setMusicFallbackNotice(null);
+    setPendingMusicPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setResolvedMusicPreviewUrl((prev) => {
+      if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return null;
+    });
+  };
+
   const resetMusicForm = () => {
+    clearPendingMusicAudio();
     setShowMusicForm(false);
     setEditingMusicId(null);
     setMusicTitle('');
@@ -1773,6 +1793,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   };
 
   const startEditMusicTrack = (track: MusicTrackRecord) => {
+    clearPendingMusicAudio();
     setEditingMusicId(track.id);
     setMusicTitle(track.title);
     setMusicArtist(track.artist);
@@ -1786,6 +1807,20 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     setMusicUploadPct(null);
     setMusicFormError(null);
     setShowMusicForm(true);
+
+    if (isFirestoreAudioUrl(track.audioUrl)) {
+      setMusicFallbackNotice('Esta canción está guardada directamente en la base de datos de la app.');
+      void resolveMusicTrackPlayableUrl(track.audioUrl)
+        .then((res) => {
+          setResolvedMusicPreviewUrl((prev) => {
+            if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+            return res.src;
+          });
+        })
+        .catch(() => {
+          // ignore preview load failure
+        });
+    }
   };
 
   const handleMusicAudioFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1793,18 +1828,41 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     e.target.value = '';
     if (!file) return;
     setMusicFormError(null);
+    setMusicFallbackNotice(null);
     setMusicUploadPct(1);
     const stemTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
     if (!musicTitle.trim() && stemTitle.length >= 2) {
       setMusicTitle(stemTitle.slice(0, 100));
     }
     try {
-      const uploaded = await uploadAudioFileToStorage(
+      const uploaded = await uploadAudioFileWithFallback(
         file,
         musicTitle || stemTitle || 'track',
         (pct) => setMusicUploadPct(pct)
       );
-      setMusicAudioUrl(uploaded.audioUrl);
+
+      if (uploaded.mode === 'storage') {
+        clearPendingMusicAudio();
+        setMusicAudioUrl(uploaded.audioUrl);
+      } else {
+        setPendingMusicFile(uploaded.file);
+        setPendingMusicPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return uploaded.previewUrl;
+        });
+        setResolvedMusicPreviewUrl((prev) => {
+          if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+          return null;
+        });
+        setMusicAudioUrl('');
+        const sizeMb = (uploaded.file.size / (1024 * 1024)).toFixed(1);
+        setMusicFallbackNotice(
+          `Audio listo (${file.name} · ${sizeMb} MB). Se guardará en la nube de la app al pulsar «${
+            editingMusicId ? 'Guardar cambios' : 'Publicar canción'
+          }».`
+        );
+      }
+
       if (uploaded.durationSec > 0) {
         setMusicDurationSec(uploaded.durationSec);
       }
@@ -1814,7 +1872,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       setMusicFormError(
         err instanceof Error
           ? err.message
-          : 'No se pudo subir el audio. Puedes pegar un enlace HTTPS directo (.mp3 / .m4a / Dropbox).'
+          : 'No se pudo procesar el audio. Puedes pegar un enlace HTTPS directo (.mp3 / .m4a / Dropbox).'
       );
     }
   };
@@ -1848,17 +1906,22 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       setMusicFormError('Ingresa el título de la canción (mín. 2 caracteres).');
       return;
     }
-    if (!isValidMusicAudioUrl(normalizedUrl)) {
+    if (!pendingMusicFile && !isValidMusicAudioUrl(normalizedUrl)) {
       setMusicFormError('Sube un archivo de audio o pega una URL HTTPS válida (.mp3, .m4a, .wav o Dropbox).');
       return;
     }
 
     setMusicFormError(null);
     setSavingMusic(true);
+    if (pendingMusicFile) {
+      setMusicUploadPct(1);
+    }
 
     try {
       let resolvedDuration = musicDurationSec;
-      if (!resolvedDuration) {
+      if (!resolvedDuration && pendingMusicFile) {
+        resolvedDuration = await extractAudioFileDurationSec(pendingMusicFile);
+      } else if (!resolvedDuration && normalizedUrl && !isFirestoreAudioUrl(normalizedUrl)) {
         resolvedDuration = await extractAudioFileDurationSec(normalizedUrl);
       }
 
@@ -1875,9 +1938,18 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       };
 
       if (editingMusicId) {
-        await updateMusicTrack(editingMusicId, payload);
+        await updateMusicTrackWithAudio(
+          editingMusicId,
+          payload,
+          pendingMusicFile,
+          (pct) => setMusicUploadPct(pct)
+        );
       } else {
-        await createMusicTrack(payload);
+        await createMusicTrackWithAudio(
+          payload,
+          pendingMusicFile,
+          (pct) => setMusicUploadPct(pct)
+        );
       }
 
       const refreshed = await fetchAllMusicTracksAdmin();
@@ -1888,6 +1960,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         err instanceof Error ? err.message : 'No se pudo guardar la canción en Firestore.'
       );
     } finally {
+      setMusicUploadPct(null);
       setSavingMusic(false);
     }
   };
@@ -4867,6 +4940,21 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       </div>
                     )}
 
+                    {musicFallbackNotice && (
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-200">
+                        <span>{musicFallbackNotice}</span>
+                        {pendingMusicFile && (
+                          <button
+                            type="button"
+                            onClick={clearPendingMusicAudio}
+                            className="text-[11px] font-bold underline hover:opacity-80 cursor-pointer"
+                          >
+                            Quitar archivo
+                          </button>
+                        )}
+                      </div>
+                    )}
+
                     <div className="mt-2.5">
                       <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
                         O pega un enlace directo HTTPS (Firebase Storage, Suno, Dropbox...)
@@ -4874,19 +4962,37 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       <input
                         type="text"
                         maxLength={1000}
-                        value={musicAudioUrl}
-                        onChange={(e) => setMusicAudioUrl(e.target.value)}
-                        placeholder="https://... (si usas Dropbox, se convierte automáticamente a ?raw=1)"
+                        value={isFirestoreAudioUrl(musicAudioUrl) ? '' : musicAudioUrl}
+                        onChange={(e) => {
+                          if (pendingMusicFile) {
+                            clearPendingMusicAudio();
+                          }
+                          setMusicAudioUrl(e.target.value);
+                        }}
+                        placeholder={
+                          pendingMusicFile
+                            ? `Archivo local listo: ${pendingMusicFile.name}`
+                            : isFirestoreAudioUrl(musicAudioUrl)
+                              ? 'Audio guardado en Firestore (pega una URL si deseas reemplazarlo)'
+                              : 'https://... (si usas Dropbox, se convierte automáticamente a ?raw=1)'
+                        }
                         className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 font-mono text-[11px] text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
                       />
                     </div>
 
-                    {isValidMusicAudioUrl(musicAudioUrl) && (
+                    {(pendingMusicPreviewUrl ||
+                      resolvedMusicPreviewUrl ||
+                      (isValidMusicAudioUrl(musicAudioUrl) &&
+                        !isFirestoreAudioUrl(musicAudioUrl))) && (
                       <div className="mt-2.5 space-y-1">
                         <audio
                           controls
                           preload="metadata"
-                          src={normalizeAudioUrl(musicAudioUrl)}
+                          src={
+                            pendingMusicPreviewUrl ||
+                            resolvedMusicPreviewUrl ||
+                            normalizeAudioUrl(musicAudioUrl)
+                          }
                           onLoadedMetadata={(ev) => {
                             const dur = ev.currentTarget.duration;
                             if (Number.isFinite(dur) && dur > 0) {
