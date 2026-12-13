@@ -743,7 +743,7 @@ export const PERU_CITIES: CityList = [
     center: { latitude: -16.3988, longitude: -71.5369 },
     radiusKm: 22,
     defaultZoom: 13,
-    heroImage: '/assets/cities/cusco.jpg',
+    heroImage: '/assets/cities/arequipa.jpg',
     tagline: {
       es: 'La Ciudad Blanca y Volcán Misti',
       en: 'The White City & Misti Volcano',
@@ -838,7 +838,7 @@ export const PERU_CITIES: CityList = [
     center: { latitude: -12.0464, longitude: -77.0428 },
     radiusKm: 32,
     defaultZoom: 12,
-    heroImage: '/assets/cities/trujillo.jpg',
+    heroImage: '/assets/cities/lima.jpg',
     tagline: {
       es: 'Centro Histórico, Costa Verde y Barranco',
       en: 'Historic Center, Pacific Cliffs & Barranco',
@@ -1228,6 +1228,30 @@ export function saveActiveCityId(cityId: string): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export function daysUntilNextOccurrence(month: number, day: number): number {
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let target = new Date(now.getFullYear(), month - 1, day);
+  if (target < todayMidnight) {
+    target = new Date(now.getFullYear() + 1, month - 1, day);
+  }
+  const diffMs = target.getTime() - todayMidnight.getTime();
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+}
+
+export function getNextUpcomingCityEvent(
+  events: CityEvent[]
+): (CityEvent & { daysUntil: number }) | null {
+  if (!events.length) return null;
+  const sorted = events
+    .map((ev) => ({
+      ...ev,
+      daysUntil: daysUntilNextOccurrence(ev.month, ev.day),
+    }))
+    .sort((a, b) => a.daysUntil - b.daysUntil);
+  return sorted[0] ?? null;
 }
 
 export function getPeruLandmarkPresets(): PeruLandmarkPreset[] {

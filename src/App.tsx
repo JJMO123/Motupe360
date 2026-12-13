@@ -28,6 +28,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   getCityById,
   getCitySubtitle,
+  getNextUpcomingCityEvent,
   getSavedActiveCityId,
   saveActiveCityId,
   useAllCities,
@@ -143,7 +144,46 @@ function parseAppRoute(): AppRoute {
     return { screen: 'tabs', tab: 'businesses', highlightedBizId };
   }
 
+  // Deep-link city URL param (e.g. /?city=lima or #/explore?city=cusco)
+  const searchParams = new URLSearchParams(window.location.search || '');
+  const requestedCityParam = (
+    searchParams.get('city') ||
+    new URLSearchParams(queryString || '').get('city') ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+  if (
+    requestedCityParam &&
+    /^[a-z0-9_-]{2,40}$/.test(requestedCityParam) &&
+    pathname === '/' &&
+    !hashPath
+  ) {
+    return { screen: 'tabs', tab: 'explore' };
+  }
+
   return { screen: 'welcome' };
+}
+
+function getInitialCityIdFromUrlOrStorage(): string {
+  try {
+    const rawHash = window.location.hash.replace(/^#/, '');
+    const [, hashQuery] = rawHash.split('?');
+    const fromUrl = (
+      new URLSearchParams(window.location.search || '').get('city') ||
+      new URLSearchParams(hashQuery || '').get('city') ||
+      ''
+    )
+      .trim()
+      .toLowerCase();
+    if (fromUrl && /^[a-z0-9_-]{2,40}$/.test(fromUrl)) {
+      saveActiveCityId(fromUrl);
+      return fromUrl;
+    }
+  } catch {
+    // ignore URL parsing errors
+  }
+  return getSavedActiveCityId();
 }
 
 function AppContent({
@@ -167,7 +207,7 @@ function AppContent({
 }) {
   const [route, setRoute] = useState<AppRoute>(() => parseAppRoute());
   const allCities = useAllCities();
-  const [activeCityId, setActiveCityId] = useState<string>(() => getSavedActiveCityId());
+  const [activeCityId, setActiveCityId] = useState<string>(() => getInitialCityIdFromUrlOrStorage());
   const [showCityMenu, setShowCityMenu] = useState(false);
   const [suggestedCityId, setSuggestedCityId] = useState<string | null>(null);
   const [detectingCityGps, setDetectingCityGps] = useState(false);
@@ -421,6 +461,33 @@ function AppContent({
       saveActiveCityId('motupe');
     }
   }, [route, activeCityId]);
+
+  // Daily check for opted-in local festivity notifications (today or tomorrow)
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !('Notification' in window) ||
+      Notification.permission !== 'granted'
+    ) {
+      return;
+    }
+    try {
+      if (window.localStorage.getItem('peru360_festivity_alerts') !== '1') return;
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const lastKey = `${todayKey}:${activeCity.id}`;
+      if (window.localStorage.getItem('peru360_last_festivity_notif') === lastKey) return;
+      const nextEv = getNextUpcomingCityEvent(activeCity.events);
+      if (nextEv && nextEv.daysUntil <= 1) {
+        window.localStorage.setItem('peru360_last_festivity_notif', lastKey);
+        new Notification(`${activeCity.name} · Perú en 360°`, {
+          body: `${nextEv.daysUntil === 0 ? t.calendarToday : t.calendarTomorrow} ${nextEv.title[lang]}`,
+          icon: '/assets/pwa-192.png',
+        });
+      }
+    } catch {
+      // ignore storage/notification restrictions
+    }
+  }, [activeCity.id, activeCity.name, activeCity.events, lang, t.calendarToday, t.calendarTomorrow]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -1055,6 +1122,7 @@ function AppContent({
                     activeCityId={activeCityId}
                     onSelectCity={handleSelectCity}
                     onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
+                    onOpenAbout={() => navigateToTab('about')}
                   />
                 )}
                 {route.tab === 'map' && (

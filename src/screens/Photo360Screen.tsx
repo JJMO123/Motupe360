@@ -180,9 +180,17 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [touristBusinesses, setTouristBusinesses] = useState<BusinessRecord[]>([]);
   const [detailBiz, setDetailBiz] = useState<BusinessRecord | null>(null);
   const [lowDataMode, setLowDataMode] = useState<boolean>(() => getInitialLowDataMode());
+  const [viewerControlsVisible, setViewerControlsVisible] = useState(true);
 
   const { user } = useAuth();
   const t = uiText[lang];
+
+  const handleViewerControlsChange = useCallback((visible: boolean) => {
+    setViewerControlsVisible(visible);
+    if (!visible) {
+      setShowInfoMenu(false);
+    }
+  }, []);
 
   const handleToggleLowDataMode = useCallback(() => {
     setLowDataMode((prev) => {
@@ -315,6 +323,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     setIsSaved(isPlaceSaved(place.id));
     setIsVisited(isPlaceVisited(place.id));
     setShowInfoMenu(false);
+    setViewerControlsVisible(true);
     setTourSecondsLeft(TOUR_SECONDS_PER_STOP);
 
     stopAllAudio();
@@ -402,6 +411,37 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [overlayOpen]);
+
+  // Desktop keyboard shortcuts inside 360° viewer (H: toggle HUD, F: fullscreen, Arrows: prev/next)
+  useEffect(() => {
+    if (!place || showQRModal || detailBiz) return;
+    const onShortcutKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'h' || e.key === 'H') {
+        if (!googleMapsEmbedSrc) {
+          e.preventDefault();
+          setViewerControlsVisible((prev) => {
+            const next = !prev;
+            if (!next) setShowInfoMenu(false);
+            return next;
+          });
+        }
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        setIsFullscreen((prev) => !prev);
+      } else if (e.key === 'ArrowLeft' && prevPlace && cityPlaces.length > 1) {
+        e.preventDefault();
+        onSelectPlace(prevPlace.id);
+      } else if (e.key === 'ArrowRight' && nextPlace && cityPlaces.length > 1) {
+        e.preventDefault();
+        onSelectPlace(nextPlace.id);
+      }
+    };
+    window.addEventListener('keydown', onShortcutKey);
+    return () => window.removeEventListener('keydown', onShortcutKey);
+  }, [place, showQRModal, detailBiz, googleMapsEmbedSrc, prevPlace, nextPlace, cityPlaces.length, onSelectPlace]);
 
   useEffect(() => {
     if (!place) return;
@@ -583,6 +623,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   };
 
   const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${coordinates.latitude},${coordinates.longitude}`;
+  const hideViewerChrome = !googleMapsEmbedSrc && !viewerControlsVisible;
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#F7F6F2] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
@@ -616,12 +657,18 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             externalAutoRotate={isTourActive}
             lowDataMode={lowDataMode}
             onToggleLowDataMode={handleToggleLowDataMode}
+            controlsVisible={viewerControlsVisible}
+            onControlsVisibleChange={handleViewerControlsChange}
           />
         )}
 
         {/* Floating Glassmorphic Top Overlay Header */}
-        <div className="pointer-events-none absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex min-w-0 items-center gap-2">
+        <div
+          className={`pointer-events-none absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2 transition-all duration-200 ${
+            hideViewerChrome ? 'opacity-0 invisible' : 'opacity-100 visible'
+          }`}
+        >
+          <div className={`${hideViewerChrome ? 'pointer-events-none' : 'pointer-events-auto'} flex min-w-0 items-center gap-2`}>
             <button
               type="button"
               onClick={() => {
@@ -676,7 +723,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
             </div>
           </div>
 
-          <div className="pointer-events-auto relative flex shrink-0 items-center gap-1.5">
+          <div className={`${hideViewerChrome ? 'pointer-events-none' : 'pointer-events-auto'} relative flex shrink-0 items-center gap-1.5`}>
             <button
               type="button"
               onClick={handleToggleTour}
@@ -755,7 +802,11 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
         {/* Mobile Compact Creator Credit Chip */}
         {externalAuthor && !isTourActive && (
-          <div className="pointer-events-auto absolute top-16 left-[max(1rem,env(safe-area-inset-left))] z-20 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full border border-[#34313A] bg-[#161517]/80 px-3 py-1 text-[11px] font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md sm:hidden">
+          <div
+            className={`absolute top-16 left-[max(1rem,env(safe-area-inset-left))] z-20 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full border border-[#34313A] bg-[#161517]/80 px-3 py-1 text-[11px] font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-200 sm:hidden ${
+              hideViewerChrome ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible pointer-events-auto'
+            }`}
+          >
             <BadgeCheck size={13} className="shrink-0 text-[#f3cf1f]" />
             <span className="text-[#f3cf1f]">
               {lang === 'en' ? '360° by' : '360° por'}
@@ -777,7 +828,11 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
         {/* Active Guided Tour Banner */}
         {isTourActive && nextPlace && (
-          <div className="absolute top-16 left-4 z-20 flex items-center gap-2 rounded-full border border-[#34313A] bg-[#161517]/85 px-3.5 py-1.5 text-xs text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+          <div
+            className={`absolute top-16 left-4 z-20 flex items-center gap-2 rounded-full border border-[#34313A] bg-[#161517]/85 px-3.5 py-1.5 text-xs text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-200 ${
+              hideViewerChrome ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible pointer-events-auto'
+            }`}
+          >
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#f3cf1f]" />
             <span>
               {t.tourActiveBanner} <strong className="tabular-nums text-[#f3cf1f]">{tourSecondsLeft}s</strong>
@@ -794,9 +849,13 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
         {/* Fullscreen Glassmorphic Bottom Title Panel vs Google Embed Fullscreen Toggle */}
         {isFullscreen ? (
-          <div className="pointer-events-none absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-3">
+          <div
+            className={`pointer-events-none absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-3 transition-all duration-200 ${
+              hideViewerChrome ? 'opacity-0 invisible' : 'opacity-100 visible'
+            }`}
+          >
             <div
-              className={`pointer-events-auto min-w-0 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-4 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md ${
+              className={`${hideViewerChrome ? 'pointer-events-none' : 'pointer-events-auto'} min-w-0 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-4 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md ${
                 googleMapsEmbedSrc ? 'flex-1' : 'max-w-[calc(100%-13rem)]'
               }`}
             >

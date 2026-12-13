@@ -436,7 +436,8 @@ export const uiText = {
     passportToastCopied: '¡Progreso de tu Pasaporte Perú 360° copiado!',
     passportBadgeUnlocked: 'Desbloqueada',
     passportBadgeLocked: 'Pendiente',
-    gestureGuideHint: 'Desliza con un dedo para girar 360° · Pellizca con dos para acercar',
+    gestureGuideHint:
+      'Desliza con un dedo para girar 360° · Toca un espacio libre para ocultar o mostrar botones',
     gestureGuideGotIt: 'Entendido',
     gestureGuideToggle: 'Guía de gestos',
     loading360Progressive: 'Preparando vista ligera para datos móviles...',
@@ -628,6 +629,14 @@ export const uiText = {
     cityComingSoonChooseCity: 'Cambiar de ciudad',
     citySwitchModalSoonNote:
       '{city} aún está en preparación (pronto disponible). Si cambias ahora verás el aviso de próximo estreno.',
+    upcomingFestivityLabel: 'Próxima festividad',
+    viewCalendarLink: 'Ver calendario',
+    festivityAlertsOn: 'Alertas activas',
+    festivityAlertsOff: 'Recordar festividades',
+    festivityAlertsDenied: 'Permiso de notificaciones bloqueado en el navegador',
+    dynamicRouteFullPrefix: 'Recorrido completo · {city}',
+    dynamicRouteCulture: 'Ruta Cultura e Historia',
+    dynamicRouteNature: 'Ruta Naturaleza y Miradores',
   },
   en: {
     welcomeTitle: 'Explore Peru in 360°!',
@@ -1030,7 +1039,8 @@ export const uiText = {
     passportToastCopied: 'Your Peru 360° Passport progress was copied!',
     passportBadgeUnlocked: 'Unlocked',
     passportBadgeLocked: 'Locked',
-    gestureGuideHint: 'Swipe with one finger to look around 360° · Pinch with two to zoom',
+    gestureGuideHint:
+      'Swipe to look around 360° · Tap open space to hide or show controls',
     gestureGuideGotIt: 'Got it',
     gestureGuideToggle: 'Gesture guide',
     loading360Progressive: 'Loading lightweight view for mobile data...',
@@ -1222,5 +1232,13 @@ export const uiText = {
     cityComingSoonChooseCity: 'Switch city',
     citySwitchModalSoonNote:
       '{city} is still in preparation (coming soon). Switching now will show its upcoming release notice.',
+    upcomingFestivityLabel: 'Upcoming festivity',
+    viewCalendarLink: 'View calendar',
+    festivityAlertsOn: 'Alerts on',
+    festivityAlertsOff: 'Festivity reminders',
+    festivityAlertsDenied: 'Notification permission is blocked in your browser',
+    dynamicRouteFullPrefix: 'Full Tour · {city}',
+    dynamicRouteCulture: 'Culture & Heritage Route',
+    dynamicRouteNature: 'Nature & Overlooks Route',
   },
 } as const;

@@ -60,6 +60,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
   const [activeAngleIdx, setActiveAngleIdx] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
+  const [viewerControlsVisible, setViewerControlsVisible] = useState(true);
   const pushedHistoryRef = useRef(false);
   const isFullscreenRef = useRef(false);
   const showQRModalRef = useRef(false);
@@ -72,6 +73,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
     setActiveAngleIdx(0);
     setIsFullscreen(false);
     setShowQRModal(false);
+    setViewerControlsVisible(true);
     if (!business) {
       setExtraPhotos([]);
       return;
@@ -117,6 +119,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
     if (activeAngleIdx >= angles.length && angles.length > 0) {
       setActiveAngleIdx(0);
     }
+    setViewerControlsVisible(true);
   }, [activeAngleIdx, angles.length]);
 
   useEffect(() => {
@@ -244,6 +247,11 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
         <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white dark:bg-[#1F1E22] sm:h-[92dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:border-[#E2DFE7] dark:sm:border-[#34313A]">
           {/* Interactive 360° / Standard Photo Viewer Canvas */}
           <div
+            onClick={
+              !activeAngle.is360
+                ? () => setViewerControlsVisible((prev) => !prev)
+                : undefined
+            }
             className={
               isFullscreen
                 ? 'fixed inset-0 z-50 h-[100dvh] bg-[#161517] touch-none overscroll-contain'
@@ -258,6 +266,8 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
                 lang={lang}
+                controlsVisible={viewerControlsVisible}
+                onControlsVisibleChange={setViewerControlsVisible}
               />
             ) : (
               <ResilientImage
@@ -272,8 +282,15 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
             )}
 
             {/* Top Floating Header Overlay */}
-            <div className="pointer-events-none absolute top-[max(0.875rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2">
-              <div className="pointer-events-auto max-w-[70%] rounded-2xl border border-[#34313A] bg-[#161517]/80 px-3.5 py-2 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`pointer-events-none absolute top-[max(0.875rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] z-20 flex items-center justify-between gap-2 transition-all duration-200 ${
+                viewerControlsVisible ? 'opacity-100 visible' : 'opacity-0 invisible'
+              }`}
+            >
+              <div
+                className={`${viewerControlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} max-w-[70%] rounded-2xl border border-[#34313A] bg-[#161517]/80 px-3.5 py-2 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md`}
+              >
                 <div className="font-display truncate text-xs font-bold sm:text-sm">
                   {business.name}
                 </div>
@@ -287,7 +304,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                 </div>
               </div>
 
-              <div className="pointer-events-auto flex items-center gap-2">
+              <div className={`${viewerControlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} flex items-center gap-2`}>
                 {!activeAngle.is360 && (
                   <button
                     type="button"
@@ -317,19 +334,31 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
               <>
                 <button
                   type="button"
-                  onClick={() =>
-                    setActiveAngleIdx((prev) => (prev - 1 + angles.length) % angles.length)
-                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveAngleIdx((prev) => (prev - 1 + angles.length) % angles.length);
+                  }}
                   aria-label={t.previous}
-                  className="absolute top-1/2 left-3 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#161517]/75 text-white shadow-lg backdrop-blur-md transition-colors hover:border-[#f3cf1f] hover:text-[#f3cf1f] cursor-pointer"
+                  className={`absolute top-1/2 left-3 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#161517]/75 text-white shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#f3cf1f] hover:text-[#f3cf1f] cursor-pointer ${
+                    viewerControlsVisible
+                      ? 'opacity-100 visible pointer-events-auto'
+                      : 'opacity-0 invisible pointer-events-none'
+                  }`}
                 >
                   <ChevronLeft size={18} />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveAngleIdx((prev) => (prev + 1) % angles.length)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveAngleIdx((prev) => (prev + 1) % angles.length);
+                  }}
                   aria-label={t.next}
-                  className="absolute top-1/2 right-3 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#161517]/75 text-white shadow-lg backdrop-blur-md transition-colors hover:border-[#f3cf1f] hover:text-[#f3cf1f] cursor-pointer"
+                  className={`absolute top-1/2 right-3 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#161517]/75 text-white shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#f3cf1f] hover:text-[#f3cf1f] cursor-pointer ${
+                    viewerControlsVisible
+                      ? 'opacity-100 visible pointer-events-auto'
+                      : 'opacity-0 invisible pointer-events-none'
+                  }`}
                 >
                   <ChevronRight size={18} />
                 </button>

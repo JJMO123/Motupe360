@@ -15,7 +15,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PlaceHotspot } from '../data/places';
 import { Language, uiText } from '../i18n/translations';
 
@@ -75,6 +75,8 @@ type PanoramaViewerProps = {
   panoramaMode?: 'auto' | 'spherical' | 'wide';
   lowDataMode?: boolean;
   onToggleLowDataMode?: () => void;
+  controlsVisible?: boolean;
+  onControlsVisibleChange?: (visible: boolean) => void;
 };
 
 function appendRetryParam(src: string, retryNonce: number): string {
@@ -98,6 +100,8 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   panoramaMode = 'auto',
   lowDataMode = false,
   onToggleLowDataMode,
+  controlsVisible,
+  onControlsVisibleChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<PannellumViewerInstance | null>(null);
@@ -128,6 +132,38 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       return true;
     }
   });
+  const [internalControlsVisible, setInternalControlsVisible] = useState(true);
+  const effectiveControlsVisible = controlsVisible ?? internalControlsVisible;
+  const effectiveControlsVisibleRef = useRef(effectiveControlsVisible);
+  effectiveControlsVisibleRef.current = effectiveControlsVisible;
+  const isLoadingRef = useRef(isLoading);
+  isLoadingRef.current = isLoading;
+  const loadErrorRef = useRef(loadError);
+  loadErrorRef.current = loadError;
+  const onControlsVisibleChangeRef = useRef(onControlsVisibleChange);
+  onControlsVisibleChangeRef.current = onControlsVisibleChange;
+  const setControlsVisibleSafe = useCallback((next: boolean) => {
+    setInternalControlsVisible(next);
+    onControlsVisibleChangeRef.current?.(next);
+  }, []);
+
+  const activePointersRef = useRef<Set<number>>(new Set());
+  const canvasPointerRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    dragged: boolean;
+    multiTouch: boolean;
+    startedOnHotspot: boolean;
+  }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    dragged: false,
+    multiTouch: false,
+    startedOnHotspot: false,
+  });
+
   const [panOffset, setPanOffset] = useState({ x: 50, y: 50 });
   const dragState = useRef<{
     active: boolean;
@@ -135,12 +171,14 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
     startY: number;
     origX: number;
     origY: number;
+    dragged: boolean;
   }>({
     active: false,
     startX: 0,
     startY: 0,
     origX: 50,
     origY: 50,
+    dragged: false,
   });
 
   const t = uiText[lang];
@@ -164,7 +202,14 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
     setLoadError(false);
     setRetryNonce(0);
     hdLoadedRef.current = !hasDistinctPreview;
-  }, [imageUrl, previewUrl, externalAutoRotate, hasDistinctPreview]);
+    setControlsVisibleSafe(true);
+  }, [imageUrl, previewUrl, externalAutoRotate, hasDistinctPreview, setControlsVisibleSafe]);
+
+  useEffect(() => {
+    if (loadError) {
+      setControlsVisibleSafe(true);
+    }
+  }, [loadError, setControlsVisibleSafe]);
 
   useEffect(() => {
     if (!controlNotice) return;
@@ -677,6 +722,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
   const handleRetryLoad = () => {
     setLoadError(false);
     setIsLoading(true);
+    setControlsVisibleSafe(true);
     setRetryNonce((prev) => prev + 1);
   };
 
@@ -732,24 +778,54 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         className="relative h-full w-full cursor-grab overflow-hidden bg-[#161517] select-none touch-none overscroll-contain active:cursor-grabbing"
         style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
         onPointerDown={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('button, a')) return;
           dragState.current = {
             active: true,
             startX: e.clientX,
             startY: e.clientY,
             origX: panOffset.x,
             origY: panOffset.y,
+            dragged: false,
           };
         }}
         onPointerMove={(e) => {
           if (!dragState.current.active) return;
           const dx = e.clientX - dragState.current.startX;
           const dy = e.clientY - dragState.current.startY;
+          if (!dragState.current.dragged && Math.hypot(dx, dy) > 8) {
+            dragState.current.dragged = true;
+            if (effectiveControlsVisibleRef.current) {
+              setControlsVisibleSafe(false);
+            }
+            if (showGestureGuide) {
+              dismissGestureGuide();
+            }
+          }
           setPanOffset({
             x: (dragState.current.origX - dx * 0.12 + 100) % 100,
             y: Math.max(0, Math.min(100, dragState.current.origY - dy * 0.12)),
           });
         }}
-        onPointerUp={() => {
+        onPointerUp={(e) => {
+          const wasActive = dragState.current.active;
+          const wasDragged = dragState.current.dragged;
+          dragState.current.active = false;
+          const target = e.target as HTMLElement | null;
+          if (
+            wasActive &&
+            !wasDragged &&
+            !target?.closest('button, a') &&
+            (e.pointerType !== 'mouse' || e.button === 0)
+          ) {
+            const nextVisible = !effectiveControlsVisibleRef.current;
+            setControlsVisibleSafe(nextVisible);
+            if (!nextVisible && showGestureGuide) {
+              dismissGestureGuide();
+            }
+          }
+        }}
+        onPointerCancel={() => {
           dragState.current.active = false;
         }}
         onPointerLeave={() => {
@@ -767,8 +843,13 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
         {/* Clear Touch Controls for fallback drag mode */}
         <div
-          className="pointer-events-auto absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center gap-2"
+          className={`absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center gap-2 transition-all duration-200 ${
+            effectiveControlsVisible
+              ? 'opacity-100 visible pointer-events-auto'
+              : 'opacity-0 invisible pointer-events-none'
+          }`}
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <button
@@ -796,8 +877,13 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
         {showGestureGuide && (
           <div
-            className="pointer-events-auto absolute bottom-[max(4.25rem,calc(3.75rem+env(safe-area-inset-bottom)))] left-4 right-4 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-3.5 py-2.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md sm:bottom-4 sm:right-auto"
+            className={`absolute bottom-[max(4.25rem,calc(3.75rem+env(safe-area-inset-bottom)))] left-4 right-4 z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#34313A] bg-[#161517]/80 px-3.5 py-2.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-200 sm:bottom-4 sm:right-auto ${
+              effectiveControlsVisible
+                ? 'opacity-100 visible pointer-events-auto'
+                : 'opacity-0 invisible pointer-events-none'
+            }`}
             onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
           >
             <div className="flex min-w-0 items-center gap-2.5">
@@ -831,9 +917,82 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         className="h-full w-full touch-none overscroll-contain"
         style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
         aria-label={alt}
-        onPointerDown={() => {
-          if (showGestureGuide) {
-            dismissGestureGuide();
+        onPointerDownCapture={(e) => {
+          activePointersRef.current.add(e.pointerId);
+          const target = e.target as HTMLElement | null;
+          const startedOnHotspot = Boolean(
+            target?.closest('.motupe-hotspot, .pnlm-hotspot, .pnlm-hotspot-base, button, a')
+          );
+          if (activePointersRef.current.size > 1) {
+            canvasPointerRef.current.multiTouch = true;
+            canvasPointerRef.current.dragged = true;
+            if (effectiveControlsVisibleRef.current) {
+              setControlsVisibleSafe(false);
+            }
+            if (showGestureGuide) {
+              dismissGestureGuide();
+            }
+            return;
+          }
+          if (e.isPrimary) {
+            canvasPointerRef.current = {
+              active: true,
+              startX: e.clientX,
+              startY: e.clientY,
+              dragged: false,
+              multiTouch: false,
+              startedOnHotspot,
+            };
+          }
+        }}
+        onPointerMoveCapture={(e) => {
+          if (!canvasPointerRef.current.active) return;
+          const dist = Math.hypot(
+            e.clientX - canvasPointerRef.current.startX,
+            e.clientY - canvasPointerRef.current.startY
+          );
+          if (dist > 8 || activePointersRef.current.size > 1) {
+            if (!canvasPointerRef.current.dragged) {
+              canvasPointerRef.current.dragged = true;
+              if (effectiveControlsVisibleRef.current) {
+                setControlsVisibleSafe(false);
+              }
+              if (showGestureGuide) {
+                dismissGestureGuide();
+              }
+            }
+          }
+        }}
+        onPointerUpCapture={(e) => {
+          activePointersRef.current.delete(e.pointerId);
+          if (activePointersRef.current.size > 0) return;
+          const state = canvasPointerRef.current;
+          canvasPointerRef.current = { ...state, active: false };
+          const dist = Math.hypot(e.clientX - state.startX, e.clientY - state.startY);
+          if (
+            state.active &&
+            !state.dragged &&
+            !state.multiTouch &&
+            !state.startedOnHotspot &&
+            dist <= 8 &&
+            !isLoadingRef.current &&
+            !loadErrorRef.current &&
+            (e.pointerType !== 'mouse' || e.button === 0)
+          ) {
+            const nextVisible = !effectiveControlsVisibleRef.current;
+            setControlsVisibleSafe(nextVisible);
+            if (!nextVisible) {
+              setActiveHotspot(null);
+              if (showGestureGuide) {
+                dismissGestureGuide();
+              }
+            }
+          }
+        }}
+        onPointerCancelCapture={(e) => {
+          activePointersRef.current.delete(e.pointerId);
+          if (activePointersRef.current.size === 0) {
+            canvasPointerRef.current.active = false;
           }
         }}
       />
@@ -860,7 +1019,11 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
 
       {/* Subtle non-blocking HD progressive status badge */}
       {!isLoading && isUpgradingHd && !lowDataMode && (
-        <div className="pointer-events-none absolute top-16 right-4 z-20 flex items-center gap-1.5 rounded-full border border-[#34313A] bg-[#161517]/75 px-3 py-1 text-[11px] font-medium text-[#F7F6F2] backdrop-blur-md">
+        <div
+          className={`pointer-events-none absolute top-16 right-4 z-20 flex items-center gap-1.5 rounded-full border border-[#34313A] bg-[#161517]/75 px-3 py-1 text-[11px] font-medium text-[#F7F6F2] backdrop-blur-md transition-opacity duration-200 ${
+            effectiveControlsVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#f3cf1f]" />
           <span>{t.upgradingQuality}</span>
         </div>
@@ -869,8 +1032,13 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       {/* Right-side Glassmorphic Zoom & Secondary Viewer Controls (>= 44px touch targets) */}
       {!isLoading && (
         <div
-          className="absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(4.75rem,calc(4.5rem+env(safe-area-inset-bottom)))] z-20 flex flex-col gap-2"
+          className={`absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(4.75rem,calc(4.5rem+env(safe-area-inset-bottom)))] z-20 flex flex-col gap-2 transition-all duration-200 ${
+            effectiveControlsVisible
+              ? 'opacity-100 visible pointer-events-auto'
+              : 'opacity-0 invisible pointer-events-none'
+          }`}
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <button
@@ -939,8 +1107,13 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       {/* Primary Bottom Touch Bar: Reset View + Gyroscope + Fullscreen (>= 44px touch targets) */}
       {!isLoading && (
         <div
-          className="pointer-events-auto absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center gap-2"
+          className={`absolute right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center gap-2 transition-all duration-200 ${
+            effectiveControlsVisible
+              ? 'opacity-100 visible pointer-events-auto'
+              : 'opacity-0 invisible pointer-events-none'
+          }`}
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <button
@@ -987,8 +1160,13 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
       {/* Quick On-Screen Gesture Guide */}
       {!isLoading && showGestureGuide && !activeHotspot && (
         <div
-          className="pointer-events-auto absolute bottom-[max(4.5rem,calc(4.25rem+env(safe-area-inset-bottom)))] left-4 right-[4.5rem] z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#34313A] bg-[#161517]/85 px-3.5 py-2.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md sm:bottom-4 sm:right-auto"
+          className={`absolute bottom-[max(4.5rem,calc(4.25rem+env(safe-area-inset-bottom)))] left-4 right-[4.5rem] z-20 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#34313A] bg-[#161517]/85 px-3.5 py-2.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-200 sm:bottom-4 sm:right-auto ${
+            effectiveControlsVisible
+              ? 'opacity-100 visible pointer-events-auto'
+              : 'opacity-0 invisible pointer-events-none'
+          }`}
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <div className="flex min-w-0 items-center gap-2.5">
@@ -1019,6 +1197,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({
         <div
           className="absolute bottom-[max(4.5rem,calc(4.25rem+env(safe-area-inset-bottom)))] left-4 right-[4.5rem] z-30 max-w-sm rounded-2xl border border-[#34313A] bg-[#1F1E22]/95 p-3.5 text-[#F7F6F2] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md sm:bottom-4 sm:right-auto"
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <div className="flex items-start justify-between gap-2">

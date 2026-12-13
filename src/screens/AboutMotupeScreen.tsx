@@ -1,4 +1,6 @@
 import {
+  Bell,
+  BellOff,
   Bus,
   Calendar,
   CalendarDays,
@@ -22,7 +24,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { SupportCreatorModal } from '../components/SupportCreatorModal';
 import { useAuth } from '../context/AuthContext';
-import { getCityById, useAllCities } from '../data/cities';
+import { daysUntilNextOccurrence, getCityById, useAllCities } from '../data/cities';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
 import {
@@ -45,16 +47,7 @@ type AboutMotupeScreenProps = {
   activeCityId: string;
 };
 
-function daysUntilNextOccurrence(month: number, day: number): number {
-  const now = new Date();
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let target = new Date(now.getFullYear(), month - 1, day);
-  if (target < todayMidnight) {
-    target = new Date(now.getFullYear() + 1, month - 1, day);
-  }
-  const diffMs = target.getTime() - todayMidnight.getTime();
-  return Math.round(diffMs / (1000 * 60 * 60 * 24));
-}
+const FESTIVITY_ALERTS_KEY = 'peru360_festivity_alerts';
 
 export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   onExplore,
@@ -104,6 +97,66 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [suggestSuccess, setSuggestSuccess] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [alertsEnabled, setAlertsEnabled] = useState<boolean>(() => {
+    try {
+      return (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted' &&
+        window.localStorage.getItem(FESTIVITY_ALERTS_KEY) === '1'
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [alertDeniedHint, setAlertDeniedHint] = useState(false);
+
+  const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window;
+
+  const handleToggleFestivityAlerts = async () => {
+    if (!notificationsSupported) return;
+    setAlertDeniedHint(false);
+    if (alertsEnabled) {
+      setAlertsEnabled(false);
+      try {
+        window.localStorage.setItem(FESTIVITY_ALERTS_KEY, '0');
+      } catch {
+        // ignore storage errors
+      }
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await Notification.requestPermission();
+      } catch {
+        permission = 'denied';
+      }
+    }
+
+    if (permission === 'granted') {
+      setAlertsEnabled(true);
+      try {
+        window.localStorage.setItem(FESTIVITY_ALERTS_KEY, '1');
+      } catch {
+        // ignore storage errors
+      }
+      const nextEv = sortedFestivities[0];
+      if (nextEv) {
+        try {
+          new Notification(`${activeCity.name} · Perú en 360°`, {
+            body: `${nextEv.title[lang]} (${formatCountdown(nextEv.daysUntil)})`,
+            icon: '/assets/pwa-192.png',
+          });
+        } catch {
+          // ignore notification constructor failures on restricted mobile webviews
+        }
+      }
+    } else {
+      setAlertDeniedHint(true);
+    }
+  };
 
   const handleSubmitSuggestion = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -302,7 +355,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
 
         {/* Festivities Calendar */}
         <section className="rounded-2xl border border-[#E2DFE7] bg-white p-5 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)] sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#ECE8F0] pb-3 dark:border-[#2A2830]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE8F0] pb-3 dark:border-[#2A2830]">
             <div className="flex items-center gap-2">
               <CalendarDays size={19} className="text-[#FF5412] dark:text-[#f3cf1f]" />
               <h2 className="font-display text-lg font-bold text-[#161517] dark:text-[#F7F6F2]">
@@ -311,7 +364,33 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
                   : `Calendario de Festividades · ${activeCity.name}`}
               </h2>
             </div>
+
+            {notificationsSupported && (
+              <button
+                type="button"
+                onClick={() => void handleToggleFestivityAlerts()}
+                aria-pressed={alertsEnabled}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors cursor-pointer ${
+                  alertsEnabled
+                    ? 'border-[#E5BD0F] bg-[#f3cf1f] text-[#161517]'
+                    : 'border-[#E2DFE7] bg-[#EFECE6] text-[#161517] hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60'
+                }`}
+              >
+                {alertsEnabled ? (
+                  <Bell size={13} className="text-[#161517]" />
+                ) : (
+                  <BellOff size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                )}
+                <span>{alertsEnabled ? t.festivityAlertsOn : t.festivityAlertsOff}</span>
+              </button>
+            )}
           </div>
+
+          {alertDeniedHint && (
+            <p className="mb-3 rounded-xl border border-[#FF5412]/40 bg-[#FFEBE8] px-3 py-2 text-xs font-medium text-[#B32812] dark:bg-[#FF5412]/10 dark:text-[#FFD0BE]">
+              {t.festivityAlertsDenied}
+            </p>
+          )}
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {sortedFestivities.map((ev, idx) => {

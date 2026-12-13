@@ -1,5 +1,6 @@
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import {
+  Calendar,
   CheckCircle2,
   Clock,
   Compass,
@@ -21,12 +22,13 @@ import { BusinessDetailModal } from '../components/BusinessDetailModal';
 import { ResilientImage } from '../components/ResilientImage';
 import { VisitorPassport } from '../components/VisitorPassport';
 import { useAuth } from '../context/AuthContext';
-import { getCityById, useAllCities } from '../data/cities';
+import { getCityById, getNextUpcomingCityEvent, useAllCities } from '../data/cities';
 import {
   getCoordinates,
   getPlaceText,
   Place,
   PlaceCategory,
+  SuggestedRoute,
   suggestedRoutes,
 } from '../data/places';
 import { db } from '../firebase';
@@ -50,6 +52,7 @@ type ExploreScreenProps = {
   activeCityId: string;
   onSelectCity: (cityId: string) => void;
   onDetectedLocation?: (coords: GeoCoords) => void;
+  onOpenAbout?: () => void;
 };
 
 type CategoryFilter = 'all' | 'viewpoints' | PlaceCategory | 'businesses';
@@ -72,6 +75,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
   activeCityId,
   onSelectCity,
   onDetectedLocation,
+  onOpenAbout,
 }) => {
   const { user } = useAuth();
   const { allPlaces } = useAllPlaces();
@@ -91,6 +95,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [showPassportModal, setShowPassportModal] = useState(false);
+  const [dismissedFestivityId, setDismissedFestivityId] = useState<string | null>(null);
   const t = uiText[lang];
 
   const scopedCity = useMemo(
@@ -227,13 +232,69 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
     return businesses.filter((b) => (b.cityId || 'motupe') === cityScope);
   }, [businesses, cityScope]);
 
+  const cityRoutes = useMemo<SuggestedRoute[]>(() => {
+    if (cityScope === 'motupe') return suggestedRoutes;
+    if (cityScope === 'all' || scopedPlaces.length < 2) return [];
+
+    const formatDuration = (count: number) => {
+      const totalMins = count * 35;
+      if (totalMins < 60) {
+        return { es: `~${totalMins} min`, en: `~${totalMins} min` };
+      }
+      const hours = Math.round((totalMins / 60) * 10) / 10;
+      return { es: `~${hours} h`, en: `~${hours} h` };
+    };
+
+    const routes: SuggestedRoute[] = [
+      {
+        id: `full-${cityScope}`,
+        title: {
+          es: uiText.es.dynamicRouteFullPrefix.replace('{city}', scopedCity.shortName),
+          en: uiText.en.dynamicRouteFullPrefix.replace('{city}', scopedCity.shortName),
+        },
+        duration: formatDuration(scopedPlaces.length),
+        placeIds: scopedPlaces.map((p) => p.id),
+      },
+    ];
+
+    const cultureIds = scopedPlaces
+      .filter((p) => p.category === 'culture' || p.category === 'religious')
+      .map((p) => p.id);
+    if (cultureIds.length >= 2 && cultureIds.length < scopedPlaces.length) {
+      routes.push({
+        id: `culture-${cityScope}`,
+        title: { es: uiText.es.dynamicRouteCulture, en: uiText.en.dynamicRouteCulture },
+        duration: formatDuration(cultureIds.length),
+        placeIds: cultureIds,
+      });
+    }
+
+    const natureIds = scopedPlaces
+      .filter((p) => p.category === 'nature' || isViewpointPlace(p))
+      .map((p) => p.id);
+    if (natureIds.length >= 2 && natureIds.length < scopedPlaces.length) {
+      routes.push({
+        id: `nature-${cityScope}`,
+        title: { es: uiText.es.dynamicRouteNature, en: uiText.en.dynamicRouteNature },
+        duration: formatDuration(natureIds.length),
+        placeIds: natureIds,
+      });
+    }
+
+    return routes;
+  }, [cityScope, scopedPlaces, scopedCity.shortName]);
+
   const activeRoute = useMemo(
-    () =>
-      cityScope === 'motupe'
-        ? suggestedRoutes.find((r) => r.id === selectedRouteId) ?? null
-        : null,
-    [cityScope, selectedRouteId]
+    () => cityRoutes.find((r) => r.id === selectedRouteId) ?? null,
+    [cityRoutes, selectedRouteId]
   );
+
+  const upcomingFestivity = useMemo(() => {
+    if (cityScope === 'all') return null;
+    const next = getNextUpcomingCityEvent(scopedCity.events);
+    if (!next || next.daysUntil > 14) return null;
+    return next;
+  }, [cityScope, scopedCity.events]);
 
   const handleSelectCityChip = (nextScope: string) => {
     setCityScope(nextScope);
@@ -450,8 +511,49 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
           })}
         </div>
 
-        {/* Suggested 1-Day Routes (Motupe circuit) */}
-        {cityScope === 'motupe' && scopedPlaces.length > 0 && selectedCategory !== 'businesses' && (
+        {/* Upcoming Local Festivity Notice (<= 14 days away) */}
+        {upcomingFestivity && dismissedFestivityId !== upcomingFestivity.id && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5BD0F] bg-[#FFF7DF] px-3.5 py-2.5 text-xs dark:border-[#f3cf1f]/40 dark:bg-[#1F1E22]">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <Calendar size={16} className="shrink-0 text-[#9E7B00] dark:text-[#f3cf1f]" />
+              <p className="min-w-0 truncate text-[#161517] dark:text-[#F7F6F2]">
+                <span className="font-bold text-[#9E7B00] dark:text-[#f3cf1f]">
+                  {upcomingFestivity.daysUntil === 0
+                    ? t.calendarToday
+                    : upcomingFestivity.daysUntil === 1
+                      ? t.calendarTomorrow
+                      : `${t.calendarDaysLeftPrefix} ${upcomingFestivity.daysUntil} ${t.calendarDaysLeftSuffix}`}
+                </span>
+                <span aria-hidden="true" className="mx-1.5 text-[#6F6A7A] dark:text-[#948F9E]">
+                  ·
+                </span>
+                <span className="font-semibold">{upcomingFestivity.title[lang]}</span>
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {onOpenAbout && (
+                <button
+                  type="button"
+                  onClick={onOpenAbout}
+                  className="min-h-[34px] rounded-xl bg-[#f3cf1f] px-3 text-[11px] font-bold text-[#161517] transition-colors hover:bg-[#DFBC12] cursor-pointer"
+                >
+                  {t.viewCalendarLink}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDismissedFestivityId(upcomingFestivity.id)}
+                aria-label={t.closeLabel}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#4A4752] hover:bg-[#161517]/10 dark:text-[#C6C2CE] dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Suggested 1-Day Routes */}
+        {cityRoutes.length > 0 && scopedPlaces.length > 0 && selectedCategory !== 'businesses' && (
           <div className="mb-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#161517] dark:text-[#F7F6F2] uppercase">
@@ -469,7 +571,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
               )}
             </div>
             <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
-              {suggestedRoutes.map((route) => {
+              {cityRoutes.map((route) => {
                 const isSelected = selectedRouteId === route.id;
                 return (
                   <button
