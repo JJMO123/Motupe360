@@ -608,6 +608,15 @@ export const uiText = {
     adminApkTab: 'APK Android',
     directionsClicksLabel: 'clics Cómo llegar',
     sharesCountLabel: 'compartidos',
+    citySwitchModalKicker: 'Cambio de ubicación detectado',
+    citySwitchModalTitle: '¡Ahora estás en {city}!',
+    citySwitchModalDesc:
+      'Antes explorabas {prev}, pero tu ubicación actual está en {next}. ¿Quieres cambiar toda la app para ver los lugares, mapa e información de {next}?',
+    citySwitchPreviousLabel: 'Antes',
+    citySwitchCurrentLabel: 'Ahora en',
+    citySwitchAccept: 'Sí, ver {city}',
+    citySwitchKeep: 'Seguir en {city}',
+    citySwitchedToast: 'Guía actualizada a {city}',
   },
   en: {
     welcomeTitle: 'Explore Peru in 360°!',
@@ -1182,5 +1191,14 @@ export const uiText = {
     adminApkTab: 'Android APK',
     directionsClicksLabel: 'directions clicks',
     sharesCountLabel: 'shares',
+    citySwitchModalKicker: 'Location change detected',
+    citySwitchModalTitle: 'You are now in {city}!',
+    citySwitchModalDesc:
+      'You were previously browsing {prev}, and your current location is in {next}. Would you like to switch the app to show places, maps, and info for {next}?',
+    citySwitchPreviousLabel: 'Before',
+    citySwitchCurrentLabel: 'Now in',
+    citySwitchAccept: 'Yes, show {city}',
+    citySwitchKeep: 'Stay on {city}',
+    citySwitchedToast: 'Guide switched to {city}',
   },
 } as const;

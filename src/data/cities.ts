@@ -565,7 +565,7 @@ export const PERU_CITIES: CityList = [
     country: 'Perú',
     regionLabel: 'La Libertad · Perú',
     center: { latitude: -8.1116, longitude: -79.0288 },
-    radiusKm: 18,
+    radiusKm: 22,
     defaultZoom: 13,
     heroImage: '/assets/cities/trujillo.jpg',
     heroCredit: 'Wikimedia Commons',
@@ -741,7 +741,7 @@ export const PERU_CITIES: CityList = [
     country: 'Perú',
     regionLabel: 'Arequipa · Perú',
     center: { latitude: -16.3988, longitude: -71.5369 },
-    radiusKm: 18,
+    radiusKm: 22,
     defaultZoom: 13,
     heroImage: '/assets/cities/cusco.jpg',
     tagline: {
@@ -836,7 +836,7 @@ export const PERU_CITIES: CityList = [
     country: 'Perú',
     regionLabel: 'Lima · Perú',
     center: { latitude: -12.0464, longitude: -77.0428 },
-    radiusKm: 22,
+    radiusKm: 32,
     defaultZoom: 12,
     heroImage: '/assets/cities/trujillo.jpg',
     tagline: {

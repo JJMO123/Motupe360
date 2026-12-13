@@ -16,8 +16,9 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
+import { CitySwitchModal } from './components/CitySwitchModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { PWAInstallPromptModal } from './components/PWAInstallPromptModal';
@@ -198,6 +199,8 @@ function AppContent({
     [allCities, suggestedCityId]
   );
 
+  const lastAutoGeoCheckRef = useRef(0);
+
   const showBriefCityToast = useCallback((msg: string) => {
     setCityToast(msg);
     window.setTimeout(() => {
@@ -211,6 +214,11 @@ function AppContent({
       saveActiveCityId(nextCityId);
       setShowCityMenu(false);
       setSuggestedCityId(null);
+      try {
+        window.sessionStorage.removeItem(CITY_SWITCH_DISMISSED_KEY);
+      } catch {
+        // ignore storage errors
+      }
       if (nextCityId !== 'motupe' && route.screen === 'tabs' && route.tab === 'businesses') {
         if (window.location.pathname !== '/') {
           window.history.replaceState(null, '', '/');
@@ -222,16 +230,62 @@ function AppContent({
     [route]
   );
 
+  const handleAcceptSuggestedCity = useCallback(
+    (nextCityId: string) => {
+      const targetCity = allCities.find((c) => c.id === nextCityId) ?? getCityById(nextCityId);
+      handleSelectCity(nextCityId);
+      showBriefCityToast(t.citySwitchedToast.replace('{city}', targetCity.shortName));
+      if (route.screen === 'welcome') {
+        setIsTourActive(false);
+        setShowAccountMenu(false);
+        setShowPrefsMenu(false);
+        setShowCityMenu(false);
+        if (window.location.pathname !== '/') {
+          window.history.replaceState(null, '', '/');
+        }
+        window.location.hash = '/explore';
+        setRoute({ screen: 'tabs', tab: 'explore' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    [allCities, handleSelectCity, route.screen, showBriefCityToast, t.citySwitchedToast]
+  );
+
+  const handleDismissSuggestedCity = useCallback((cityId: string) => {
+    setSuggestedCityId(null);
+    try {
+      window.sessionStorage.setItem(CITY_SWITCH_DISMISSED_KEY, cityId);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const checkCoordsForCitySwitch = useCallback(
     (coords: GeoCoords, manual = false) => {
-      const closestMatch = allCities.map((city) => ({
-        city,
-        distKm: haversineKm(coords, city.center),
-      }))
+      const closestMatch = allCities
+        .map((city) => ({
+          city,
+          distKm: haversineKm(coords, city.center),
+        }))
         .filter((entry) => entry.distKm <= entry.city.radiusKm)
         .sort((a, b) => a.distKm - b.distKm)[0];
 
       if (closestMatch && closestMatch.city.id !== activeCityId) {
+        if (!manual) {
+          try {
+            if (window.sessionStorage.getItem(CITY_SWITCH_DISMISSED_KEY) === closestMatch.city.id) {
+              return;
+            }
+          } catch {
+            // ignore storage errors
+          }
+        } else {
+          try {
+            window.sessionStorage.removeItem(CITY_SWITCH_DISMISSED_KEY);
+          } catch {
+            // ignore storage errors
+          }
+        }
         setSuggestedCityId(closestMatch.city.id);
         setShowCityMenu(false);
         return;
@@ -270,42 +324,62 @@ function AppContent({
     );
   }, [checkCoordsForCitySwitch, showBriefCityToast, t.nearMeErrorDenied, t.nearMeErrorUnavailable]);
 
-  // Silent proximity check only if geolocation permission was already granted
+  // Silent proximity check on app open and when returning from background (if GPS permission already granted)
   useEffect(() => {
     if (
-      route.screen !== 'tabs' ||
+      route.screen === 'photo360' ||
       !('geolocation' in navigator) ||
       !('permissions' in navigator)
     ) {
       return;
     }
     let cancelled = false;
-    void navigator.permissions
-      .query({ name: 'geolocation' })
-      .then((status) => {
-        if (cancelled || status.state !== 'granted') return;
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            if (cancelled) return;
-            checkCoordsForCitySwitch(
-              {
-                latitude: pos.coords.latitude,
-                longitude: pos.coords.longitude,
-              },
-              false
-            );
-          },
-          () => {
-            // ignore silent background errors
-          },
-          { maximumAge: 180000, timeout: 8000 }
-        );
-      })
-      .catch(() => {
-        // ignore permissions API errors on unsupported browsers
-      });
+
+    const runSilentCheck = (forceThrottleBypass = false) => {
+      const now = Date.now();
+      if (!forceThrottleBypass && now - lastAutoGeoCheckRef.current < 90_000) {
+        return;
+      }
+      lastAutoGeoCheckRef.current = now;
+
+      void navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((status) => {
+          if (cancelled || status.state !== 'granted') return;
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              if (cancelled) return;
+              checkCoordsForCitySwitch(
+                {
+                  latitude: pos.coords.latitude,
+                  longitude: pos.coords.longitude,
+                },
+                false
+              );
+            },
+            () => {
+              // ignore silent background errors
+            },
+            { maximumAge: 60_000, timeout: 8000 }
+          );
+        })
+        .catch(() => {
+          // ignore permissions API errors on unsupported browsers
+        });
+    };
+
+    runSilentCheck(false);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        runSilentCheck(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [route.screen, checkCoordsForCitySwitch]);
 
@@ -928,49 +1002,6 @@ function AppContent({
             </div>
           </header>
 
-          {/* GPS City Proximity Suggestion Banner */}
-          {suggestedCity && suggestedCity.id !== activeCityId && (
-            <div className="border-b border-[#E5BD0F] bg-[#FFF7DF] px-3.5 py-2.5 dark:border-[#FF5412]/40 dark:bg-[#1F1E22] sm:px-6">
-              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#161517] dark:text-[#F7F6F2]">
-                  <LocateFixed size={15} className="shrink-0 text-[#9E7B00] dark:text-[#f3cf1f]" />
-                  <span>
-                    {t.cityDetectPromptPrefix}{' '}
-                    <strong className="font-bold text-[#9E7B00] dark:text-[#f3cf1f]">
-                      {suggestedCity.name} ({suggestedCity.department})
-                    </strong>
-                    .
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectCity(suggestedCity.id)}
-                    className="rounded-lg bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-95 cursor-pointer"
-                  >
-                    {t.cityDetectPromptSwitch} {suggestedCity.shortName}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSuggestedCityId(null)}
-                    className="rounded-lg border border-[#E2DFE7] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4A4752] hover:text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#C6C2CE] dark:hover:text-[#F7F6F2] cursor-pointer"
-                  >
-                    {t.cityDetectPromptDismiss}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {cityToast && (
-            <div
-              role="status"
-              className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#34313A] bg-[#161517] px-4 py-2 text-xs font-semibold text-[#f3cf1f] shadow-lg"
-            >
-              {cityToast}
-            </div>
-          )}
-
           <Suspense fallback={<ScreenLoaderFallback />}>
             {route.tab === 'explore' && (
               <ExploreScreen
@@ -1071,7 +1102,24 @@ function AppContent({
         </div>
       )}
 
-      <PWAInstallPromptModal lang={lang} />
+      {cityToast && (
+        <div
+          role="status"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#34313A] bg-[#161517] px-4 py-2 text-xs font-semibold text-[#f3cf1f] shadow-lg"
+        >
+          {cityToast}
+        </div>
+      )}
+
+      <CitySwitchModal
+        activeCity={activeCity}
+        suggestedCity={suggestedCity}
+        lang={lang}
+        onAccept={handleAcceptSuggestedCity}
+        onDismiss={handleDismissSuggestedCity}
+      />
+
+      <PWAInstallPromptModal lang={lang} canShow={!suggestedCity} />
       <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
       <OfflineIndicator lang={lang} />
       <Analytics />
@@ -1079,6 +1127,7 @@ function AppContent({
   );
 }
 
+const CITY_SWITCH_DISMISSED_KEY = 'peru360_city_switch_dismissed';
 const LARGE_TEXT_STORAGE_KEY = 'motupe360_large_text';
 const THEME_STORAGE_KEY = 'peruen360_theme';
 

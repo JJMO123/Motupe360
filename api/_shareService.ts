@@ -262,25 +262,6 @@ export async function renderSharePageHtml(params: {
         : DEFAULT_DESCRIPTION;
       imageUrl = resolveHttpsImageUrl(photoUrl, cleanOrigin);
     }
-  } else if (params.type === 'business') {
-    const fields = await fetchPublicFirestoreDoc('businesses', safeId);
-    const status = fields ? readStringField(fields, 'status') : '';
-    if (fields && status !== 'paused') {
-      const bizName = readStringField(fields, 'name');
-      const bizAddress = readStringField(fields, 'address');
-      const bizDesc = readStringField(fields, 'description');
-      const promoText = readStringField(fields, 'promoText');
-      const photoUrl = readStringField(fields, 'imageDataUrl');
-
-      title = bizName
-        ? `${bizName} · Negocio 360° · Perú en 360°`
-        : 'Negocio Aliado · Perú en 360°';
-      const summaryParts = [promoText, bizAddress, bizDesc].filter(Boolean);
-      description = summaryParts.length
-        ? summaryParts.join(' · ').slice(0, 220)
-        : DEFAULT_DESCRIPTION;
-      imageUrl = resolveHttpsImageUrl(photoUrl, cleanOrigin);
-    }
   }
 
   let html = params.baseHtml || loadDefaultHtmlTemplate();

@@ -234,6 +234,11 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     setVisibleCount(COMMUNITY_PAGE_SIZE);
   }, [categoryFilter, cityFilter, searchQuery, activeCityId]);
 
+  useEffect(() => {
+    setSelectedCityId(activeCityId);
+    setCityFilter((prev) => (prev === 'all' ? 'all' : activeCityId));
+  }, [activeCityId]);
+
   // Social state: likes & comments keyed by photoId
   const [likesByPhoto, setLikesByPhoto] = useState<Record<string, CommunityLikeRecord[]>>({});
   const [commentsByPhoto, setCommentsByPhoto] = useState<
