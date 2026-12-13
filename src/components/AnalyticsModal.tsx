@@ -104,6 +104,7 @@ import {
   isValidHttpsApkUrl,
   saveAndroidApkConfig,
 } from '../utils/androidApk';
+import { APP_VERSION } from '../utils/pwaUpdates';
 import {
   extractAudioFileDurationSec,
   uploadAudioFileWithFallback,
@@ -1739,7 +1740,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     try {
       const saved = await saveAndroidApkConfig({
         apkUrl: trimmedUrl,
-        versionName: androidVersionName.trim() || '1.2.1',
+        versionName: androidVersionName.trim() || APP_VERSION,
         minAndroidSdk: Number(androidMinSdk) || 24,
         targetAndroidSdk: Number(androidTargetSdk) || 37,
         sha256Fingerprint: androidSha256.trim(),
@@ -4589,7 +4590,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       setAndroidApkUrl(e.target.value);
                       setAndroidSavedOk(false);
                     }}
-                    placeholder="https://github.com/JJMO123/Motupe360/releases/download/v1.2.1/peru360.apk"
+                    placeholder="https://github.com/JJMO123/Motupe360/releases/download/v1.3.0/peru360.apk"
                     className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
                   />
                 </div>
@@ -4604,7 +4605,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       maxLength={32}
                       value={androidVersionName}
                       onChange={(e) => setAndroidVersionName(e.target.value)}
-                      placeholder="1.2.1"
+                      placeholder="1.3.0"
                       className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs font-semibold text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
                     />
                   </div>

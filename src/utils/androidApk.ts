@@ -1,6 +1,7 @@
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { db } from '../firebase';
+import { APP_VERSION } from './pwaUpdates';
 
 export type AndroidApkConfig = {
   apkUrl: string;
@@ -19,7 +20,7 @@ const ENV_APK_URL =
 
 export const DEFAULT_ANDROID_APK_CONFIG: AndroidApkConfig = {
   apkUrl: ENV_APK_URL,
-  versionName: '1.2.1',
+  versionName: APP_VERSION,
   minAndroidSdk: 24,
   targetAndroidSdk: 37,
   sha256Fingerprint: '',
@@ -130,7 +131,7 @@ export async function saveAndroidApkConfig(input: AndroidApkConfig): Promise<And
   }
   const normalized: AndroidApkConfig = {
     apkUrl: cleanUrl,
-    versionName: input.versionName.trim().slice(0, 32) || '1.2.1',
+    versionName: input.versionName.trim().slice(0, 32) || APP_VERSION,
     minAndroidSdk: Math.min(37, Math.max(21, Math.round(input.minAndroidSdk || 24))),
     targetAndroidSdk: Math.min(37, Math.max(33, Math.round(input.targetAndroidSdk || 37))),
     sha256Fingerprint: input.sha256Fingerprint.trim().slice(0, 120),

@@ -11,8 +11,16 @@ function verifyStylesheetAndRecover(): void {
   const cleanRecoveryParam = () => {
     try {
       const url = new URL(window.location.href);
+      let changed = false;
       if (url.searchParams.has('_r')) {
         url.searchParams.delete('_r');
+        changed = true;
+      }
+      if (url.searchParams.has('_upd')) {
+        url.searchParams.delete('_upd');
+        changed = true;
+      }
+      if (changed) {
         window.history.replaceState(null, '', url.toString());
       }
     } catch {

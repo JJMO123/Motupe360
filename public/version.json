@@ -1,5 +1,5 @@
 {
-  "version": "1.2.1",
-  "notesEs": "Carga optimizada en móviles, recuperación automática de estilos y caché más ligera en 4G/5G.",
-  "notesEn": "Faster mobile loading, automatic stylesheet recovery, and lighter 4G/5G caching."
+  "version": "1.3.0",
+  "notesEs": "Reproductor musical continuo con canciones IA, visor 360° despejado al explorar, detección automática de ciudad por GPS y actualizaciones instantáneas.",
+  "notesEn": "Continuous AI music player, auto-hiding 360° viewer controls, automatic GPS city detection, and instant updates."
 }
