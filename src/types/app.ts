@@ -22,7 +22,7 @@ export type GeoCoords = {
 
 export type Coordinates = GeoCoords;
 
-export type MediaUploadTarget = 'community' | 'businesses' | 'cities';
+export type MediaUploadTarget = 'community' | 'businesses' | 'cities' | 'music_covers';
 
 export type MediaImageUploadResult = {
   imageUrl: string;
@@ -352,3 +352,32 @@ export type PlaceEngagementSummary = {
   averageRating: number;
   ratingCount: number;
 };
+
+export type MusicTrackRecord = {
+  id: string;
+  cityId: string;
+  title: string;
+  artist: string;
+  audioUrl: string;
+  coverUrl?: string;
+  lyrics?: string;
+  durationSec: number;
+  sortOrder: number;
+  status: 'active' | 'paused';
+  createdAtMs: number;
+};
+
+export type MusicTrackInput = {
+  cityId: string;
+  title: string;
+  artist: string;
+  audioUrl: string;
+  coverUrl?: string;
+  lyrics?: string;
+  durationSec: number;
+  sortOrder: number;
+  status: 'active' | 'paused';
+};
+
+export type CachedMusicTrack = MusicTrackRecord;
+

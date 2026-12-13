@@ -147,7 +147,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                   >
                     <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#EFECE6] dark:bg-[#28262C]">
                       <ResilientImage
-                        src={item.thumbnail}
+                        src={matchedPlace?.thumbnail ?? item.thumbnail}
                         alt={displayName}
                         className="h-full w-full object-cover"
                         retryLabel={t.retryLabel}

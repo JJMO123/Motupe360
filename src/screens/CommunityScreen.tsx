@@ -234,11 +234,6 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
     setVisibleCount(COMMUNITY_PAGE_SIZE);
   }, [categoryFilter, cityFilter, searchQuery, activeCityId]);
 
-  useEffect(() => {
-    setSelectedCityId(activeCityId);
-    setCityFilter((prev) => (prev === 'all' ? 'all' : activeCityId));
-  }, [activeCityId]);
-
   // Social state: likes & comments keyed by photoId
   const [likesByPhoto, setLikesByPhoto] = useState<Record<string, CommunityLikeRecord[]>>({});
   const [commentsByPhoto, setCommentsByPhoto] = useState<
@@ -277,6 +272,13 @@ export const CommunityScreen: React.FC<CommunityScreenProps> = ({
   const composerRef = useRef<HTMLDivElement | null>(null);
   const openedHighlightRef = useRef<string | null>(null);
   const locationBoxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!showComposer && !editingPhotoId) {
+      setSelectedCityId(activeCityId);
+    }
+    setCityFilter((prev) => (prev === 'all' ? 'all' : activeCityId));
+  }, [activeCityId, showComposer, editingPhotoId]);
 
   useEffect(() => {
     let active = true;

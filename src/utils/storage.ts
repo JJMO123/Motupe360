@@ -80,13 +80,22 @@ export function toggleVisitedPlace(id: string): boolean {
   return !exists;
 }
 
+const VALID_PLACE_ID_REGEX = /^[a-zA-Z0-9_-]{1,80}$/;
+
 export function replaceSavedAndVisitedFromCloud(
   savedIds: string[],
   visitedIds: string[]
 ): void {
   const validPlaceMap = new Map(places.map((p) => [p.id, p]));
+  const existingSavedMap = new Map(getSavedPlaces().map((s) => [s.id, s]));
   const nextSaved: SavedPlaceItem[] = [];
+  const seenSaved = new Set<string>();
+
   for (const id of savedIds) {
+    if (typeof id !== 'string' || !VALID_PLACE_ID_REGEX.test(id) || seenSaved.has(id)) {
+      continue;
+    }
+    seenSaved.add(id);
     const matched = validPlaceMap.get(id);
     if (matched) {
       nextSaved.push({
@@ -94,9 +103,23 @@ export function replaceSavedAndVisitedFromCloud(
         name: matched.name,
         thumbnail: matched.thumbnail,
       });
+      continue;
     }
+    const existing = existingSavedMap.get(id);
+    if (existing) {
+      nextSaved.push(existing);
+      continue;
+    }
+    nextSaved.push({
+      id,
+      name: id,
+      thumbnail: '/pwa-192x192.png',
+    });
   }
-  const nextVisited = visitedIds.filter((id) => validPlaceMap.has(id));
+
+  const nextVisited = Array.from(
+    new Set(visitedIds.filter((id) => typeof id === 'string' && VALID_PLACE_ID_REGEX.test(id)))
+  );
   window.localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(nextSaved));
   window.localStorage.setItem(VISITED_PLACES_KEY, JSON.stringify(nextVisited));
   emitStorageUpdated();

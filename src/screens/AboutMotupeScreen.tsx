@@ -147,7 +147,7 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
         try {
           new Notification(`${activeCity.name} · Perú en 360°`, {
             body: `${nextEv.title[lang]} (${formatCountdown(nextEv.daysUntil)})`,
-            icon: '/assets/pwa-192.png',
+            icon: '/pwa-192x192.png',
           });
         } catch {
           // ignore notification constructor failures on restricted mobile webviews

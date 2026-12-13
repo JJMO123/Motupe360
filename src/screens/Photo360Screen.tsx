@@ -34,6 +34,7 @@ import { PlaceComments } from '../components/PlaceComments';
 import { PlaceRatingCard } from '../components/PlaceRatingCard';
 import { QRCodeModal } from '../components/QRCodeModal';
 import { useAuth } from '../context/AuthContext';
+import { useMusic } from '../context/MusicContext';
 import { getCityById, useAllCities } from '../data/cities';
 import { extractGoogleMapsEmbedSrc, getCoordinates, getPlaceText } from '../data/places';
 import { db } from '../firebase';
@@ -183,6 +184,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const [viewerControlsVisible, setViewerControlsVisible] = useState(true);
 
   const { user } = useAuth();
+  const { setSpeechDucking, setSuppressFloatingUi } = useMusic();
   const t = uiText[lang];
 
   const handleViewerControlsChange = useCallback((visible: boolean) => {
@@ -492,6 +494,20 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     };
   }, [place, placeCity.name, lang]);
 
+  const hideViewerChrome = Boolean(place && coordinates && !googleMapsEmbedSrc && !viewerControlsVisible);
+
+  useEffect(() => {
+    setSpeechDucking(Boolean(place && isSpeaking && !isPausedSpeech));
+    return () => setSpeechDucking(false);
+  }, [place, isSpeaking, isPausedSpeech, setSpeechDucking]);
+
+  useEffect(() => {
+    setSuppressFloatingUi(
+      Boolean(place && (hideViewerChrome || isFullscreen || showQRModal || Boolean(detailBiz)))
+    );
+    return () => setSuppressFloatingUi(false);
+  }, [place, hideViewerChrome, isFullscreen, showQRModal, detailBiz, setSuppressFloatingUi]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
   };
@@ -623,7 +639,6 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   };
 
   const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${coordinates.latitude},${coordinates.longitude}`;
-  const hideViewerChrome = !googleMapsEmbedSrc && !viewerControlsVisible;
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#F7F6F2] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">

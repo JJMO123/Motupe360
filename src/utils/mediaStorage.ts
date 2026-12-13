@@ -163,3 +163,120 @@ export async function uploadPanorama4KWithFallback(
     storedInCloud: false,
   };
 }
+
+export type AudioUploadResult = {
+  audioUrl: string;
+  durationSec: number;
+};
+
+const MAX_AUDIO_SIZE_BYTES = 20 * 1024 * 1024;
+const ALLOWED_AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|aac|webm)$/i;
+
+export async function extractAudioFileDurationSec(source: File | Blob | string): Promise<number> {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return 0;
+  const isString = typeof source === 'string';
+  const objectUrl = isString ? source : URL.createObjectURL(source);
+  return await new Promise<number>((resolve) => {
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    let settled = false;
+    const finish = (secs: number) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      if (!isString) {
+        URL.revokeObjectURL(objectUrl);
+      }
+      resolve(Number.isFinite(secs) && secs > 0 ? Math.min(3600, Math.round(secs)) : 0);
+    };
+    const timer = window.setTimeout(() => finish(0), 6000);
+    audio.onloadedmetadata = () => finish(audio.duration);
+    audio.onerror = () => finish(0);
+    audio.src = objectUrl;
+  });
+}
+
+export async function uploadAudioFileToStorage(
+  file: File,
+  idHint: string,
+  onProgress?: (pct: number) => void
+): Promise<AudioUploadResult> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Sin conexión a internet. Conéctate para subir la canción.');
+  }
+  if (!auth.currentUser) {
+    throw new Error('Inicia sesión como administrador para subir canciones.');
+  }
+  const looksLikeAudio =
+    file.type.startsWith('audio/') || ALLOWED_AUDIO_EXT_RE.test(file.name);
+  if (!looksLikeAudio) {
+    throw new Error('Selecciona un archivo de audio válido (.mp3, .m4a, .wav, .ogg o .aac).');
+  }
+  if (file.size > MAX_AUDIO_SIZE_BYTES) {
+    throw new Error('El archivo de audio supera el límite de 20 MB.');
+  }
+
+  const durationSec = await extractAudioFileDurationSec(file);
+  const { uploadBytesResumable } = await import('firebase/storage');
+  const storage = getStorage(getApp());
+  const uidPart = sanitizePathSegment(auth.currentUser.uid);
+  const extMatch = file.name.match(ALLOWED_AUDIO_EXT_RE);
+  const ext = extMatch ? extMatch[1].toLowerCase() : 'mp3';
+  const safeBase = sanitizePathSegment(idHint || file.name.replace(/\.[^.]+$/, ''));
+  const storagePath = `music_tracks/${uidPart}/${Date.now()}_${safeBase}.${ext}`;
+  const storageRef = ref(storage, storagePath);
+
+  const audioUrl = await new Promise<string>((resolve, reject) => {
+    const task = uploadBytesResumable(storageRef, file, {
+      contentType: file.type || 'audio/mpeg',
+      cacheControl: 'public, max-age=31536000, immutable',
+    });
+
+    let lastBytes = 0;
+    const stallTimer = window.setInterval(() => {
+      if (task.snapshot.bytesTransferred === lastBytes && task.snapshot.bytesTransferred === 0) {
+        window.clearInterval(stallTimer);
+        task.cancel();
+        reject(
+          new Error(
+            'Firebase Storage no respondió a tiempo. Verifica las reglas de Storage o pega el enlace HTTPS directo de la canción.'
+          )
+        );
+      }
+      lastBytes = task.snapshot.bytesTransferred;
+    }, 15000);
+
+    task.on(
+      'state_changed',
+      (snap) => {
+        if (snap.totalBytes > 0) {
+          onProgress?.(Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100)));
+        }
+      },
+      (err) => {
+        window.clearInterval(stallTimer);
+        reject(
+          new Error(
+            err?.message?.includes('unauthorized') || err?.code === 'storage/unauthorized'
+              ? 'No tienes permisos en Firebase Storage para subir audio. Puedes pegar una URL HTTPS directa de la canción.'
+              : 'No se pudo subir el audio a Firebase Storage. También puedes pegar una URL HTTPS directa.'
+          )
+        );
+      },
+      async () => {
+        window.clearInterval(stallTimer);
+        try {
+          const url = await getDownloadURL(task.snapshot.ref);
+          onProgress?.(100);
+          resolve(url);
+        } catch {
+          reject(new Error('No se pudo obtener el enlace público del audio subido.'));
+        }
+      }
+    );
+  });
+
+  return { audioUrl, durationSec };
+}

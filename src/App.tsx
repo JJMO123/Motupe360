@@ -20,11 +20,13 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { CityComingSoonScreen } from './components/CityComingSoonScreen';
 import { CitySwitchModal } from './components/CitySwitchModal';
+import { MiniMusicPlayer } from './components/MiniMusicPlayer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { PWAInstallPromptModal } from './components/PWAInstallPromptModal';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { MusicProvider } from './context/MusicContext';
 import {
   getCityById,
   getCitySubtitle,
@@ -481,7 +483,7 @@ function AppContent({
         window.localStorage.setItem('peru360_last_festivity_notif', lastKey);
         new Notification(`${activeCity.name} · Perú en 360°`, {
           body: `${nextEv.daysUntil === 0 ? t.calendarToday : t.calendarTomorrow} ${nextEv.title[lang]}`,
-          icon: '/assets/pwa-192.png',
+          icon: '/pwa-192x192.png',
         });
       }
     } catch {
@@ -528,7 +530,7 @@ function AppContent({
   }, []);
 
   return (
-    <>
+    <MusicProvider activeCityId={activeCityId}>
       {route.screen === 'welcome' && (
         <WelcomeScreen
           onEnterGallery={() => navigateToTab('explore')}
@@ -1237,9 +1239,15 @@ function AppContent({
 
       <PWAInstallPromptModal lang={lang} canShow={!suggestedCity} />
       <PWAUpdateBanner lang={lang} isTabsView={route.screen === 'tabs'} />
+      <MiniMusicPlayer
+        lang={lang}
+        screen={route.screen}
+        activeTab={route.screen === 'tabs' ? route.tab : undefined}
+        modalOpen={showAnalyticsModal || showAppQRModal || Boolean(suggestedCity)}
+      />
       <OfflineIndicator lang={lang} />
       <Analytics />
-    </>
+    </MusicProvider>
   );
 }
 

@@ -204,13 +204,18 @@ export async function renderSharePageHtml(params: {
       imageUrl = resolveHttpsImageUrl(builtin.thumbnail || builtin.panoramaImage, cleanOrigin);
     } else {
       const fields = await fetchPublicFirestoreDoc('custom_places', safeId);
-      if (fields) {
+      const status = fields ? readStringField(fields, 'status') : '';
+      if (fields && status !== 'paused') {
         const placeName = readStringField(fields, 'name');
         const placeDesc =
           readStringField(fields, 'description') ||
+          readStringField(fields, 'descriptionLong') ||
           readStringField(fields, 'description_long');
         const rawImage =
-          readStringField(fields, 'thumbnail') || readStringField(fields, 'panoramaImage');
+          readStringField(fields, 'thumbnailDataUrl') ||
+          readStringField(fields, 'thumbnail') ||
+          readStringField(fields, 'panoramaDataUrl') ||
+          readStringField(fields, 'panoramaImage');
         if (placeName) {
           title = `${placeName} · Perú en 360°`;
         }

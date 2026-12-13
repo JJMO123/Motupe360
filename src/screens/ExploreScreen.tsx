@@ -124,9 +124,12 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
     return () => window.removeEventListener(STORAGE_UPDATED_EVENT, onStorageUpdated);
   }, []);
 
+  const allPlacesIdsKey = useMemo(() => allPlaces.map((p) => p.id).join(','), [allPlaces]);
+
   useEffect(() => {
     let active = true;
-    void fetchPlaceEngagementSummaries()
+    const ids = allPlacesIdsKey ? allPlacesIdsKey.split(',') : [];
+    void fetchPlaceEngagementSummaries(ids)
       .then((data) => {
         if (active) setSummaries(data);
       })
@@ -136,7 +139,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
     return () => {
       active = false;
     };
-  }, [bizRetryTick]);
+  }, [bizRetryTick, allPlacesIdsKey]);
 
   useEffect(() => {
     let active = true;

@@ -12,6 +12,7 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { SupportCreatorModal } from '../components/SupportCreatorModal';
+import { useMusic } from '../context/MusicContext';
 import { Language, uiText } from '../i18n/translations';
 
 const LOGO_VIDEO_DARK_SRC = '/assets/aistudio/gemini_generated_video_8ded94e3_a06bf6d5.mp4';
@@ -40,6 +41,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onToggleTheme,
 }) => {
   const t = uiText[lang];
+  const { setVideoSoundActive } = useMusic();
   const [videoMuted, setVideoMuted] = useState(true);
   const [videoFailed, setVideoFailed] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
@@ -50,6 +52,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   useEffect(() => {
     setVideoFailed(false);
   }, [videoSrc]);
+
+  useEffect(() => {
+    return () => setVideoSoundActive(false);
+  }, [setVideoSoundActive]);
 
   return (
     <main className="relative flex min-h-[100dvh] flex-col justify-between bg-[#F7F6F2] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-7">
@@ -189,6 +195,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     onClick={() => {
                       const nextMuted = !videoMuted;
                       setVideoMuted(nextMuted);
+                      setVideoSoundActive(!nextMuted);
                       if (heroVideoRef.current) {
                         heroVideoRef.current.muted = nextMuted;
                       }

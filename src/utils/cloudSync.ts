@@ -29,24 +29,32 @@ export function invalidatePlaceSummaryCache(): void {
   cachedAtMs = 0;
 }
 
-export async function fetchPlaceEngagementSummaries(): Promise<
-  Record<string, PlaceEngagementSummary>
-> {
-  if (cachedSummaries && Date.now() - cachedAtMs < CACHE_TTL_MS) {
+export async function fetchPlaceEngagementSummaries(
+  placeIds?: string[]
+): Promise<Record<string, PlaceEngagementSummary>> {
+  const targetIds = Array.from(
+    new Set([...places.map((p) => p.id), ...(placeIds ?? [])])
+  ).filter((id) => typeof id === 'string' && VALID_PLACE_ID_REGEX.test(id));
+
+  if (
+    cachedSummaries &&
+    Date.now() - cachedAtMs < CACHE_TTL_MS &&
+    targetIds.every((id) => Object.prototype.hasOwnProperty.call(cachedSummaries, id))
+  ) {
     return cachedSummaries;
   }
 
   const summaries: Record<string, PlaceEngagementSummary> = {};
-  for (const p of places) {
-    summaries[p.id] = { commentCount: 0, averageRating: 0, ratingCount: 0 };
+  for (const id of targetIds) {
+    summaries[id] = { commentCount: 0, averageRating: 0, ratingCount: 0 };
   }
 
   try {
     await Promise.all(
-      places.map(async (place) => {
+      targetIds.map(async (placeId) => {
         const [commentsSnap, ratingsSnap] = await Promise.all([
-          getDocs(query(collection(db, 'comments'), where('placeId', '==', place.id))),
-          getDocs(query(collection(db, 'ratings'), where('placeId', '==', place.id))),
+          getDocs(query(collection(db, 'comments'), where('placeId', '==', placeId))),
+          getDocs(query(collection(db, 'ratings'), where('placeId', '==', placeId))),
         ]);
 
         let starTotal = 0;
@@ -59,7 +67,7 @@ export async function fetchPlaceEngagementSummaries(): Promise<
           }
         });
 
-        summaries[place.id] = {
+        summaries[placeId] = {
           commentCount: commentsSnap.size,
           averageRating: starCount > 0 ? Math.round((starTotal / starCount) * 10) / 10 : 0,
           ratingCount: starCount,
@@ -76,14 +84,19 @@ export async function fetchPlaceEngagementSummaries(): Promise<
   }
 }
 
-const VALID_IDS = new Set(places.map((p) => p.id));
+const VALID_PLACE_ID_REGEX = /^[a-zA-Z0-9_-]{1,80}$/;
 
 function sanitizeIds(ids: unknown): string[] {
   if (!Array.isArray(ids)) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const id of ids) {
-    if (typeof id === 'string' && VALID_IDS.has(id) && !seen.has(id) && out.length < 30) {
+    if (
+      typeof id === 'string' &&
+      VALID_PLACE_ID_REGEX.test(id) &&
+      !seen.has(id) &&
+      out.length < 80
+    ) {
       seen.add(id);
       out.push(id);
     }

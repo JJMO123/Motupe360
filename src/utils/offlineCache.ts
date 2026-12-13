@@ -3,6 +3,7 @@ import type {
   CachedBusinessListing,
   CachedCommunityPhoto,
   CachedCustomPlace,
+  CachedMusicTrack,
   QueuedCommunitySubmission,
 } from '../types/app';
 
@@ -10,6 +11,7 @@ export type {
   CachedBusinessListing,
   CachedCommunityPhoto,
   CachedCustomPlace,
+  CachedMusicTrack,
   QueuedCommunitySubmission,
 };
 
@@ -23,6 +25,7 @@ const KEY_COMMUNITY_CACHE = 'approved_community_photos_v1';
 const KEY_BUSINESSES_CACHE = 'active_businesses_v1';
 const KEY_CUSTOM_PLACES_CACHE = 'active_custom_places_v1';
 const KEY_CUSTOM_CITIES_CACHE = 'active_custom_cities_v1';
+const KEY_MUSIC_TRACKS_CACHE = 'active_music_tracks_v1';
 const KEY_OFFLINE_PACK_READY = 'motupe360_offline_pack_ready_v1';
 const OFFLINE_CACHE_NAME = 'motupe360-panoramas-cache';
 
@@ -120,6 +123,15 @@ export async function saveCustomCitiesCache<T>(items: T[]): Promise<void> {
 
 export async function loadCustomCitiesCache<T>(): Promise<T[]> {
   const cached = await idbGet<T[]>(KEY_CUSTOM_CITIES_CACHE);
+  return Array.isArray(cached) ? cached : [];
+}
+
+export async function saveMusicTracksCache(items: CachedMusicTrack[]): Promise<void> {
+  await idbSet(KEY_MUSIC_TRACKS_CACHE, items.slice(0, 60));
+}
+
+export async function loadMusicTracksCache(): Promise<CachedMusicTrack[]> {
+  const cached = await idbGet<CachedMusicTrack[]>(KEY_MUSIC_TRACKS_CACHE);
   return Array.isArray(cached) ? cached : [];
 }
 

@@ -30,6 +30,7 @@ import {
   Loader2,
   LocateFixed,
   Monitor,
+  Music,
   Pause,
   Pencil,
   Play,
@@ -41,12 +42,14 @@ import {
   Smartphone,
   Store,
   Trash2,
+  Upload,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useMusic } from '../context/MusicContext';
 import {
   cityConfigToCustomCityRecord,
   CityEvent,
@@ -102,9 +105,22 @@ import {
   saveAndroidApkConfig,
 } from '../utils/androidApk';
 import {
+  extractAudioFileDurationSec,
+  uploadAudioFileToStorage,
   uploadHighResPhotoWithFallback,
   uploadPanorama4KWithFallback,
 } from '../utils/mediaStorage';
+import {
+  createMusicTrack,
+  deleteMusicTrack,
+  fetchAllMusicTracksAdmin,
+  formatDurationLabel,
+  isValidMusicAudioUrl,
+  MusicTrackRecord,
+  normalizeAudioUrl,
+  setMusicTrackStatus,
+  updateMusicTrack,
+} from '../utils/musicTracks';
 import { PanoramaModal, PanoramaModalItem } from './PanoramaModal';
 import { QRCodeModal } from './QRCodeModal';
 
@@ -194,6 +210,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   activeCityId = DEFAULT_CITY_ID,
 }) => {
   const { isAdmin } = useAuth();
+  const { currentTrack, isPlaying, playTrack, togglePlay } = useMusic();
   const allCities = useAllCities();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<
@@ -203,6 +220,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     | 'community'
     | 'businesses'
     | 'android'
+    | 'music'
     | 'users'
     | 'comments'
     | 'reports'
@@ -351,6 +369,26 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [copiedAssetLinks, setCopiedAssetLinks] = useState(false);
   const [copiedBubblewrapCmd, setCopiedBubblewrapCmd] = useState(false);
 
+  // AI Music CMS state
+  const [musicTracks, setMusicTracks] = useState<MusicTrackRecord[]>([]);
+  const [showMusicForm, setShowMusicForm] = useState(false);
+  const [editingMusicId, setEditingMusicId] = useState<string | null>(null);
+  const [musicTitle, setMusicTitle] = useState('');
+  const [musicArtist, setMusicArtist] = useState('Junior Mattos · IA');
+  const [musicCityId, setMusicCityId] = useState(activeCityId || DEFAULT_CITY_ID);
+  const [musicAudioUrl, setMusicAudioUrl] = useState('');
+  const [musicCoverUrl, setMusicCoverUrl] = useState('');
+  const [musicDurationSec, setMusicDurationSec] = useState(0);
+  const [musicSortOrder, setMusicSortOrder] = useState('10');
+  const [musicLyrics, setMusicLyrics] = useState('');
+  const [musicStatus, setMusicStatus] = useState<'active' | 'paused'>('active');
+  const [musicUploadPct, setMusicUploadPct] = useState<number | null>(null);
+  const [uploadingMusicCover, setUploadingMusicCover] = useState(false);
+  const [musicFormError, setMusicFormError] = useState<string | null>(null);
+  const [savingMusic, setSavingMusic] = useState(false);
+  const musicAudioFileRef = useRef<HTMLInputElement | null>(null);
+  const musicCoverFileRef = useRef<HTMLInputElement | null>(null);
+
   const t = uiText[lang];
 
   const loadAnalytics = useCallback(async () => {
@@ -366,6 +404,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         businessesSnap,
         customPlacesSnap,
         inquiriesSnap,
+        musicTracksList,
       ] = await Promise.all([
         getDocs(query(collection(db, 'users'), orderBy('lastSeenAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(500))),
@@ -375,6 +414,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         getDocs(query(collection(db, 'businesses'), orderBy('createdAt', 'desc'), limit(200))),
         getDocs(query(collection(db, 'custom_places'), orderBy('createdAt', 'desc'), limit(100))),
         getDocs(query(collection(db, 'business_inquiries'), orderBy('createdAt', 'desc'), limit(100))),
+        fetchAllMusicTracksAdmin().catch(() => [] as MusicTrackRecord[]),
       ]);
 
       setUsers(
@@ -519,6 +559,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       );
 
       setCustomPlaces(customPlacesSnap.docs.map(mapCustomPlaceDoc));
+      setMusicTracks(musicTracksList);
 
       const apkCfg = await fetchAndroidApkConfig(true);
       setAndroidApkUrl(apkCfg.apkUrl);
@@ -1714,6 +1755,171 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     }
   };
 
+  const resetMusicForm = () => {
+    setShowMusicForm(false);
+    setEditingMusicId(null);
+    setMusicTitle('');
+    setMusicArtist('Junior Mattos · IA');
+    setMusicCityId(activeCityId || DEFAULT_CITY_ID);
+    setMusicAudioUrl('');
+    setMusicCoverUrl('');
+    setMusicDurationSec(0);
+    setMusicSortOrder('10');
+    setMusicLyrics('');
+    setMusicStatus('active');
+    setMusicUploadPct(null);
+    setUploadingMusicCover(false);
+    setMusicFormError(null);
+  };
+
+  const startEditMusicTrack = (track: MusicTrackRecord) => {
+    setEditingMusicId(track.id);
+    setMusicTitle(track.title);
+    setMusicArtist(track.artist);
+    setMusicCityId(track.cityId || DEFAULT_CITY_ID);
+    setMusicAudioUrl(track.audioUrl);
+    setMusicCoverUrl(track.coverUrl || '');
+    setMusicDurationSec(track.durationSec || 0);
+    setMusicSortOrder(String(track.sortOrder ?? 10));
+    setMusicLyrics(track.lyrics || '');
+    setMusicStatus(track.status);
+    setMusicUploadPct(null);
+    setMusicFormError(null);
+    setShowMusicForm(true);
+  };
+
+  const handleMusicAudioFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMusicFormError(null);
+    setMusicUploadPct(1);
+    const stemTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    if (!musicTitle.trim() && stemTitle.length >= 2) {
+      setMusicTitle(stemTitle.slice(0, 100));
+    }
+    try {
+      const uploaded = await uploadAudioFileToStorage(
+        file,
+        musicTitle || stemTitle || 'track',
+        (pct) => setMusicUploadPct(pct)
+      );
+      setMusicAudioUrl(uploaded.audioUrl);
+      if (uploaded.durationSec > 0) {
+        setMusicDurationSec(uploaded.durationSec);
+      }
+      setMusicUploadPct(null);
+    } catch (err) {
+      setMusicUploadPct(null);
+      setMusicFormError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo subir el audio. Puedes pegar un enlace HTTPS directo (.mp3 / .m4a / Dropbox).'
+      );
+    }
+  };
+
+  const handleMusicCoverFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingMusicCover(true);
+    setMusicFormError(null);
+    try {
+      const uploaded = await uploadHighResPhotoWithFallback(
+        file,
+        'music_covers',
+        editingMusicId || musicTitle || 'cover'
+      );
+      setMusicCoverUrl(uploaded.imageUrl);
+    } catch {
+      setMusicFormError('No se pudo procesar la imagen de portada.');
+    } finally {
+      setUploadingMusicCover(false);
+    }
+  };
+
+  const handleSaveMusicTrack = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanTitle = musicTitle.trim();
+    const normalizedUrl = normalizeAudioUrl(musicAudioUrl);
+
+    if (cleanTitle.length < 2) {
+      setMusicFormError('Ingresa el título de la canción (mín. 2 caracteres).');
+      return;
+    }
+    if (!isValidMusicAudioUrl(normalizedUrl)) {
+      setMusicFormError('Sube un archivo de audio o pega una URL HTTPS válida (.mp3, .m4a, .wav o Dropbox).');
+      return;
+    }
+
+    setMusicFormError(null);
+    setSavingMusic(true);
+
+    try {
+      let resolvedDuration = musicDurationSec;
+      if (!resolvedDuration) {
+        resolvedDuration = await extractAudioFileDurationSec(normalizedUrl);
+      }
+
+      const payload = {
+        cityId: musicCityId || DEFAULT_CITY_ID,
+        title: cleanTitle,
+        artist: musicArtist.trim() || 'Junior Mattos · IA',
+        audioUrl: normalizedUrl,
+        coverUrl: musicCoverUrl.trim() || undefined,
+        lyrics: musicLyrics.trim() || undefined,
+        durationSec: resolvedDuration,
+        sortOrder: Math.max(0, Math.min(500, Number(musicSortOrder) || 10)),
+        status: musicStatus,
+      };
+
+      if (editingMusicId) {
+        await updateMusicTrack(editingMusicId, payload);
+      } else {
+        await createMusicTrack(payload);
+      }
+
+      const refreshed = await fetchAllMusicTracksAdmin();
+      setMusicTracks(refreshed);
+      resetMusicForm();
+    } catch (err) {
+      setMusicFormError(
+        err instanceof Error ? err.message : 'No se pudo guardar la canción en Firestore.'
+      );
+    } finally {
+      setSavingMusic(false);
+    }
+  };
+
+  const handleToggleMusicStatus = async (track: MusicTrackRecord) => {
+    const nextStatus: 'active' | 'paused' = track.status === 'active' ? 'paused' : 'active';
+    try {
+      await setMusicTrackStatus(track.id, nextStatus);
+      setMusicTracks((prev) =>
+        prev.map((item) => (item.id === track.id ? { ...item, status: nextStatus } : item))
+      );
+    } catch (err) {
+      setMusicFormError(
+        err instanceof Error ? err.message : 'No se pudo cambiar el estado de la canción.'
+      );
+    }
+  };
+
+  const handleDeleteMusicTrack = async (id: string) => {
+    try {
+      await deleteMusicTrack(id);
+      setMusicTracks((prev) => prev.filter((item) => item.id !== id));
+      if (editingMusicId === id) {
+        resetMusicForm();
+      }
+    } catch (err) {
+      setMusicFormError(
+        err instanceof Error ? err.message : 'No se pudo eliminar la canción.'
+      );
+    }
+  };
+
   if (!isOpen || !isAdmin) return null;
 
   return (
@@ -1838,6 +2044,20 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
           >
             <Smartphone size={12} />
             <span>{t.adminApkTab}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('music')}
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'music'
+                ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                : 'text-[#4A4752] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C]'
+            }`}
+          >
+            <Music size={12} />
+            <span>
+              {t.adminMusicTab} ({musicTracks.length})
+            </span>
           </button>
           <button
             type="button"
@@ -4473,6 +4693,412 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                     {buildAssetLinksJson(androidSha256)}
                   </pre>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'music' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] p-3.5 text-xs text-[#785C00] dark:border-[#f3cf1f]/40 dark:bg-[#f3cf1f]/10 dark:text-[#f3cf1f]">
+                <div className="flex items-center gap-2">
+                  <Music size={16} className="shrink-0" />
+                  <span>
+                    Sube tus canciones creadas con IA sobre Motupe o el Perú para que suenen en el reproductor flotante mientras los usuarios recorren la app.
+                  </span>
+                </div>
+                {!showMusicForm && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetMusicForm();
+                      setShowMusicForm(true);
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-4 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
+                  >
+                    <Plus size={14} />
+                    <span>Agregar canción IA</span>
+                  </button>
+                )}
+              </div>
+
+              <input
+                ref={musicAudioFileRef}
+                type="file"
+                accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac"
+                onChange={(e) => void handleMusicAudioFilePicked(e)}
+                className="hidden"
+              />
+              <input
+                ref={musicCoverFileRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleMusicCoverFilePicked(e)}
+                className="hidden"
+              />
+
+              {showMusicForm && (
+                <form
+                  onSubmit={(e) => void handleSaveMusicTrack(e)}
+                  className="space-y-3 rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-[#ECE8F0] pb-2.5 dark:border-[#2A2830]">
+                    <h3 className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      {editingMusicId ? 'Editar canción IA' : 'Nueva canción IA'}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={resetMusicForm}
+                      className="text-xs font-semibold text-[#6F6A7A] hover:text-[#161517] dark:text-[#948F9E] dark:hover:text-[#F7F6F2] cursor-pointer"
+                    >
+                      {t.adminCancelEdit}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Título de la canción *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={100}
+                        value={musicTitle}
+                        onChange={(e) => setMusicTitle(e.target.value)}
+                        placeholder="Ej. Cumbia de la Cruz de Motupe"
+                        className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Autor / Intérprete
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={musicArtist}
+                        onChange={(e) => setMusicArtist(e.target.value)}
+                        placeholder="Junior Mattos · IA"
+                        className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        {t.adminCityLabel}
+                      </label>
+                      <select
+                        value={musicCityId}
+                        onChange={(e) => setMusicCityId(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                      >
+                        <option value="all">Todo el Perú (Global)</option>
+                        {allCities.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({c.department})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Orden en lista (0–500)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={500}
+                        value={musicSortOrder}
+                        onChange={(e) => setMusicSortOrder(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs tabular-nums text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Estado
+                      </label>
+                      <select
+                        value={musicStatus}
+                        onChange={(e) =>
+                          setMusicStatus(e.target.value === 'paused' ? 'paused' : 'active')
+                        }
+                        className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                      >
+                        <option value="active">Publicada (Visible)</option>
+                        <option value="paused">Pausada (Oculta)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Audio File Upload OR Direct HTTPS URL */}
+                  <div className="rounded-xl border border-[#E2DFE7] bg-[#F7F6F2] p-3 dark:border-[#34313A] dark:bg-[#161517]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                        Archivo de audio (.mp3, .m4a, .wav, .ogg) *
+                      </span>
+                      <button
+                        type="button"
+                        disabled={musicUploadPct !== null}
+                        onClick={() => musicAudioFileRef.current?.click()}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#161517] px-3.5 text-xs font-bold text-[#f3cf1f] transition-opacity hover:opacity-90 disabled:opacity-60 dark:bg-[#f3cf1f] dark:text-[#161517] cursor-pointer"
+                      >
+                        {musicUploadPct !== null ? (
+                          <>
+                            <Loader2 size={13} className="animate-spin" />
+                            <span>Subiendo {musicUploadPct}%</span>
+                          </>
+                        ) : (
+                          <>
+                            <Upload size={13} />
+                            <span>Subir archivo de audio</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {musicUploadPct !== null && (
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2DFE7] dark:bg-[#28262C]">
+                        <div
+                          className="h-full bg-gradient-to-r from-[#FF5412] via-[#F42B6E] to-[#f3cf1f] transition-all"
+                          style={{ width: `${musicUploadPct}%` }}
+                        />
+                      </div>
+                    )}
+
+                    <div className="mt-2.5">
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        O pega un enlace directo HTTPS (Firebase Storage, Suno, Dropbox...)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={1000}
+                        value={musicAudioUrl}
+                        onChange={(e) => setMusicAudioUrl(e.target.value)}
+                        placeholder="https://... (si usas Dropbox, se convierte automáticamente a ?raw=1)"
+                        className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-white px-3 py-2 font-mono text-[11px] text-[#161517] dark:border-[#34313A] dark:bg-[#1F1E22] dark:text-[#F7F6F2]"
+                      />
+                    </div>
+
+                    {isValidMusicAudioUrl(musicAudioUrl) && (
+                      <div className="mt-2.5 space-y-1">
+                        <audio
+                          controls
+                          preload="metadata"
+                          src={normalizeAudioUrl(musicAudioUrl)}
+                          onLoadedMetadata={(ev) => {
+                            const dur = ev.currentTarget.duration;
+                            if (Number.isFinite(dur) && dur > 0) {
+                              setMusicDurationSec(Math.min(3600, Math.round(dur)));
+                            }
+                          }}
+                          className="h-9 w-full"
+                        />
+                        {musicDurationSec > 0 && (
+                          <p className="text-[11px] font-medium tabular-nums text-[#6F6A7A] dark:text-[#948F9E]">
+                            Duración detectada: {formatDurationLabel(musicDurationSec)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Optional Cover Image & Lyrics */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <div className="sm:col-span-5">
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Portada (opcional)
+                      </label>
+                      <div className="mt-1 flex items-center gap-2.5">
+                        {musicCoverUrl ? (
+                          <img
+                            src={musicCoverUrl}
+                            alt={musicTitle || 'Portada'}
+                            className="h-14 w-14 shrink-0 rounded-xl border border-[#E2DFE7] object-cover dark:border-[#34313A]"
+                          />
+                        ) : (
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-[#C6C2CE] bg-[#F7F6F2] text-[#6F6A7A] dark:border-[#34313A] dark:bg-[#161517]">
+                            <Music size={18} />
+                          </div>
+                        )}
+                        <div className="flex flex-col gap-1">
+                          <button
+                            type="button"
+                            disabled={uploadingMusicCover}
+                            onClick={() => musicCoverFileRef.current?.click()}
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E2DFE7] bg-[#EFECE6] px-3 text-[11px] font-bold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                          >
+                            <ImagePlus size={13} className="text-[#FF5412] dark:text-[#f3cf1f]" />
+                            <span>{uploadingMusicCover ? 'Subiendo...' : 'Subir portada'}</span>
+                          </button>
+                          {musicCoverUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setMusicCoverUrl('')}
+                              className="text-left text-[10px] font-semibold text-red-600 hover:underline dark:text-red-400 cursor-pointer"
+                            >
+                              Quitar portada
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-7">
+                      <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                        Letra de la canción (opcional)
+                      </label>
+                      <textarea
+                        rows={3}
+                        maxLength={2000}
+                        value={musicLyrics}
+                        onChange={(e) => setMusicLyrics(e.target.value)}
+                        placeholder="Pega aquí la letra de tu canción IA para que los usuarios la lean..."
+                        className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                      />
+                    </div>
+                  </div>
+
+                  {musicFormError && (
+                    <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-500/40 dark:bg-red-950/60 dark:text-red-300">
+                      {musicFormError}
+                    </p>
+                  )}
+
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={resetMusicForm}
+                      className="min-h-[40px] rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-bold text-[#161517] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                    >
+                      {t.adminCancelEdit}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingMusic || musicUploadPct !== null}
+                      className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                    >
+                      {savingMusic && <Loader2 size={14} className="animate-spin" />}
+                      <span>{editingMusicId ? 'Guardar cambios' : 'Publicar canción'}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {musicFormError && !showMusicForm && (
+                <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-500/40 dark:bg-red-950/60 dark:text-red-300">
+                  {musicFormError}
+                </p>
+              )}
+
+              {/* Tracks List */}
+              <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
+                <h3 className="mb-3 text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                  Canciones registradas ({musicTracks.length})
+                </h3>
+
+                {musicTracks.length === 0 ? (
+                  <p className="text-xs text-[#6F6A7A] dark:text-[#948F9E]">
+                    Aún no has subido canciones IA. Pulsa «Agregar canción IA» para publicar la primera.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#ECE8F0] dark:divide-[#2A2830]">
+                    {musicTracks.map((track) => {
+                      const isThisPlaying = currentTrack?.id === track.id && isPlaying;
+                      const cityName =
+                        track.cityId === 'all'
+                          ? 'Todo el Perú'
+                          : allCities.find((c) => c.id === track.cityId)?.shortName ||
+                            getCityById(track.cityId).shortName;
+                      return (
+                        <div
+                          key={track.id}
+                          className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            {track.coverUrl ? (
+                              <img
+                                src={track.coverUrl}
+                                alt={track.title}
+                                className="h-12 w-12 shrink-0 rounded-xl border border-[#E2DFE7] object-cover dark:border-[#34313A]"
+                              />
+                            ) : (
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF5412] via-[#F42B6E] to-[#f3cf1f] text-white">
+                                <Music size={18} />
+                              </div>
+                            )}
+
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                                  {track.title}
+                                </p>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    track.status === 'active'
+                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                      : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {track.status === 'active' ? 'Publicada' : 'Pausada'}
+                                </span>
+                              </div>
+                              <p className="truncate text-xs text-[#4A4752] dark:text-[#C6C2CE]">
+                                {track.artist} · {cityName}
+                                {track.durationSec > 0 ? ` · ${formatDurationLabel(track.durationSec)}` : ''} · #{track.sortOrder}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                            {track.status === 'active' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (currentTrack?.id === track.id) {
+                                    togglePlay();
+                                  } else {
+                                    playTrack(track.id);
+                                  }
+                                }}
+                                aria-label={isThisPlaying ? t.musicPauseBtn : t.musicPlayBtn}
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-3 text-[11px] font-bold text-white cursor-pointer"
+                              >
+                                {isThisPlaying ? <Pause size={12} /> : <Play size={12} />}
+                                <span>{isThisPlaying ? t.musicPauseBtn : t.musicPlayBtn}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => startEditMusicTrack(track)}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 text-[11px] font-bold text-[#161517] hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                            >
+                              <Pencil size={12} />
+                              <span>Editar</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleMusicStatus(track)}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E2DFE7] bg-[#EFECE6] px-3 text-[11px] font-bold text-[#161517] hover:border-[#FF5412]/50 dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                            >
+                              {track.status === 'active' ? <Pause size={12} /> : <Play size={12} />}
+                              <span>{track.status === 'active' ? 'Pausar' : 'Publicar'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteMusicTrack(track.id)}
+                              aria-label="Eliminar canción"
+                              className="flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-500/40 dark:bg-red-950/60 dark:text-red-300 cursor-pointer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}

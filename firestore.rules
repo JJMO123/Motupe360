@@ -863,6 +863,72 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAudioUrl(url) {
+      return url is string
+        && url.size() >= 8
+        && url.size() <= 1000
+        && (
+          url.matches('^https://[^\\s]+$')
+          || (url.size() >= 9 && url[0:8] == '/assets/')
+        );
+    }
+
+    function isValidMusicTrack(data) {
+      return data.keys().hasAll([
+          'cityId',
+          'title',
+          'artist',
+          'audioUrl',
+          'durationSec',
+          'sortOrder',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cityId',
+          'title',
+          'artist',
+          'audioUrl',
+          'coverUrl',
+          'lyrics',
+          'durationSec',
+          'sortOrder',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.cityId is string
+        && data.cityId.size() >= 2
+        && data.cityId.size() <= 40
+        && data.cityId.matches('^[a-z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 100
+        && data.artist is string
+        && data.artist.size() >= 1
+        && data.artist.size() <= 80
+        && isValidAudioUrl(data.audioUrl)
+        && (!('coverUrl' in data) || (
+          data.coverUrl is string
+          && (
+            data.coverUrl == ''
+            || (data.coverUrl.size() >= 12 && data.coverUrl.size() <= 450000 && (data.coverUrl[0:11] == 'data:image/' || data.coverUrl[0:8] == '/assets/'))
+            || isFirebaseStorageUrl(data.coverUrl)
+          )
+        ))
+        && (!('lyrics' in data) || (data.lyrics is string && data.lyrics.size() <= 2000))
+        && data.durationSec is int
+        && data.durationSec >= 0
+        && data.durationSec <= 3600
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 500
+        && data.status in ['active', 'paused']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     match /test/connection {
       allow get: if true;
     }
@@ -1284,6 +1350,34 @@ service cloud.firestore {
           'updatedAt'
         ]);
       allow delete: if isValidId(configId) && configId == 'android' && isAdmin();
+    }
+
+    match /music_tracks/{trackId} {
+      allow get: if isValidId(trackId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || resource.data.status == 'active';
+      allow create: if isValidId(trackId)
+        && isAdmin()
+        && isValidMusicTrack(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(trackId)
+        && isAdmin()
+        && isValidMusicTrack(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cityId',
+          'title',
+          'artist',
+          'audioUrl',
+          'coverUrl',
+          'lyrics',
+          'durationSec',
+          'sortOrder',
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(trackId) && isAdmin();
     }
   }
 }
