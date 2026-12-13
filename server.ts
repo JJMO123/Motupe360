@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import type { ViteDevServer } from 'vite';
+import { buildDynamicAssetLinksJson } from './api/assetlinks.js';
 import { renderSharePageHtml } from './api/_shareService.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -21,6 +22,15 @@ async function startServer() {
       appType: 'spa',
     });
   }
+
+  app.get('/.well-known/assetlinks.json', async (_req, res) => {
+    try {
+      const json = await buildDynamicAssetLinksJson();
+      res.status(200).type('application/json').send(json);
+    } catch {
+      res.status(500).json([]);
+    }
+  });
 
   app.get('/share/:type/:id', async (req, res, next) => {
     const rawType = req.params.type;

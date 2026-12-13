@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
+import { CityComingSoonScreen } from './components/CityComingSoonScreen';
 import { CitySwitchModal } from './components/CitySwitchModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -34,7 +35,13 @@ import {
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { trackVisit, VisitScreen } from './utils/analytics';
-import { GeoCoords, haversineKm } from './utils/customPlaces';
+import {
+  countCity360Views,
+  GeoCoords,
+  hasCity360Views,
+  haversineKm,
+  useAllPlaces,
+} from './utils/customPlaces';
 import { usePWAUpdate } from './utils/pwaUpdates';
 import type { ThemeMode } from './types/app';
 
@@ -190,6 +197,7 @@ function AppContent({
     signOutUser,
   } = useAuth();
   const t = uiText[lang];
+  const { allPlaces } = useAllPlaces();
   const activeCity = useMemo(
     () => allCities.find((c) => c.id === activeCityId) ?? getCityById(activeCityId),
     [allCities, activeCityId]
@@ -197,6 +205,18 @@ function AppContent({
   const suggestedCity = useMemo(
     () => (suggestedCityId ? allCities.find((c) => c.id === suggestedCityId) ?? null : null),
     [allCities, suggestedCityId]
+  );
+  const enabledCities = useMemo(
+    () => allCities.filter((c) => hasCity360Views(allPlaces, c.id)),
+    [allCities, allPlaces]
+  );
+  const activeCityHas360 = useMemo(
+    () => hasCity360Views(allPlaces, activeCityId),
+    [allPlaces, activeCityId]
+  );
+  const suggestedCityHas360 = useMemo(
+    () => (suggestedCity ? hasCity360Views(allPlaces, suggestedCity.id) : true),
+    [allPlaces, suggestedCity]
   );
 
   const lastAutoGeoCheckRef = useRef(0);
@@ -539,6 +559,7 @@ function AppContent({
                     <div className="mt-1 max-h-64 space-y-1 overflow-y-auto pr-0.5">
                       {allCities.map((city) => {
                         const selected = city.id === activeCityId;
+                        const viewCount = countCity360Views(allPlaces, city.id);
                         return (
                           <button
                             key={city.id}
@@ -550,13 +571,24 @@ function AppContent({
                                 : 'border border-transparent hover:bg-[#EFECE6] dark:hover:bg-[#28262C]'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
-                                  {city.name}
-                                </span>
-                                <span className="text-[10px] font-semibold text-[#6F6A7A] dark:text-[#948F9E]">
-                                  · {city.department}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                  <span className="truncate text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                                    {city.name}
+                                  </span>
+                                  <span className="truncate text-[10px] font-semibold text-[#6F6A7A] dark:text-[#948F9E]">
+                                    · {city.department}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`shrink-0 text-[10px] font-bold tabular-nums ${
+                                    viewCount > 0
+                                      ? 'text-[#D92D4C] dark:text-[#f3cf1f]'
+                                      : 'text-[#6F6A7A] dark:text-[#948F9E]'
+                                  }`}
+                                >
+                                  {viewCount > 0 ? `${viewCount} · 360°` : t.cityStatusSoonLabel}
                                 </span>
                               </div>
                               <p className="truncate text-[11px] text-[#4A4752] dark:text-[#C6C2CE]">
@@ -1002,63 +1034,78 @@ function AppContent({
             </div>
           </header>
 
-          <Suspense fallback={<ScreenLoaderFallback />}>
-            {route.tab === 'explore' && (
-              <ExploreScreen
-                onSelectPlace={(place) => navigateToPlace(place.id, 'explore')}
+          {!activeCityHas360 &&
+          route.tab !== 'gallery' &&
+          !route.sharedPhotoId &&
+          !route.highlightedBizId ? (
+            <CityComingSoonScreen
+              city={activeCity}
+              enabledCities={enabledCities}
+              lang={lang}
+              onSelectCity={handleSelectCity}
+              onOpenCitySelector={() => setShowCityMenu(true)}
+            />
+          ) : (
+            <>
+              <Suspense fallback={<ScreenLoaderFallback />}>
+                {route.tab === 'explore' && (
+                  <ExploreScreen
+                    onSelectPlace={(place) => navigateToPlace(place.id, 'explore')}
+                    lang={lang}
+                    activeCityId={activeCityId}
+                    onSelectCity={handleSelectCity}
+                    onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
+                  />
+                )}
+                {route.tab === 'map' && (
+                  <MapScreen
+                    onSelectPlace={(place) => navigateToPlace(place.id, 'map')}
+                    lang={lang}
+                    activeCityId={activeCityId}
+                    onSelectCity={handleSelectCity}
+                    onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
+                  />
+                )}
+                {route.tab === 'community' && (
+                  <CommunityScreen
+                    lang={lang}
+                    activeCityId={activeCityId}
+                    onSelectCity={handleSelectCity}
+                    highlightedPhotoId={route.sharedPhotoId}
+                  />
+                )}
+                {route.tab === 'businesses' && (
+                  <BusinessesScreen
+                    lang={lang}
+                    activeCityId={activeCityId}
+                    onSelectCity={handleSelectCity}
+                    highlightedBizId={route.highlightedBizId}
+                  />
+                )}
+                {route.tab === 'about' && (
+                  <AboutMotupeScreen
+                    onExplore={() => navigateToTab('explore')}
+                    onOpenAppQR={() => setShowAppQRModal(true)}
+                    lang={lang}
+                    activeCityId={activeCityId}
+                  />
+                )}
+                {route.tab === 'gallery' && (
+                  <GalleryScreen
+                    onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')}
+                    lang={lang}
+                  />
+                )}
+              </Suspense>
+              <BottomTabBar
+                activeTab={route.tab}
+                onSelectTab={navigateToTab}
                 lang={lang}
+                cityLabel={activeCity.shortName}
                 activeCityId={activeCityId}
-                onSelectCity={handleSelectCity}
-                onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
               />
-            )}
-            {route.tab === 'map' && (
-              <MapScreen
-                onSelectPlace={(place) => navigateToPlace(place.id, 'map')}
-                lang={lang}
-                activeCityId={activeCityId}
-                onSelectCity={handleSelectCity}
-                onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
-              />
-            )}
-            {route.tab === 'community' && (
-              <CommunityScreen
-                lang={lang}
-                activeCityId={activeCityId}
-                onSelectCity={handleSelectCity}
-                highlightedPhotoId={route.sharedPhotoId}
-              />
-            )}
-            {route.tab === 'businesses' && (
-              <BusinessesScreen
-                lang={lang}
-                activeCityId={activeCityId}
-                onSelectCity={handleSelectCity}
-                highlightedBizId={route.highlightedBizId}
-              />
-            )}
-            {route.tab === 'about' && (
-              <AboutMotupeScreen
-                onExplore={() => navigateToTab('explore')}
-                onOpenAppQR={() => setShowAppQRModal(true)}
-                lang={lang}
-                activeCityId={activeCityId}
-              />
-            )}
-            {route.tab === 'gallery' && (
-              <GalleryScreen
-                onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')}
-                lang={lang}
-              />
-            )}
-          </Suspense>
-          <BottomTabBar
-            activeTab={route.tab}
-            onSelectTab={navigateToTab}
-            lang={lang}
-            cityLabel={activeCity.shortName}
-            activeCityId={activeCityId}
-          />
+            </>
+          )}
         </div>
       )}
 
@@ -1114,6 +1161,7 @@ function AppContent({
       <CitySwitchModal
         activeCity={activeCity}
         suggestedCity={suggestedCity}
+        suggestedCityHas360={suggestedCityHas360}
         lang={lang}
         onAccept={handleAcceptSuggestedCity}
         onDismiss={handleDismissSuggestedCity}

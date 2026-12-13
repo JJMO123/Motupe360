@@ -1,0 +1,247 @@
+name: Compilar APK Android 17
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Versión visible del APK (ej. 1.2.1). Vacío = usar twa-manifest.json'
+        required: false
+        default: ''
+      create_release:
+        description: 'Publicar APK en GitHub Releases'
+        type: boolean
+        required: false
+        default: true
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build & Sign TWA APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Build-Tools & Platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35"
+          sdkmanager "platforms;android-36" || true
+          sdkmanager "platforms;android-37" || true
+
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Prepare Keystore & Extract Real SHA-256 Fingerprint
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          ALIAS="${KEY_ALIAS:-peruen360}"
+          STORE_PASS="${KEYSTORE_PASS:-PeruEn360Keystore2026}"
+          K_PASS="${KEY_PASS:-$STORE_PASS}"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Usando keystore guardado en GitHub Secrets..."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android.keystore
+            echo "used_ephemeral=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No se encontró ANDROID_KEYSTORE_BASE64; generando keystore PKCS12 nuevo..."
+            keytool -genkeypair -v \
+              -keystore android.keystore \
+              -storetype PKCS12 \
+              -alias "$ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$STORE_PASS" \
+              -keypass "$K_PASS" \
+              -dname "CN=Peru en 360, OU=Mobile, O=Junior Mattos, L=Motupe, ST=Lambayeque, C=PE"
+            echo "used_ephemeral=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          SHA256=$(keytool -list -v -keystore android.keystore -alias "$ALIAS" -storepass "$STORE_PASS" \
+            | grep -i "SHA256:" \
+            | head -n 1 \
+            | sed -E 's/.*SHA256:[[:space:]]*//I' \
+            | tr -d '[:space:]')
+
+          if [ -z "$SHA256" ]; then
+            echo "No se pudo extraer la huella SHA-256 del keystore."
+            exit 1
+          fi
+
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "alias=$ALIAS" >> "$GITHUB_OUTPUT"
+          {
+            echo "STORE_PASS<<EOF"
+            echo "$STORE_PASS"
+            echo "EOF"
+            echo "K_PASS<<EOF"
+            echo "$K_PASS"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+
+          echo "Huella SHA-256 real extraída: $SHA256"
+
+      - name: Update assetlinks.json and twa-manifest.json with Real SHA-256
+        id: meta
+        env:
+          REAL_SHA256: ${{ steps.keystore.outputs.sha256 }}
+          KEY_ALIAS: ${{ steps.keystore.outputs.alias }}
+          INPUT_VERSION: ${{ github.event.inputs.version_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node << 'NODE'
+          const fs = require('node:fs');
+
+          const sha256 = process.env.REAL_SHA256;
+          const alias = process.env.KEY_ALIAS || 'peruen360';
+          const twa = JSON.parse(fs.readFileSync('twa-manifest.json', 'utf8'));
+
+          let versionName = process.env.INPUT_VERSION?.trim() || twa.appVersionName || '1.2.1';
+          if (process.env.REF_NAME && process.env.REF_NAME.startsWith('v')) {
+            versionName = process.env.REF_NAME.slice(1);
+          }
+
+          twa.appVersionName = versionName;
+          twa.appVersionCode = Number(twa.appVersionCode || 1) + 1;
+          twa.signingKey = { path: './android.keystore', alias };
+          twa.fingerprints = [{ name: 'release', value: sha256 }];
+
+          // Ensure targetSdkVersion matches installed SDK (37 if present, otherwise 35/36)
+          const androidHome = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || '';
+          const hasSdk37 = androidHome && fs.existsSync(`${androidHome}/platforms/android-37`);
+          const hasSdk36 = androidHome && fs.existsSync(`${androidHome}/platforms/android-36`);
+          if (!hasSdk37) {
+            twa.targetSdkVersion = hasSdk36 ? 36 : 35;
+          }
+
+          fs.writeFileSync('twa-manifest.json', JSON.stringify(twa, null, 2) + '\n');
+
+          const assetlinks = [
+            {
+              relation: ['delegate_permission/common.handle_all_urls'],
+              target: {
+                namespace: 'android_app',
+                package_name: twa.packageId || 'app.vercel.peruen360.twa',
+                sha256_cert_fingerprints: [sha256],
+              },
+            },
+          ];
+          fs.mkdirSync('public/.well-known', { recursive: true });
+          fs.writeFileSync('public/.well-known/assetlinks.json', JSON.stringify(assetlinks, null, 2) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version_name=${versionName}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag_name=v${versionName}\n`);
+          NODE
+
+      - name: Generate Android Gradle Project & Build Signed APK
+        run: |
+          mkdir -p "$HOME/.bubblewrap"
+          cat > "$HOME/.bubblewrap/config.json" << EOF
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          EOF
+
+          yes "" | bubblewrap update --manifest=./twa-manifest.json --skipVersionUpgrade || true
+          printf "%s\n%s\n" "$STORE_PASS" "$K_PASS" | bubblewrap build --skipPwaValidation
+
+          APK_FILE=$(find . -maxdepth 2 -name "*signed*.apk" -o -name "app-release*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "No se encontró el APK compilado."
+            ls -la
+            exit 1
+          fi
+          cp "$APK_FILE" peru360.apk
+          ls -lh peru360.apk
+
+      - name: Verify APK Signature & Print Cert SHA-256
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs peru360.apk
+          fi
+
+      - name: Commit Updated assetlinks.json (on branch dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/.well-known/assetlinks.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(android): update assetlinks.json SHA-256 (${{ steps.keystore.outputs.sha256 }})"
+            git push
+          fi
+
+      - name: Upload APK & assetlinks Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: peru360-android-apk-v${{ steps.meta.outputs.version_name }}
+          path: |
+            peru360.apk
+            public/.well-known/assetlinks.json
+          retention-days: 90
+
+      - name: Upload Ephemeral Keystore Backup (Only if Secrets Not Set)
+        if: steps.keystore.outputs.used_ephemeral == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-keystore-GUARDAR-SECRETO
+          path: android.keystore
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || inputs.create_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: "Perú en 360° v${{ steps.meta.outputs.version_name }} (Android APK)"
+          body: |
+            APK firmado generado automáticamente con GitHub Actions + Bubblewrap.
+
+            - **Paquete:** `app.vercel.peruen360.twa`
+            - **Huella SHA-256 real:** `${{ steps.keystore.outputs.sha256 }}`
+            - **Enlace directo APK:** `https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag_name }}/peru360.apk`
+
+            Copia la huella SHA-256 en **Panel Admin → APK Android** para validar el modo pantalla completa sin barra de navegador.
+          files: |
+            peru360.apk
+            public/.well-known/assetlinks.json
+
+      - name: Write Build Summary
+        run: |
+          {
+            echo "## APK Android compilado correctamente"
+            echo "- **Versión:** \`${{ steps.meta.outputs.version_name }}\`"
+            echo "- **Huella SHA-256 real:** \`${{ steps.keystore.outputs.sha256 }}\`"
+            echo "- **Archivo:** \`peru360.apk\` (disponible en Artifacts y Releases)"
+            if [ "${{ steps.keystore.outputs.used_ephemeral }}" = "true" ]; then
+              echo ""
+              echo "> **Importante:** Este build generó un keystore nuevo (\`android-keystore-GUARDAR-SECRETO\`). Descárgalo de Artifacts y guárdalo en GitHub Secrets como \`ANDROID_KEYSTORE_BASE64\` para que futuras versiones puedan actualizar la app sin desinstalar."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

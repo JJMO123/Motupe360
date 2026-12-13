@@ -617,6 +617,17 @@ export const uiText = {
     citySwitchAccept: 'Sí, ver {city}',
     citySwitchKeep: 'Seguir en {city}',
     citySwitchedToast: 'Guía actualizada a {city}',
+    cityStatusSoonLabel: 'Pronto',
+    cityStatusViewsSuffix: 'vistas 360°',
+    cityComingSoonBadge: 'Próximamente en 360°',
+    cityComingSoonTitle: '{city} pronto estará disponible',
+    cityComingSoonDesc:
+      'Aún estamos preparando las primeras vistas panorámicas en 360° para {city}. Apenas publiquemos la primera foto 360° de esta ciudad, se habilitarán automáticamente todas sus pestañas: guía, mapa, explorador y comunidad.',
+    cityComingSoonSpotsTitle: 'Próximos puntos previstos en {city}',
+    cityComingSoonExploreActive: 'Explorar {city} en 360°',
+    cityComingSoonChooseCity: 'Cambiar de ciudad',
+    citySwitchModalSoonNote:
+      '{city} aún está en preparación (pronto disponible). Si cambias ahora verás el aviso de próximo estreno.',
   },
   en: {
     welcomeTitle: 'Explore Peru in 360°!',
@@ -1200,5 +1211,16 @@ export const uiText = {
     citySwitchAccept: 'Yes, show {city}',
     citySwitchKeep: 'Stay on {city}',
     citySwitchedToast: 'Guide switched to {city}',
+    cityStatusSoonLabel: 'Soon',
+    cityStatusViewsSuffix: '360° views',
+    cityComingSoonBadge: 'Coming soon in 360°',
+    cityComingSoonTitle: '{city} is coming soon',
+    cityComingSoonDesc:
+      'We are still preparing the first 360° panoramic views for {city}. As soon as the first 360° photo for this city goes live, all tabs—guide, map, explore, and community—will unlock automatically.',
+    cityComingSoonSpotsTitle: 'Upcoming spots planned in {city}',
+    cityComingSoonExploreActive: 'Explore {city} in 360°',
+    cityComingSoonChooseCity: 'Switch city',
+    citySwitchModalSoonNote:
+      '{city} is still in preparation (coming soon). Switching now will show its upcoming release notice.',
   },
 } as const;

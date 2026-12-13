@@ -35,7 +35,12 @@ import type { BusinessCategory, BusinessRecord, GeoCoords, Language, PlaceEngage
 import { trackVisit } from '../utils/analytics';
 import { getPlanTierRank, mapBusinessDoc, parseBusinessPlanTier } from '../utils/businesses';
 import { fetchPlaceEngagementSummaries } from '../utils/cloudSync';
-import { formatDistanceCompact, haversineKm, useAllPlaces } from '../utils/customPlaces';
+import {
+  formatDistanceCompact,
+  hasCity360Views,
+  haversineKm,
+  useAllPlaces,
+} from '../utils/customPlaces';
 import { loadBusinessesCache, saveBusinessesCache } from '../utils/offlineCache';
 import { getVisitedPlaceIds, STORAGE_UPDATED_EVENT } from '../utils/storage';
 
@@ -414,6 +419,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
 
           {allCities.map((city) => {
             const active = cityScope === city.id;
+            const cityReady = hasCity360Views(allPlaces, city.id);
             return (
               <button
                 key={city.id}
@@ -430,6 +436,15 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
                   className={active ? 'text-white' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
                 />
                 <span>{city.shortName}</span>
+                {!cityReady && (
+                  <span
+                    className={`text-[10px] font-medium ${
+                      active ? 'text-white/85' : 'text-[#6F6A7A] dark:text-[#948F9E]'
+                    }`}
+                  >
+                    · {t.cityStatusSoonLabel}
+                  </span>
+                )}
               </button>
             );
           })}

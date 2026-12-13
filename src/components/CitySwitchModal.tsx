@@ -7,6 +7,7 @@ import { ResilientImage } from './ResilientImage';
 type CitySwitchModalProps = {
   activeCity: CityGuideConfig;
   suggestedCity: CityGuideConfig | null;
+  suggestedCityHas360?: boolean;
   lang: Language;
   onAccept: (nextCityId: string) => void;
   onDismiss: (suggestedCityId: string) => void;
@@ -15,6 +16,7 @@ type CitySwitchModalProps = {
 export const CitySwitchModal: React.FC<CitySwitchModalProps> = ({
   activeCity,
   suggestedCity,
+  suggestedCityHas360 = true,
   lang,
   onAccept,
   onDismiss,
@@ -168,6 +170,12 @@ export const CitySwitchModal: React.FC<CitySwitchModalProps> = ({
           <p className="mt-2 text-xs font-medium text-[#6F6A7A] dark:text-[#948F9E]">
             {suggestedCity.heroSubtitle[lang]}
           </p>
+
+          {!suggestedCityHas360 && (
+            <p className="mt-3 rounded-xl border border-[#E5BD0F]/60 bg-[#FFF7DF] px-3 py-2 text-xs font-semibold leading-relaxed text-[#785C00] dark:border-[#f3cf1f]/35 dark:bg-[#f3cf1f]/10 dark:text-[#f3cf1f]">
+              {t.citySwitchModalSoonNote.replace('{city}', suggestedCity.shortName)}
+            </p>
+          )}
 
           <div className="mt-5 flex flex-col gap-2.5">
             <button

@@ -23,7 +23,12 @@ import { uiText } from '../i18n/translations';
 import type { BusinessRecord, GeoCoords, Language } from '../types/app';
 import { trackVisit } from '../utils/analytics';
 import { mapBusinessDoc, parseBusinessPlanTier } from '../utils/businesses';
-import { formatDistanceCompact, haversineKm, useAllPlaces } from '../utils/customPlaces';
+import {
+  formatDistanceCompact,
+  hasCity360Views,
+  haversineKm,
+  useAllPlaces,
+} from '../utils/customPlaces';
 import { loadBusinessesCache } from '../utils/offlineCache';
 
 type MapScreenProps = {
@@ -492,6 +497,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({
         </button>
         {allCities.map((city) => {
           const active = cityScope === city.id;
+          const cityReady = hasCity360Views(allPlaces, city.id);
           return (
             <button
               key={city.id}
@@ -508,6 +514,15 @@ export const MapScreen: React.FC<MapScreenProps> = ({
                 className={active ? 'text-white' : 'text-[#FF5412] dark:text-[#f3cf1f]'}
               />
               <span>{city.shortName}</span>
+              {!cityReady && (
+                <span
+                  className={`text-[10px] font-medium ${
+                    active ? 'text-white/85' : 'text-[#6F6A7A] dark:text-[#948F9E]'
+                  }`}
+                >
+                  · {t.cityStatusSoonLabel}
+                </span>
+              )}
             </button>
           );
         })}

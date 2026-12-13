@@ -6,9 +6,16 @@
   "functions": {
     "api/share.ts": {
       "includeFiles": "{firebase-applet-config.json,dist/index.html}"
+    },
+    "api/assetlinks.ts": {
+      "includeFiles": "{firebase-applet-config.json,public/.well-known/assetlinks.json}"
     }
   },
   "rewrites": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "/api/assetlinks"
+    },
     {
       "source": "/share/(place|community|business)/([^/]+)",
       "destination": "/api/share?type=$1&id=$2"

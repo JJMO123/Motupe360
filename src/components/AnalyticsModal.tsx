@@ -4411,7 +4411,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                 <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
-                      1. Compilar APK Android 17 (Bubblewrap / PWABuilder)
+                      1. Compilar APK Android 17 (GitHub Actions automático)
                     </h4>
                     <button
                       type="button"
@@ -4431,20 +4431,19 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                   </div>
                   <ol className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
                     <li>
-                      <strong>Opción visual rápida:</strong> abre{' '}
-                      <span className="font-mono text-[#D92D4C] dark:text-[#f3cf1f]">pwabuilder.com</span>, pega{' '}
-                      <span className="font-mono">https://peruen360.vercel.app</span> y descarga el paquete{' '}
-                      <strong>Android (APK)</strong>.
+                      <strong>En GitHub Actions (1 clic):</strong> abre tu repositorio en GitHub →{' '}
+                      <strong>Actions</strong> → <strong>Compilar APK Android 17</strong> →{' '}
+                      <strong>Run workflow</strong>. Compilará <code className="font-mono">peru360.apk</code>, extraerá su huella SHA-256 real y actualizará <code className="font-mono">assetlinks.json</code> automáticamente.
                     </li>
                     <li>
-                      <strong>Opción CLI en tu PC:</strong> ejecuta{' '}
+                      <strong>Alternativa rápida:</strong> también puedes usar{' '}
+                      <span className="font-mono text-[#D92D4C] dark:text-[#f3cf1f]">pwabuilder.com</span> o{' '}
                       <code className="rounded bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[11px] dark:bg-[#161517]">
                         npx @bubblewrap/cli update && npx @bubblewrap/cli build
-                      </code>{' '}
-                      usando el archivo <code className="font-mono">twa-manifest.json</code> ya incluido en el proyecto.
+                      </code>.
                     </li>
                     <li>
-                      Sube el <code className="font-mono">app-release-signed.apk</code> a GitHub Releases y pega el link arriba.
+                      Pega el enlace del Release y la huella SHA-256 arriba: <code className="font-mono">/.well-known/assetlinks.json</code> la servirá automáticamente en vivo.
                     </li>
                   </ol>
                 </div>

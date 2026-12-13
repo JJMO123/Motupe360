@@ -216,3 +216,15 @@ export function formatDistanceCompact(km: number, lang: 'es' | 'en'): string {
     ? `${km.toFixed(1)} km · ~${driveMins} min`
     : `${km.toFixed(1)} km · ~${driveMins} min en mototaxi`;
 }
+
+export function countCity360Views(placesList: Place[], cityId: string): number {
+  return placesList.filter(
+    (p) =>
+      (p.cityId || 'motupe') === cityId &&
+      (Boolean(p.panoramaImage?.trim()) || Boolean(p.googleMapsEmbedUrl?.trim()))
+  ).length;
+}
+
+export function hasCity360Views(placesList: Place[], cityId: string): boolean {
+  return countCity360Views(placesList, cityId) > 0;
+}
