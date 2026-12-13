@@ -6,7 +6,7 @@ import type {
   PlaceHotspot,
   PracticalInfo,
   SuggestedRoute,
-} from '../types/app';
+} from '../types/app.js';
 
 export type {
   Coordinates,
