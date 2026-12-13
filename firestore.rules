@@ -821,6 +821,48 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidAndroidAppConfig(data) {
+      return data.keys().hasAll([
+          'apkUrl',
+          'versionName',
+          'minAndroidSdk',
+          'targetAndroidSdk',
+          'sha256Fingerprint',
+          'notesEs',
+          'notesEn',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'apkUrl',
+          'versionName',
+          'minAndroidSdk',
+          'targetAndroidSdk',
+          'sha256Fingerprint',
+          'notesEs',
+          'notesEn',
+          'updatedAt'
+        ])
+        && data.apkUrl is string
+        && data.apkUrl.size() <= 500
+        && (data.apkUrl == '' || data.apkUrl.matches('^https://.*$'))
+        && data.versionName is string
+        && data.versionName.size() >= 1
+        && data.versionName.size() <= 32
+        && data.minAndroidSdk is int
+        && data.minAndroidSdk >= 21
+        && data.minAndroidSdk <= 37
+        && data.targetAndroidSdk is int
+        && data.targetAndroidSdk >= 33
+        && data.targetAndroidSdk <= 37
+        && data.sha256Fingerprint is string
+        && data.sha256Fingerprint.size() <= 120
+        && data.notesEs is string
+        && data.notesEs.size() <= 240
+        && data.notesEn is string
+        && data.notesEn.size() <= 240
+        && data.updatedAt is timestamp;
+    }
+
     match /test/connection {
       allow get: if true;
     }
@@ -1216,6 +1258,32 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'android';
+      allow list: if isAdmin();
+      allow create: if isValidId(configId)
+        && configId == 'android'
+        && isAdmin()
+        && isValidAndroidAppConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && configId == 'android'
+        && isAdmin()
+        && isValidAndroidAppConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'apkUrl',
+          'versionName',
+          'minAndroidSdk',
+          'targetAndroidSdk',
+          'sha256Fingerprint',
+          'notesEs',
+          'notesEn',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(configId) && configId == 'android' && isAdmin();
     }
   }
 }

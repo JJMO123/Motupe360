@@ -11,6 +11,7 @@ import {
   QrCode,
   RefreshCw,
   Send,
+  Smartphone,
   Sun,
   Utensils,
   WifiOff,
@@ -18,11 +19,17 @@ import {
 } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import React, { useEffect, useMemo, useState } from 'react';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { SupportCreatorModal } from '../components/SupportCreatorModal';
 import { useAuth } from '../context/AuthContext';
 import { getCityById, useAllCities } from '../data/cities';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../firebase';
 import { Language, uiText } from '../i18n/translations';
+import {
+  isRunningInsideTWA,
+  isValidHttpsApkUrl,
+  useAndroidApkConfig,
+} from '../utils/androidApk';
 import { useAllPlaces } from '../utils/customPlaces';
 import {
   downloadAllOfflineAssets,
@@ -76,6 +83,9 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
     applyUpdate,
   } = usePWAUpdate();
   const { user } = useAuth();
+  const { config: apkConfig } = useAndroidApkConfig();
+  const inTWA = isRunningInsideTWA();
+  const hasApk = isValidHttpsApkUrl(apkConfig.apkUrl);
   const [offlineStatus, setOfflineStatus] = useState({
     cachedCount: 0,
     totalPanoramas: 11,
@@ -560,6 +570,47 @@ export const AboutMotupeScreen: React.FC<AboutMotupeScreenProps> = ({
             </div>
           </div>
         </section>
+
+        {/* Mobile App & Android 17 APK Card */}
+        {!inTWA && (
+          <section className="rounded-2xl border border-[#E2DFE7] bg-white p-5 shadow-[0_6px_20px_rgba(22,21,23,0.06)] dark:border-[#34313A] dark:bg-[#1F1E22] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] text-[#9E7B00] dark:border-[#f3cf1f]/40 dark:bg-[#28262C] dark:text-[#f3cf1f]">
+                  <Smartphone size={20} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-base font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      {t.androidInstallCardTitle}
+                    </h2>
+                    <span className="rounded-md bg-[#EFECE6] px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#4A4752] dark:bg-[#28262C] dark:text-[#f3cf1f]">
+                      Android {apkConfig.minAndroidSdk === 24 ? '7' : apkConfig.minAndroidSdk}–17 · v{apkConfig.versionName}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
+                    {t.androidInstallCardDesc}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex w-full shrink-0 flex-col gap-2 sm:w-64">
+                <PWAInstallButton variant="full" lang={lang} />
+                {hasApk && (
+                  <a
+                    href={apkConfig.apkUrl}
+                    download
+                    rel="noopener noreferrer"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#E5BD0F] bg-[#FFF7DF] px-4 text-xs font-bold text-[#161517] transition-colors hover:bg-[#f3cf1f] dark:border-[#f3cf1f]/45 dark:bg-[#28262C] dark:text-[#f3cf1f] dark:hover:bg-[#34313A]"
+                  >
+                    <Download size={15} />
+                    <span>{t.downloadApkBtn}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Suggest New 360° Spot Modal */}

@@ -24,7 +24,7 @@ async function startServer() {
 
   app.get('/share/:type/:id', async (req, res, next) => {
     const rawType = req.params.type;
-    if (rawType !== 'place' && rawType !== 'community') {
+    if (rawType !== 'place' && rawType !== 'community' && rawType !== 'business') {
       next();
       return;
     }

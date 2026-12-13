@@ -15,7 +15,7 @@ import {
   Tag,
   X,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getCityById, useAllCities } from '../data/cities';
 import { uiText } from '../i18n/translations';
@@ -60,6 +60,13 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
   const [activeAngleIdx, setActiveAngleIdx] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
+  const pushedHistoryRef = useRef(false);
+  const isFullscreenRef = useRef(false);
+  const showQRModalRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  isFullscreenRef.current = isFullscreen;
+  showQRModalRef.current = showQRModal;
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     setActiveAngleIdx(0);
@@ -133,6 +140,42 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [business, isFullscreen, showQRModal, angles.length, onClose]);
 
+  useEffect(() => {
+    if (!business) return;
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+
+    window.history.pushState({ peru360BizModal: business.id }, '');
+    pushedHistoryRef.current = true;
+
+    const handlePopState = () => {
+      if (!pushedHistoryRef.current) return;
+      if (showQRModalRef.current) {
+        setShowQRModal(false);
+        window.history.pushState({ peru360BizModal: business.id }, '');
+        return;
+      }
+      if (isFullscreenRef.current) {
+        setIsFullscreen(false);
+        window.history.pushState({ peru360BizModal: business.id }, '');
+        return;
+      }
+      pushedHistoryRef.current = false;
+      onCloseRef.current();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        const state = window.history.state as { peru360BizModal?: string } | null;
+        if (state?.peru360BizModal === business.id) {
+          window.history.back();
+        }
+      }
+    };
+  }, [business]);
+
   if (!business) return null;
 
   const activeAngle = angles[activeAngleIdx] ?? angles[0];
@@ -169,6 +212,25 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
       lang,
       user,
     });
+  };
+
+  const handleDirectionsTap = () => {
+    void trackVisit({
+      screen: 'businesses',
+      placeId: `biz_dir_${business.id}`,
+      lang,
+      user,
+    });
+  };
+
+  const handleShareTap = () => {
+    void trackVisit({
+      screen: 'businesses',
+      placeId: `biz_share_${business.id}`,
+      lang,
+      user,
+    });
+    setShowQRModal(true);
   };
 
   return (
@@ -462,6 +524,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                     href={`https://www.google.com/maps/dir/?api=1&destination=${business.latitude},${business.longitude}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={handleDirectionsTap}
                     className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-4 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412]/50 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A]"
                   >
                     <Navigation size={15} className="text-[#FF5412] dark:text-[#f3cf1f]" />
@@ -472,7 +535,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                 {shareUrl && (
                   <button
                     type="button"
-                    onClick={() => setShowQRModal(true)}
+                    onClick={handleShareTap}
                     className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-white px-4 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412]/50 hover:bg-[#EFECE6] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 cursor-pointer"
                   >
                     <QrCode size={15} className="text-[#FF5412] dark:text-[#f3cf1f]" />

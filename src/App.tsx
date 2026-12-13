@@ -16,14 +16,12 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AnalyticsModal } from './components/AnalyticsModal';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { BottomTabBar, TabKey } from './components/BottomTabBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { PWAInstallPromptModal } from './components/PWAInstallPromptModal';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
-import { QRCodeModal } from './components/QRCodeModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   getCityById,
@@ -33,18 +31,47 @@ import {
   useAllCities,
 } from './data/cities';
 import { getInitialLanguage, Language, saveLanguage, uiText } from './i18n/translations';
-import { AboutMotupeScreen } from './screens/AboutMotupeScreen';
-import { BusinessesScreen } from './screens/BusinessesScreen';
-import { CommunityScreen } from './screens/CommunityScreen';
-import { ExploreScreen } from './screens/ExploreScreen';
-import { GalleryScreen } from './screens/GalleryScreen';
-import { MapScreen } from './screens/MapScreen';
-import { Photo360Screen } from './screens/Photo360Screen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { trackVisit, VisitScreen } from './utils/analytics';
 import { GeoCoords, haversineKm } from './utils/customPlaces';
 import { usePWAUpdate } from './utils/pwaUpdates';
 import type { ThemeMode } from './types/app';
+
+const ExploreScreen = lazy(() =>
+  import('./screens/ExploreScreen').then((m) => ({ default: m.ExploreScreen }))
+);
+const MapScreen = lazy(() =>
+  import('./screens/MapScreen').then((m) => ({ default: m.MapScreen }))
+);
+const CommunityScreen = lazy(() =>
+  import('./screens/CommunityScreen').then((m) => ({ default: m.CommunityScreen }))
+);
+const BusinessesScreen = lazy(() =>
+  import('./screens/BusinessesScreen').then((m) => ({ default: m.BusinessesScreen }))
+);
+const AboutMotupeScreen = lazy(() =>
+  import('./screens/AboutMotupeScreen').then((m) => ({ default: m.AboutMotupeScreen }))
+);
+const GalleryScreen = lazy(() =>
+  import('./screens/GalleryScreen').then((m) => ({ default: m.GalleryScreen }))
+);
+const Photo360Screen = lazy(() =>
+  import('./screens/Photo360Screen').then((m) => ({ default: m.Photo360Screen }))
+);
+const AnalyticsModal = lazy(() =>
+  import('./components/AnalyticsModal').then((m) => ({ default: m.AnalyticsModal }))
+);
+const QRCodeModal = lazy(() =>
+  import('./components/QRCodeModal').then((m) => ({ default: m.QRCodeModal }))
+);
+
+function ScreenLoaderFallback() {
+  return (
+    <div className="flex min-h-[60dvh] items-center justify-center bg-[#F7F6F2] dark:bg-[#161517]">
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#FF5412] border-t-transparent dark:border-[#f3cf1f] dark:border-t-transparent" />
+    </div>
+  );
+}
 
 type AppRoute =
   | { screen: 'welcome' }
@@ -100,6 +127,12 @@ function parseAppRoute(): AppRoute {
       decodeURIComponent(pathname.slice('/share/community/'.length).replace(/\/+$/, '')) ||
       undefined;
     return { screen: 'tabs', tab: 'community', sharedPhotoId };
+  }
+  if (pathname.startsWith('/share/business/')) {
+    const highlightedBizId =
+      decodeURIComponent(pathname.slice('/share/business/'.length).replace(/\/+$/, '')) ||
+      undefined;
+    return { screen: 'tabs', tab: 'businesses', highlightedBizId };
   }
 
   return { screen: 'welcome' };
@@ -289,6 +322,13 @@ function AppContent({
   }, []);
 
   useEffect(() => {
+    if (route.screen === 'tabs' && route.tab === 'businesses' && activeCityId !== 'motupe') {
+      setActiveCityId('motupe');
+      saveActiveCityId('motupe');
+    }
+  }, [route, activeCityId]);
+
+  useEffect(() => {
     if (!authReady) return;
     let screen: VisitScreen = 'welcome';
     let placeId = '';
@@ -342,15 +382,17 @@ function AppContent({
       )}
 
       {route.screen === 'photo360' && (
-        <Photo360Screen
-          placeId={route.placeId}
-          onBack={() => navigateToTab(route.returnTab)}
-          onSelectPlace={(id) => navigateToPlace(id, route.returnTab)}
-          lang={lang}
-          onChangeLang={onChangeLang}
-          isTourActive={isTourActive}
-          onSetTourActive={setIsTourActive}
-        />
+        <Suspense fallback={<ScreenLoaderFallback />}>
+          <Photo360Screen
+            placeId={route.placeId}
+            onBack={() => navigateToTab(route.returnTab)}
+            onSelectPlace={(id) => navigateToPlace(id, route.returnTab)}
+            lang={lang}
+            onChangeLang={onChangeLang}
+            isTourActive={isTourActive}
+            onSetTourActive={setIsTourActive}
+          />
+        </Suspense>
       )}
 
       {route.screen === 'tabs' && (
@@ -929,54 +971,56 @@ function AppContent({
             </div>
           )}
 
-          {route.tab === 'explore' && (
-            <ExploreScreen
-              onSelectPlace={(place) => navigateToPlace(place.id, 'explore')}
-              lang={lang}
-              activeCityId={activeCityId}
-              onSelectCity={handleSelectCity}
-              onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
-            />
-          )}
-          {route.tab === 'map' && (
-            <MapScreen
-              onSelectPlace={(place) => navigateToPlace(place.id, 'map')}
-              lang={lang}
-              activeCityId={activeCityId}
-              onSelectCity={handleSelectCity}
-              onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
-            />
-          )}
-          {route.tab === 'community' && (
-            <CommunityScreen
-              lang={lang}
-              activeCityId={activeCityId}
-              onSelectCity={handleSelectCity}
-              highlightedPhotoId={route.sharedPhotoId}
-            />
-          )}
-          {route.tab === 'businesses' && (
-            <BusinessesScreen
-              lang={lang}
-              activeCityId={activeCityId}
-              onSelectCity={handleSelectCity}
-              highlightedBizId={route.highlightedBizId}
-            />
-          )}
-          {route.tab === 'about' && (
-            <AboutMotupeScreen
-              onExplore={() => navigateToTab('explore')}
-              onOpenAppQR={() => setShowAppQRModal(true)}
-              lang={lang}
-              activeCityId={activeCityId}
-            />
-          )}
-          {route.tab === 'gallery' && (
-            <GalleryScreen
-              onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')}
-              lang={lang}
-            />
-          )}
+          <Suspense fallback={<ScreenLoaderFallback />}>
+            {route.tab === 'explore' && (
+              <ExploreScreen
+                onSelectPlace={(place) => navigateToPlace(place.id, 'explore')}
+                lang={lang}
+                activeCityId={activeCityId}
+                onSelectCity={handleSelectCity}
+                onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
+              />
+            )}
+            {route.tab === 'map' && (
+              <MapScreen
+                onSelectPlace={(place) => navigateToPlace(place.id, 'map')}
+                lang={lang}
+                activeCityId={activeCityId}
+                onSelectCity={handleSelectCity}
+                onDetectedLocation={(coords) => checkCoordsForCitySwitch(coords, false)}
+              />
+            )}
+            {route.tab === 'community' && (
+              <CommunityScreen
+                lang={lang}
+                activeCityId={activeCityId}
+                onSelectCity={handleSelectCity}
+                highlightedPhotoId={route.sharedPhotoId}
+              />
+            )}
+            {route.tab === 'businesses' && (
+              <BusinessesScreen
+                lang={lang}
+                activeCityId={activeCityId}
+                onSelectCity={handleSelectCity}
+                highlightedBizId={route.highlightedBizId}
+              />
+            )}
+            {route.tab === 'about' && (
+              <AboutMotupeScreen
+                onExplore={() => navigateToTab('explore')}
+                onOpenAppQR={() => setShowAppQRModal(true)}
+                lang={lang}
+                activeCityId={activeCityId}
+              />
+            )}
+            {route.tab === 'gallery' && (
+              <GalleryScreen
+                onSelectPlaceId={(id) => navigateToPlace(id, 'gallery')}
+                lang={lang}
+              />
+            )}
+          </Suspense>
           <BottomTabBar
             activeTab={route.tab}
             onSelectTab={navigateToTab}
@@ -987,20 +1031,28 @@ function AppContent({
         </div>
       )}
 
-      <QRCodeModal
-        isOpen={showAppQRModal}
-        onClose={() => setShowAppQRModal(false)}
-        url={`${window.location.origin}/`}
-        label={t.qrAppLabel}
-        lang={lang}
-      />
+      {showAppQRModal && (
+        <Suspense fallback={null}>
+          <QRCodeModal
+            isOpen={showAppQRModal}
+            onClose={() => setShowAppQRModal(false)}
+            url={`${window.location.origin}/`}
+            label={t.qrAppLabel}
+            lang={lang}
+          />
+        </Suspense>
+      )}
 
-      <AnalyticsModal
-        isOpen={showAnalyticsModal}
-        onClose={() => setShowAnalyticsModal(false)}
-        lang={lang}
-        activeCityId={activeCityId}
-      />
+      {showAnalyticsModal && (
+        <Suspense fallback={null}>
+          <AnalyticsModal
+            isOpen={showAnalyticsModal}
+            onClose={() => setShowAnalyticsModal(false)}
+            lang={lang}
+            activeCityId={activeCityId}
+          />
+        </Suspense>
+      )}
 
       {authError && route.screen !== 'photo360' && (
         <div

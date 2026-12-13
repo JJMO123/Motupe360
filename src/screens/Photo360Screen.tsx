@@ -26,7 +26,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BusinessDetailModal } from '../components/BusinessDetailModal';
 import { LocationMap } from '../components/LocationMap';
 import { PanoramaViewer } from '../components/PanoramaViewer';
@@ -361,6 +361,48 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
+  const pushedOverlayRef = useRef(false);
+  const overlayOpen = isFullscreen || showQRModal;
+  useEffect(() => {
+    if (!overlayOpen) {
+      if (pushedOverlayRef.current) {
+        pushedOverlayRef.current = false;
+        const state = window.history.state as { peru360Overlay?: boolean } | null;
+        if (state?.peru360Overlay) {
+          window.history.back();
+        }
+      }
+      return;
+    }
+
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+    if (!pushedOverlayRef.current) {
+      window.history.pushState({ peru360Overlay: true }, '');
+      pushedOverlayRef.current = true;
+    }
+
+    const onPopState = () => {
+      if (!pushedOverlayRef.current) return;
+      pushedOverlayRef.current = false;
+      setShowQRModal(false);
+      setIsFullscreen(false);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowQRModal(false);
+        setIsFullscreen(false);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [overlayOpen]);
+
   useEffect(() => {
     if (!place) return;
     const loc = getPlaceText(place, lang);
@@ -543,7 +585,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
   const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${coordinates.latitude},${coordinates.longitude}`;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#F7F6F2] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2]">
+    <div className="flex min-h-[100dvh] flex-col bg-[#F7F6F2] text-[#161517] dark:bg-[#161517] dark:text-[#F7F6F2] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {/* 360 Panorama Viewer Container */}
       <div
         className={
@@ -792,7 +834,7 @@ export const Photo360Screen: React.FC<Photo360ScreenProps> = ({
 
       {/* Scrollable Place Details */}
       {!isFullscreen && (
-        <div className="mx-auto w-full max-w-4xl flex-1 pb-12">
+        <div className="mx-auto w-full max-w-4xl flex-1 pb-[max(3rem,env(safe-area-inset-bottom))]">
           {/* Quick Key Locations Jump Bar */}
           {cityPlaces.length > 1 && (
             <div className="border-b border-[#ECE8F0] bg-[#F7F6F2] px-4 py-3 dark:border-[#2A2830] dark:bg-[#161517] sm:px-6">

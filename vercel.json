@@ -10,15 +10,23 @@
   },
   "rewrites": [
     {
-      "source": "/share/(place|community)/([^/]+)",
+      "source": "/share/(place|community|business)/([^/]+)",
       "destination": "/api/share?type=$1&id=$2"
     },
     {
-      "source": "/((?!api/|share/|assets/|vendor/|pwa-|apple-touch-icon|sw\\.js|workbox-|version\\.json|manifest\\.webmanifest).*)",
+      "source": "/((?!api/|share/|assets/|vendor/|\\.well-known/|pwa-|apple-touch-icon|sw\\.js|workbox-|version\\.json|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    },
     {
       "source": "/",
       "headers": [

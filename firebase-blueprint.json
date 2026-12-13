@@ -1023,6 +1023,55 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AndroidAppConfig": {
+      "title": "AndroidAppConfig",
+      "description": "Public Android APK download URL, target SDK (Android 17 / API 37), and SHA-256 TWA fingerprint managed by admin.",
+      "type": "object",
+      "properties": {
+        "apkUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$"
+        },
+        "versionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "minAndroidSdk": {
+          "type": "integer"
+        },
+        "targetAndroidSdk": {
+          "type": "integer"
+        },
+        "sha256Fingerprint": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notesEs": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "notesEn": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "apkUrl",
+        "versionName",
+        "minAndroidSdk",
+        "targetAndroidSdk",
+        "sha256Fingerprint",
+        "notesEs",
+        "notesEn",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1085,6 +1134,10 @@
     "/business_inquiries/{inquiryId}": {
       "schema": { "$ref": "#/entities/BusinessInquiry" },
       "description": "Membership plan inquiries from local businesses, readable by admin only."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AndroidAppConfig" },
+      "description": "App distribution configuration (Android APK download URL, TWA SHA-256 fingerprint, target SDK 37)."
     }
   }
 }

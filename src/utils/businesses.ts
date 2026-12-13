@@ -38,7 +38,7 @@ export function getPlanTierRank(tier: BusinessPlanTier): number {
 
 export function getBusinessShareUrl(bizId: string): string {
   if (typeof window === 'undefined') return '';
-  return `${window.location.origin}/#/businesses?biz=${encodeURIComponent(bizId)}`;
+  return `${window.location.origin}/share/business/${encodeURIComponent(bizId)}`;
 }
 
 export function mapBusinessDoc(docSnap: {

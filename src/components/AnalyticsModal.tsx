@@ -18,10 +18,12 @@ import {
   CalendarDays,
   Camera,
   Check,
+  CheckCircle2,
   Compass,
   Copy,
   Eye,
   FileBarChart2,
+  FileDown,
   Flag,
   Globe2,
   ImagePlus,
@@ -35,6 +37,7 @@ import {
   QrCode,
   RefreshCw,
   RotateCcw,
+  ShieldCheck,
   Smartphone,
   Store,
   Trash2,
@@ -79,6 +82,7 @@ import {
   BusinessRecord,
   deleteBusinessPhoto,
   fetchBusinessPhotos,
+  getBusinessShareUrl,
   mapBusinessDoc,
   updateBusinessPhoto,
 } from '../utils/businesses';
@@ -90,6 +94,13 @@ import {
   mapCustomPlaceDoc,
   placeToCustomPlaceRecord,
 } from '../utils/customPlaces';
+import {
+  buildAssetLinksJson,
+  DEFAULT_ANDROID_APK_CONFIG,
+  fetchAndroidApkConfig,
+  isValidHttpsApkUrl,
+  saveAndroidApkConfig,
+} from '../utils/androidApk';
 import {
   uploadHighResPhotoWithFallback,
   uploadPanorama4KWithFallback,
@@ -186,7 +197,15 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const allCities = useAllCities();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'places' | 'cities' | 'community' | 'businesses' | 'users' | 'comments' | 'reports'
+    | 'overview'
+    | 'places'
+    | 'cities'
+    | 'community'
+    | 'businesses'
+    | 'android'
+    | 'users'
+    | 'comments'
+    | 'reports'
   >('overview');
 
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
@@ -317,6 +336,20 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
   const [cityFormError, setCityFormError] = useState<string | null>(null);
   const [savingCity, setSavingCity] = useState(false);
   const cityHeroFileRef = useRef<HTMLInputElement | null>(null);
+
+  // Android 17 & APK distribution state
+  const [androidApkUrl, setAndroidApkUrl] = useState(DEFAULT_ANDROID_APK_CONFIG.apkUrl);
+  const [androidVersionName, setAndroidVersionName] = useState(DEFAULT_ANDROID_APK_CONFIG.versionName);
+  const [androidMinSdk, setAndroidMinSdk] = useState(String(DEFAULT_ANDROID_APK_CONFIG.minAndroidSdk));
+  const [androidTargetSdk, setAndroidTargetSdk] = useState(String(DEFAULT_ANDROID_APK_CONFIG.targetAndroidSdk));
+  const [androidSha256, setAndroidSha256] = useState(DEFAULT_ANDROID_APK_CONFIG.sha256Fingerprint);
+  const [androidNotesEs, setAndroidNotesEs] = useState(DEFAULT_ANDROID_APK_CONFIG.notesEs);
+  const [androidNotesEn, setAndroidNotesEn] = useState(DEFAULT_ANDROID_APK_CONFIG.notesEn);
+  const [savingAndroid, setSavingAndroid] = useState(false);
+  const [androidError, setAndroidError] = useState<string | null>(null);
+  const [androidSavedOk, setAndroidSavedOk] = useState(false);
+  const [copiedAssetLinks, setCopiedAssetLinks] = useState(false);
+  const [copiedBubblewrapCmd, setCopiedBubblewrapCmd] = useState(false);
 
   const t = uiText[lang];
 
@@ -486,6 +519,15 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       );
 
       setCustomPlaces(customPlacesSnap.docs.map(mapCustomPlaceDoc));
+
+      const apkCfg = await fetchAndroidApkConfig(true);
+      setAndroidApkUrl(apkCfg.apkUrl);
+      setAndroidVersionName(apkCfg.versionName);
+      setAndroidMinSdk(String(apkCfg.minAndroidSdk));
+      setAndroidTargetSdk(String(apkCfg.targetAndroidSdk));
+      setAndroidSha256(apkCfg.sha256Fingerprint);
+      setAndroidNotesEs(apkCfg.notesEs);
+      setAndroidNotesEn(apkCfg.notesEn);
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, 'analytics_admin_dashboard');
     } finally {
@@ -588,17 +630,31 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     const desktopCount = visits.length - mobileCount;
 
     const placeCounts = new Map<string, number>();
-    const businessEngagement = new Map<string, { views: number; waClicks: number }>();
+    const businessEngagement = new Map<
+      string,
+      { views: number; waClicks: number; dirClicks: number; shares: number }
+    >();
+    const emptyBizStats = () => ({ views: 0, waClicks: 0, dirClicks: 0, shares: 0 });
     for (const v of visits) {
       if (v.placeId.startsWith('biz_view_')) {
         const bizId = v.placeId.slice('biz_view_'.length);
-        const cur = businessEngagement.get(bizId) ?? { views: 0, waClicks: 0 };
+        const cur = businessEngagement.get(bizId) ?? emptyBizStats();
         cur.views += 1;
         businessEngagement.set(bizId, cur);
       } else if (v.placeId.startsWith('biz_wa_')) {
         const bizId = v.placeId.slice('biz_wa_'.length);
-        const cur = businessEngagement.get(bizId) ?? { views: 0, waClicks: 0 };
+        const cur = businessEngagement.get(bizId) ?? emptyBizStats();
         cur.waClicks += 1;
+        businessEngagement.set(bizId, cur);
+      } else if (v.placeId.startsWith('biz_dir_')) {
+        const bizId = v.placeId.slice('biz_dir_'.length);
+        const cur = businessEngagement.get(bizId) ?? emptyBizStats();
+        cur.dirClicks += 1;
+        businessEngagement.set(bizId, cur);
+      } else if (v.placeId.startsWith('biz_share_')) {
+        const bizId = v.placeId.slice('biz_share_'.length);
+        const cur = businessEngagement.get(bizId) ?? emptyBizStats();
+        cur.shares += 1;
         businessEngagement.set(bizId, cur);
       } else if (v.placeId) {
         placeCounts.set(v.placeId, (placeCounts.get(v.placeId) ?? 0) + 1);
@@ -1623,6 +1679,41 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
     }
   };
 
+  const handleSaveAndroidConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAndroidError(null);
+    setAndroidSavedOk(false);
+    const trimmedUrl = androidApkUrl.trim();
+    if (trimmedUrl && !isValidHttpsApkUrl(trimmedUrl)) {
+      setAndroidError('El enlace del archivo APK debe comenzar con https://');
+      return;
+    }
+    setSavingAndroid(true);
+    try {
+      const saved = await saveAndroidApkConfig({
+        apkUrl: trimmedUrl,
+        versionName: androidVersionName.trim() || '1.2.1',
+        minAndroidSdk: Number(androidMinSdk) || 24,
+        targetAndroidSdk: Number(androidTargetSdk) || 37,
+        sha256Fingerprint: androidSha256.trim(),
+        notesEs: androidNotesEs.trim(),
+        notesEn: androidNotesEn.trim(),
+      });
+      setAndroidApkUrl(saved.apkUrl);
+      setAndroidVersionName(saved.versionName);
+      setAndroidMinSdk(String(saved.minAndroidSdk));
+      setAndroidTargetSdk(String(saved.targetAndroidSdk));
+      setAndroidSha256(saved.sha256Fingerprint);
+      setAndroidNotesEs(saved.notesEs);
+      setAndroidNotesEn(saved.notesEn);
+      setAndroidSavedOk(true);
+    } catch (err) {
+      setAndroidError(err instanceof Error ? err.message : 'No se pudo guardar la configuración APK.');
+    } finally {
+      setSavingAndroid(false);
+    }
+  };
+
   if (!isOpen || !isAdmin) return null;
 
   return (
@@ -1735,6 +1826,18 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             <span>
               {t.analyticsTabBusinesses} ({businesses.length})
             </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('android')}
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'android'
+                ? 'bg-gradient-to-r from-[#FF5412] to-[#F42B6E] text-white'
+                : 'text-[#4A4752] hover:bg-[#EFECE6] dark:text-[#C6C2CE] dark:hover:bg-[#28262C]'
+            }`}
+          >
+            <Smartphone size={12} />
+            <span>{t.adminApkTab}</span>
           </button>
           <button
             type="button"
@@ -3378,6 +3481,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                       const engagement = stats.businessEngagement.get(biz.id) ?? {
                         views: 0,
                         waClicks: 0,
+                        dirClicks: 0,
+                        shares: 0,
                       };
                       const planLabel =
                         biz.planTier === 'tourist'
@@ -3424,8 +3529,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                                         : `${t.adminExpiresInPrefix} ${daysLeft} ${t.adminExpiresInSuffix}`}
                                   </span>
                                 </p>
-                                <p className="mt-0.5 text-[11px] font-medium text-[#6F6A7A] dark:text-[#948F9E]">
-                                  {engagement.views} vistas · {engagement.waClicks} clics WhatsApp
+                                <p className="mt-0.5 text-[11px] font-medium tabular-nums text-[#6F6A7A] dark:text-[#948F9E]">
+                                  {engagement.views} vistas · {engagement.waClicks} WA · {engagement.dirClicks} {t.directionsClicksLabel} · {engagement.shares} {t.sharesCountLabel}
                                 </p>
                               </div>
                             </div>
@@ -4136,6 +4241,243 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
             </div>
           )}
 
+          {activeTab === 'android' && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#E5BD0F] bg-[#FFFDF5] p-4 shadow-xs dark:border-[#f3cf1f]/40 dark:bg-[#1F1E22]">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3cf1f] text-[#161517]">
+                    <ShieldCheck size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      Preparación Android 17 (API 37) y Distribución APK
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
+                      La app web ya incluye manifiesto TWA (<code className="font-mono">twa-manifest.json</code>) con{' '}
+                      <strong className="text-[#161517] dark:text-[#F7F6F2]">targetSdkVersion: 37</strong>, renderizado{' '}
+                      <em>edge-to-edge</em>, orientación adaptable y soporte para gestos atrás predictivos. Cuando compiles el archivo{' '}
+                      <code className="font-mono">.apk</code> firmado, pega aquí su enlace HTTPS para activar el botón{' '}
+                      <strong>«Descargar APK»</strong> en todos los celulares Android.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e) => void handleSaveAndroidConfig(e)}
+                className="space-y-3 rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
+                    Enlace público del APK y versión
+                  </h4>
+                  {isValidHttpsApkUrl(androidApkUrl) && (
+                    <a
+                      href={androidApkUrl.trim()}
+                      download
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#FFF7DF] px-3 py-1 text-[11px] font-bold text-[#785C00] hover:bg-[#f3cf1f] hover:text-[#161517] dark:bg-[#f3cf1f]/15 dark:text-[#f3cf1f]"
+                    >
+                      <FileDown size={12} />
+                      <span>Probar descarga</span>
+                    </a>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                    URL directa de descarga del archivo .apk (GitHub Releases, Firebase Storage, etc.)
+                  </label>
+                  <input
+                    type="url"
+                    maxLength={500}
+                    value={androidApkUrl}
+                    onChange={(e) => {
+                      setAndroidApkUrl(e.target.value);
+                      setAndroidSavedOk(false);
+                    }}
+                    placeholder="https://github.com/JJMO123/Motupe360/releases/download/v1.2.1/peru360.apk"
+                    className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] placeholder:text-[#6F6A7A] focus:border-[#FF5412] focus:outline-none dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2] dark:placeholder:text-[#948F9E] dark:focus:border-[#f3cf1f]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                      Versión APK
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={32}
+                      value={androidVersionName}
+                      onChange={(e) => setAndroidVersionName(e.target.value)}
+                      placeholder="1.2.1"
+                      className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs font-semibold text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                      Min SDK (Android 7 = 24)
+                    </label>
+                    <input
+                      type="number"
+                      min={21}
+                      max={37}
+                      value={androidMinSdk}
+                      onChange={(e) => setAndroidMinSdk(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs font-semibold text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                      Target SDK (Android 17 = 37)
+                    </label>
+                    <input
+                      type="number"
+                      min={33}
+                      max={37}
+                      value={androidTargetSdk}
+                      onChange={(e) => setAndroidTargetSdk(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs font-semibold text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                    Huella SHA-256 de tu firma keystore (para quitar barra de navegador en el APK)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={androidSha256}
+                    onChange={(e) => setAndroidSha256(e.target.value)}
+                    placeholder="AA:BB:CC:DD:...:FF"
+                    className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 font-mono text-[11px] text-[#161517] placeholder:text-[#6F6A7A] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                      Nota visible (Español)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={240}
+                      value={androidNotesEs}
+                      onChange={(e) => setAndroidNotesEs(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#4A4752] dark:text-[#C6C2CE]">
+                      Nota visible (Inglés)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={240}
+                      value={androidNotesEn}
+                      onChange={(e) => setAndroidNotesEn(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#E2DFE7] bg-[#F7F6F2] px-3 py-2 text-xs text-[#161517] dark:border-[#34313A] dark:bg-[#161517] dark:text-[#F7F6F2]"
+                    />
+                  </div>
+                </div>
+
+                {androidError && (
+                  <p className="text-xs font-semibold text-red-600 dark:text-red-400">{androidError}</p>
+                )}
+                {androidSavedOk && (
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 size={14} />
+                    <span>Configuración Android / APK guardada en la nube.</span>
+                  </p>
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingAndroid}
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-gradient-to-r from-[#FF5412] to-[#F42B6E] px-5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                  >
+                    {savingAndroid && <Loader2 size={14} className="animate-spin" />}
+                    <span>Guardar configuración APK</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Build APK instructions + assetlinks.json generator */}
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      1. Compilar APK Android 17 (Bubblewrap / PWABuilder)
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cmd =
+                          'npx @bubblewrap/cli update && npx @bubblewrap/cli build';
+                        void navigator.clipboard.writeText(cmd).then(() => {
+                          setCopiedBubblewrapCmd(true);
+                          window.setTimeout(() => setCopiedBubblewrapCmd(false), 2000);
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#EFECE6] px-2.5 py-1 text-[10px] font-bold text-[#161517] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                    >
+                      {copiedBubblewrapCmd ? <Check size={11} /> : <Copy size={11} />}
+                      <span>{copiedBubblewrapCmd ? 'Copiado' : 'Copiar comando'}</span>
+                    </button>
+                  </div>
+                  <ol className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
+                    <li>
+                      <strong>Opción visual rápida:</strong> abre{' '}
+                      <span className="font-mono text-[#D92D4C] dark:text-[#f3cf1f]">pwabuilder.com</span>, pega{' '}
+                      <span className="font-mono">https://peruen360.vercel.app</span> y descarga el paquete{' '}
+                      <strong>Android (APK)</strong>.
+                    </li>
+                    <li>
+                      <strong>Opción CLI en tu PC:</strong> ejecuta{' '}
+                      <code className="rounded bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[11px] dark:bg-[#161517]">
+                        npx @bubblewrap/cli update && npx @bubblewrap/cli build
+                      </code>{' '}
+                      usando el archivo <code className="font-mono">twa-manifest.json</code> ya incluido en el proyecto.
+                    </li>
+                    <li>
+                      Sube el <code className="font-mono">app-release-signed.apk</code> a GitHub Releases y pega el link arriba.
+                    </li>
+                  </ol>
+                </div>
+
+                <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-[#161517] dark:text-[#F7F6F2]">
+                      2. Contenido para public/.well-known/assetlinks.json
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard
+                          .writeText(buildAssetLinksJson(androidSha256))
+                          .then(() => {
+                            setCopiedAssetLinks(true);
+                            window.setTimeout(() => setCopiedAssetLinks(false), 2000);
+                          });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#EFECE6] px-2.5 py-1 text-[10px] font-bold text-[#161517] dark:bg-[#28262C] dark:text-[#F7F6F2] cursor-pointer"
+                    >
+                      {copiedAssetLinks ? <Check size={11} /> : <Copy size={11} />}
+                      <span>{copiedAssetLinks ? 'Copiado' : 'Copiar JSON'}</span>
+                    </button>
+                  </div>
+                  <pre className="mt-2.5 max-h-40 overflow-auto rounded-lg bg-[#F7F6F2] p-2.5 font-mono text-[10px] leading-relaxed text-[#161517] dark:bg-[#161517] dark:text-[#C6C2CE]">
+                    {buildAssetLinksJson(androidSha256)}
+                  </pre>
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeTab === 'users' && (
             <div className="rounded-xl border border-[#E2DFE7] bg-white p-4 shadow-xs dark:border-[#34313A] dark:bg-[#1F1E22]">
               <h3 className="mb-3 text-sm font-bold text-[#161517] dark:text-[#F7F6F2]">
@@ -4293,16 +4635,25 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
       />
 
       {bizReportTarget && (() => {
-        const engagement = stats.businessEngagement.get(bizReportTarget.id) ?? { views: 0, waClicks: 0 };
-        const ctr = engagement.views > 0 ? ((engagement.waClicks / engagement.views) * 100).toFixed(1) : '0.0';
+        const engagement = stats.businessEngagement.get(bizReportTarget.id) ?? {
+          views: 0,
+          waClicks: 0,
+          dirClicks: 0,
+          shares: 0,
+        };
+        const totalActions = engagement.waClicks + engagement.dirClicks + engagement.shares;
+        const ctr = engagement.views > 0 ? ((totalActions / engagement.views) * 100).toFixed(1) : '0.0';
         const daysLeft = Math.ceil((bizReportTarget.membershipExpiresAtMs - Date.now()) / (24 * 60 * 60 * 1000));
+        const shareUrl = getBusinessShareUrl(bizReportTarget.id);
         const reportText = [
           `📊 Reporte Perú en 360° — ${bizReportTarget.name}`,
           `📍 Ciudad: ${getCityById(bizReportTarget.cityId).name}`,
           `👁️ Vistas de ficha/360°: ${engagement.views}`,
-          `💬 Clics en WhatsApp: ${engagement.waClicks} (Conversión: ${ctr}%)`,
+          `💬 Clics en WhatsApp: ${engagement.waClicks}`,
+          `🗺️ Clics en Cómo llegar: ${engagement.dirClicks}`,
+          `🔗 Veces compartido/QR: ${engagement.shares} (Interacción total: ${ctr}%)`,
           `⏳ Membresía: ${daysLeft <= 0 ? 'Vencida' : `${daysLeft} días restantes`}`,
-          `🔗 Ver ficha: ${window.location.origin}/#/businesses?biz=${encodeURIComponent(bizReportTarget.id)}`,
+          `🌐 Ver ficha: ${shareUrl}`,
         ].join('\n');
         const cleanWa = bizReportTarget.whatsapp.replace(/[^0-9]/g, '');
         return (
@@ -4327,22 +4678,28 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
                   <X size={18} />
                 </button>
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-[#F7F6F2] p-3 dark:bg-[#28262C]">
-                  <div className="text-xl font-extrabold">{engagement.views}</div>
+              <div className="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                <div className="rounded-xl bg-[#F7F6F2] p-2.5 dark:bg-[#28262C]">
+                  <div className="text-lg font-extrabold tabular-nums">{engagement.views}</div>
                   <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Vistas</div>
                 </div>
-                <div className="rounded-xl bg-[#F7F6F2] p-3 dark:bg-[#28262C]">
-                  <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                <div className="rounded-xl bg-[#F7F6F2] p-2.5 dark:bg-[#28262C]">
+                  <div className="text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
                     {engagement.waClicks}
                   </div>
-                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Clics WA</div>
+                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">WhatsApp</div>
                 </div>
-                <div className="rounded-xl bg-[#F7F6F2] p-3 dark:bg-[#28262C]">
-                  <div className="text-xl font-extrabold text-[#FF5412] dark:text-[#f3cf1f]">
-                    {ctr}%
+                <div className="rounded-xl bg-[#F7F6F2] p-2.5 dark:bg-[#28262C]">
+                  <div className="text-lg font-extrabold tabular-nums text-[#FF5412] dark:text-[#f3cf1f]">
+                    {engagement.dirClicks}
                   </div>
-                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Conversión</div>
+                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Cómo llegar</div>
+                </div>
+                <div className="rounded-xl bg-[#F7F6F2] p-2.5 dark:bg-[#28262C]">
+                  <div className="text-lg font-extrabold tabular-nums text-[#D92D4C] dark:text-[#FF7A4D]">
+                    {engagement.shares}
+                  </div>
+                  <div className="text-[11px] text-[#6F6A7A] dark:text-[#948F9E]">Compartidos</div>
                 </div>
               </div>
               <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-[#F7F6F2] p-3 text-xs leading-relaxed text-[#4A4752] dark:bg-[#161517] dark:text-[#C6C2CE]">
@@ -4379,7 +4736,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({
         <QRCodeModal
           isOpen
           onClose={() => setBizQrTarget(null)}
-          url={`${window.location.origin}/#/businesses?biz=${encodeURIComponent(bizQrTarget.id)}`}
+          url={getBusinessShareUrl(bizQrTarget.id)}
           label={bizQrTarget.name}
           subtitle={`${getCityById(bizQrTarget.cityId).name} · ${bizQrTarget.address}`}
           lang={lang}

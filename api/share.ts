@@ -46,7 +46,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const rawType = getQueryParam(req, 'type');
-  const shareType = rawType === 'community' ? 'community' : 'place';
+  const shareType =
+    rawType === 'community' ? 'community' : rawType === 'business' ? 'business' : 'place';
   const rawId = getQueryParam(req, 'id');
 
   const protoHeader = getHeaderValue(req.headers, 'x-forwarded-proto');

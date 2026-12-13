@@ -8,7 +8,7 @@ const DEFAULT_DESCRIPTION =
   'Explora los lugares turísticos e históricos del Perú con fotografías panorámicas 360°, mapas interactivos y audioguía.';
 const DEFAULT_IMAGE_PATH = '/assets/thumbnails/plaza_frontis_iglesia.png';
 
-type ShareEntityType = 'place' | 'community';
+type ShareEntityType = 'place' | 'community' | 'business';
 
 type FirebaseConfigInfo = {
   projectId: string;
@@ -241,6 +241,25 @@ export async function renderSharePageHtml(params: {
         : authorName
           ? `Recuerdo 360° en ${locationName || 'Perú'} compartido por ${authorName}.`
           : DEFAULT_DESCRIPTION;
+      imageUrl = resolveHttpsImageUrl(photoUrl, cleanOrigin);
+    }
+  } else if (params.type === 'business') {
+    const fields = await fetchPublicFirestoreDoc('businesses', safeId);
+    const status = fields ? readStringField(fields, 'status') : '';
+    if (fields && status !== 'paused') {
+      const bizName = readStringField(fields, 'name');
+      const bizAddress = readStringField(fields, 'address');
+      const bizDesc = readStringField(fields, 'description');
+      const promoText = readStringField(fields, 'promoText');
+      const photoUrl = readStringField(fields, 'imageDataUrl');
+
+      title = bizName
+        ? `${bizName} · Negocio 360° · Perú en 360°`
+        : 'Negocio Aliado · Perú en 360°';
+      const summaryParts = [promoText, bizAddress, bizDesc].filter(Boolean);
+      description = summaryParts.length
+        ? summaryParts.join(' · ').slice(0, 220)
+        : DEFAULT_DESCRIPTION;
       imageUrl = resolveHttpsImageUrl(photoUrl, cleanOrigin);
     }
   }

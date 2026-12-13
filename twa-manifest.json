@@ -1,0 +1,65 @@
+{
+  "packageId": "app.vercel.peruen360.twa",
+  "host": "peruen360.vercel.app",
+  "name": "Perú en 360°",
+  "launcherName": "Perú 360°",
+  "display": "standalone",
+  "themeColor": "#161517",
+  "themeColorDark": "#161517",
+  "navigationColor": "#161517",
+  "navigationColorDark": "#161517",
+  "navigationDividerColor": "#2A2830",
+  "navigationDividerColorDark": "#2A2830",
+  "backgroundColor": "#161517",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://peruen360.vercel.app/pwa-512x512.png",
+  "maskableIconUrl": "https://peruen360.vercel.app/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "peruen360"
+  },
+  "appVersionName": "1.2.1",
+  "appVersionCode": 3,
+  "shortcuts": [
+    {
+      "name": "Explorar 360°",
+      "shortName": "Explorar",
+      "url": "https://peruen360.vercel.app/#/explore",
+      "chosenIconUrl": "https://peruen360.vercel.app/pwa-192x192.png"
+    },
+    {
+      "name": "Mapa 360°",
+      "shortName": "Mapa",
+      "url": "https://peruen360.vercel.app/#/map",
+      "chosenIconUrl": "https://peruen360.vercel.app/pwa-192x192.png"
+    },
+    {
+      "name": "Negocios Aliados",
+      "shortName": "Negocios",
+      "url": "https://peruen360.vercel.app/#/businesses",
+      "chosenIconUrl": "https://peruen360.vercel.app/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://peruen360.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://peruen360.vercel.app/",
+  "minSdkVersion": 24,
+  "targetSdkVersion": 37,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": []
+}

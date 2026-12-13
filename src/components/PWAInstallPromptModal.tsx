@@ -1,7 +1,13 @@
-import { Download, Share, Smartphone, X } from 'lucide-react';
+import { Download, FileDown, Share, Smartphone, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { Language, uiText } from '../i18n/translations';
+import {
+  isAndroidDevice,
+  isRunningInsideTWA,
+  isValidHttpsApkUrl,
+  useAndroidApkConfig,
+} from '../utils/androidApk';
 
 const INSTALL_DISMISSED_KEY = 'motupe360_install_modal_dismissed';
 
@@ -15,13 +21,18 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
   canShow = true,
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const { config: apkConfig } = useAndroidApkConfig();
   const [isOpen, setIsOpen] = useState(false);
   const [showBrowserSteps, setShowBrowserSteps] = useState(false);
   const t = uiText[lang];
 
+  const isAndroid = isAndroidDevice();
+  const inTWA = isRunningInsideTWA();
+  const hasApk = isValidHttpsApkUrl(apkConfig.apkUrl);
+
   useEffect(() => {
     if (!canShow) return;
-    if (isInstalled) {
+    if (isInstalled || inTWA) {
       setIsOpen(false);
       return;
     }
@@ -38,7 +49,7 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
     }, 450);
 
     return () => window.clearTimeout(timer);
-  }, [canShow, isInstalled]);
+  }, [canShow, isInstalled, inTWA]);
 
   const handleClose = () => {
     setIsOpen(false);
@@ -60,11 +71,11 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
     setShowBrowserSteps(true);
   };
 
-  if (!isOpen || isInstalled) return null;
+  if (!isOpen || isInstalled || inTWA) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#161517]/65 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#161517]/65 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pwa-install-prompt-title"
@@ -103,6 +114,12 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
         <p className="mt-3.5 text-[15px] leading-relaxed text-[#4A4752] dark:text-[#C6C2CE]">
           {t.installModalSubtitle}
         </p>
+
+        {isAndroid && (
+          <p className="mt-2 text-xs font-semibold text-[#9E7B00] dark:text-[#f3cf1f]">
+            {lang === 'en' ? apkConfig.notesEn : apkConfig.notesEs}
+          </p>
+        )}
 
         {(showBrowserSteps || isIOS) && (
           <div className="mt-4 rounded-2xl border border-[#E2DFE7] bg-[#F7F6F2] p-4 dark:border-[#34313A] dark:bg-[#161517]">
@@ -158,6 +175,21 @@ export const PWAInstallPromptModal: React.FC<PWAInstallPromptModalProps> = ({
         )}
 
         <div className="mt-5 flex flex-col gap-2.5">
+          {isAndroid && hasApk && (
+            <a
+              href={apkConfig.apkUrl}
+              download
+              rel="noopener noreferrer"
+              onClick={handleClose}
+              className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl border border-[#E5BD0F] bg-[#f3cf1f] px-5 text-base font-bold text-[#161517] shadow-sm transition-colors hover:bg-[#DFBC12]"
+            >
+              <FileDown size={20} />
+              <span>
+                {t.downloadApkBtn} · v{apkConfig.versionName}
+              </span>
+            </a>
+          )}
+
           <button
             type="button"
             onClick={() => void handleInstallAction()}

@@ -28,7 +28,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BusinessDetailModal } from '../components/BusinessDetailModal';
 import { PanoramaModal, PanoramaModalItem } from '../components/PanoramaModal';
 import { ResilientImage } from '../components/ResilientImage';
@@ -99,11 +99,31 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
     setCategoryFilter('all');
   }, [activeCityId]);
 
+  const autoOpenedBizRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!highlightedBizId) return;
+    if (!highlightedBizId) {
+      autoOpenedBizRef.current = null;
+      return;
+    }
     setCategoryFilter('all');
     setCityFilter('motupe');
     setActiveHighlightId(highlightedBizId);
+
+    if (businesses.length > 0 && autoOpenedBizRef.current !== highlightedBizId) {
+      const matched = businesses.find((b) => b.id === highlightedBizId);
+      if (matched) {
+        autoOpenedBizRef.current = highlightedBizId;
+        setSelectedBusiness(matched);
+        void trackVisit({
+          screen: 'businesses',
+          placeId: `biz_view_${matched.id}`,
+          lang,
+          user,
+        });
+      }
+    }
+
     const timer = window.setTimeout(() => {
       const target = document.querySelector<HTMLElement>(
         `[data-biz-id="${CSS.escape(highlightedBizId)}"]`
@@ -119,7 +139,7 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
       window.clearTimeout(timer);
       window.clearTimeout(fadeTimer);
     };
-  }, [highlightedBizId, businesses]);
+  }, [highlightedBizId, businesses, lang, user]);
 
   // Quick plan request modal state
   const [selectedPlanTier, setSelectedPlanTier] = useState<BusinessPlanTier | null>(null);
@@ -757,6 +777,14 @@ export const BusinessesScreen: React.FC<BusinessesScreenProps> = ({
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() =>
+                          void trackVisit({
+                            screen: 'businesses',
+                            placeId: `biz_dir_${biz.id}`,
+                            lang,
+                            user,
+                          })
+                        }
                         className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E2DFE7] bg-[#EFECE6] px-3 text-xs font-bold text-[#161517] transition-colors hover:border-[#FF5412]/60 hover:bg-[#E5E0D6] dark:border-[#34313A] dark:bg-[#28262C] dark:text-[#F7F6F2] dark:hover:border-[#f3cf1f]/60 dark:hover:bg-[#34313A]"
                       >
                         <Navigation size={15} className="text-[#FF5412] dark:text-[#f3cf1f]" />

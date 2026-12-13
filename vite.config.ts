@@ -10,6 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       includeAssets: [
+        '.well-known/assetlinks.json',
         'assets/favicon.png',
         'assets/aistudio/1796369095407_0b722a82.jpg',
         'assets/logo_junior_mattos.png',
@@ -98,7 +99,13 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/share\//, /^\/version\.json$/, /^\/assets\//],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/share\//,
+          /^\/\.well-known\//,
+          /^\/version\.json$/,
+          /^\/assets\//,
+        ],
         runtimeCaching: [
           {
             urlPattern: /\/version\.json(?:\?.*)?$/i,
@@ -195,6 +202,18 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
+          'vendor-leaflet': ['leaflet'],
+          'vendor-ui': ['lucide-react', 'qrcode'],
+        },
+      },
+    },
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,

@@ -9,6 +9,7 @@
 
 :root {
   --app-css-loaded: 1;
+  color-scheme: light;
   --bg-canvas: #F7F6F2;
   --bg-surface: #FFFFFF;
   --bg-subtle: #EFECE6;
@@ -27,6 +28,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-canvas: #161517;
   --bg-surface: #1F1E22;
   --bg-subtle: #28262C;
@@ -58,6 +60,12 @@ body,
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 button:focus-visible,
